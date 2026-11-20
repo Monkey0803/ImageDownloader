@@ -23,6 +23,15 @@ export class ViewerViewModel {
   @Trace local: boolean = false;
   @Trace completed: boolean = false;
 
+  /**
+   * 当前这批图片的快速索引。
+   *
+   * `refresh()` 原来对每个 id 各做一次 `downloads.find`，1000 张图就是上百万次比较；
+   * 而它挂在商店回调上，下载进度每 500ms 还会再触发一次。这里改成一次建表、之后按 id 取。
+   */
+  private itemById: Map<string, DownloadItem> = new Map<string, DownloadItem>();
+  /** slides 的内容签名；只有增删、改名、状态或落盘路径变化时才重建。 */
+  private slideSignature: string = '';
   private listener: () => void = (): void => { this.refresh(); };
 
   start(params: ViewerRequest | undefined): void {
@@ -46,7 +55,7 @@ export class ViewerViewModel {
 
   item(): DownloadItem | undefined {
     const id: string = this.currentId();
-    return id.length > 0 ? DownloadStore.downloads.find((entry: DownloadItem): boolean => entry.id === id) : undefined;
+    return id.length > 0 ? this.itemById.get(id) : undefined;
   }
 
   private slideOf(item: DownloadItem): ViewerSlide {
@@ -74,32 +83,60 @@ export class ViewerViewModel {
     return slide;
   }
 
+  /** 一页 slides 的内容签名；进度类的 `processed` 不参与，避免下载通知触发整批重建。 */
+  private signatureOf(items: DownloadItem[]): string {
+    let signature: string = '';
+    for (const item of items) {
+      signature += item.id + '|' + item.status + '|' + item.name + '|' + item.path + '|' + item.stillPath
+        + '|' + item.motionPath + '|' + item.size.toString() + '|' + item.finishedAt.toString()
+        + '|' + item.url + '|' + item.sourcePage + '|' + item.kind + '|' + (item.animated ? '1' : '0') + ';';
+    }
+    return signature;
+  }
+
   refresh(): void {
     const current: string = this.currentId();
-    const slides: ViewerSlide[] = [];
+    // 先建一次 id → 记录的索引，避免逐个 id 全表扫描。
+    const byId: Map<string, DownloadItem> = new Map<string, DownloadItem>();
+    for (const entry of DownloadStore.downloads) { byId.set(entry.id, entry); }
+    this.itemById = byId;
     const order: string[] = [];
+    const found: DownloadItem[] = [];
     for (const id of this.order) {
-      const item: DownloadItem | undefined =
-        DownloadStore.downloads.find((entry: DownloadItem): boolean => entry.id === id);
-      if (item !== undefined) { order.push(id); slides.push(this.slideOf(item)); }
+      const item: DownloadItem | undefined = byId.get(id);
+      if (item !== undefined) { order.push(id); found.push(item); }
     }
+    const signature: string = this.signatureOf(found);
+    const slidesStale: boolean = signature !== this.slideSignature || this.slides.length !== order.length;
     this.order = order;
-    this.slides = slides;
-    if (slides.length === 0) {
+    if (slidesStale) {
+      this.slides = found.map((item: DownloadItem): ViewerSlide => this.slideOf(item));
+      this.slideSignature = signature;
+    }
+    if (this.slides.length === 0) {
       this.missing = true;
       this.local = false;
       this.completed = false;
       return;
     }
     const at: number = order.indexOf(current);
-    this.index = at >= 0 ? at : Math.min(Math.max(this.index, 0), slides.length - 1);
+    this.index = at >= 0 ? at : Math.min(Math.max(this.index, 0), this.slides.length - 1);
     this.missing = false;
+    this.syncCurrentFlags();
+  }
+
+  /** 只更新当前这张的完成态；滑动换页时不需要重建整份 slides。 */
+  private syncCurrentFlags(): void {
     const item: DownloadItem | undefined = this.item();
     this.completed = item?.status === 'completed';
     this.local = item !== undefined && this.completed && DownloadStore.exists(item.path);
   }
 
-  setIndex(next: number): void { this.index = next; this.refresh(); }
+  setIndex(next: number): void {
+    if (next < 0 || next >= this.slides.length) { return; }
+    this.index = next;
+    this.syncCurrentFlags();
+  }
 
   localHint(): string {
     const item: DownloadItem | undefined = this.item();

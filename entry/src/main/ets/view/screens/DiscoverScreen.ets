@@ -193,7 +193,9 @@ export struct DiscoverScreen {
       }
 
       PillButton({
-        label: this.discover.scanning ? '正在扫描…' : '查看图片 · ' + this.discover.pictures.length.toString() + ' 张',
+        label: this.discover.scanning
+          ? '正在扫描… 已找到 ' + this.discover.pictures.length.toString() + ' 张'
+          : '查看图片 · ' + this.discover.pictures.length.toString() + ' 张',
         icon: 'image', variant: 'primary',
         onAction: this.onShowResults
       })

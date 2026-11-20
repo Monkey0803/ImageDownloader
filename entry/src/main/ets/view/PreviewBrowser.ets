@@ -36,6 +36,30 @@ export class PreviewShellState {
 }
 
 /**
+ * Swiper 的惰性数据源。
+ *
+ * 原来用 `ForEach(this.slides)`：`cachedCount(1)` 只影响渲染缓存，几百张图仍会一次性
+ * 建出全部子页。这里只把当前页与相邻页交给 Swiper 构建，数据仍按稳定 id 复用。
+ */
+export class PreviewSlideSource implements IDataSource {
+  private items: ViewerSlide[] = [];
+  private listeners: DataChangeListener[] = [];
+  totalCount(): number { return this.items.length; }
+  getData(index: number): ViewerSlide { return this.items[index]; }
+  registerDataChangeListener(listener: DataChangeListener): void {
+    if (!this.listeners.includes(listener)) { this.listeners.push(listener); }
+  }
+  unregisterDataChangeListener(listener: DataChangeListener): void {
+    this.listeners = this.listeners.filter((value: DataChangeListener): boolean => value !== listener);
+  }
+  replace(next: ViewerSlide[]): void {
+    if (this.items === next) { return; }
+    this.items = next;
+    this.listeners.forEach((listener: DataChangeListener): void => listener.onDataReloaded());
+  }
+}
+
+/**
  * 大图预览的共享外壳：Swiper 浏览、头部、缩略图导航、详情工具、双图对比与控件状态。
  *
  * 只负责“壳”。每种图片来源的差异通过两个 builder 注入：
@@ -75,6 +99,16 @@ export struct PreviewBrowser {
   @BuilderParam bottomDock: (state: PreviewShellState) => void = this.emptyBottomDock;
   @BuilderParam centerOverlay: () => void = this.emptyCenterOverlay;
   @Local private shellState: PreviewShellState = new PreviewShellState();
+  private slideSource: PreviewSlideSource = new PreviewSlideSource();
+
+  aboutToAppear(): void {
+    this.slideSource.replace(this.slides);
+  }
+
+  @Monitor('slides')
+  private onSlidesChanged(monitor: IMonitor): void {
+    this.slideSource.replace(this.slides);
+  }
 
   @Builder
   private emptySlideContent(slide: ViewerSlide, slideIndex: number, state: PreviewShellState) {}
@@ -178,12 +212,22 @@ export struct PreviewBrowser {
   build() {
     Stack({ alignContent: Alignment.Center }) {
       Swiper() {
-        ForEach(this.slides, (slide: ViewerSlide, slideIndex: number) => {
+        LazyForEach(this.slideSource, (slide: ViewerSlide, slideIndex: number) => {
           Stack({ alignContent: Alignment.Center }) {
             this.slideContent(slide, slideIndex, this.shellState)
           }
           .width('100%')
           .height('100%')
+          .accessibilityText((slide.name.length > 0 ? slide.name : '图片')
+            + '，第 ' + (slideIndex + 1).toString() + ' 张，共 ' + this.slides.length.toString() + ' 张')
+          .accessibilityCustomActions([
+            { name: '上一张', onAction: (): void => {
+              if (this.index > 0) { this.onIndexChange(this.index - 1); }
+            } },
+            { name: '下一张', onAction: (): void => {
+              if (this.index + 1 < this.slides.length) { this.onIndexChange(this.index + 1); }
+            } }
+          ])
         }, (slide: ViewerSlide): string => slide.id)
       }
       .width('100%')

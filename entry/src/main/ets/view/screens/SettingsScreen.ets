@@ -134,6 +134,20 @@ export struct SettingsScreen {
                     })
                 }
 
+                Divider().color(Palette.divider).margin({ left: 60 })
+
+                ListRow({
+                  glyph: 'image',
+                  heading: '图库动图自动播放',
+                  aux: '仅图库中可见的动图会播放；关闭后只显示首帧'
+                }) {
+                  Toggle({ type: ToggleType.Switch, isOn: this.settings.galleryAutoplay })
+                    .selectedColor(Palette.brand)
+                    .onChange((value: boolean): void => {
+                      this.settings.setGalleryAutoplay(value);
+                    })
+                }
+
               }
               .width('100%')
             }
@@ -302,18 +316,6 @@ export struct SettingsScreen {
                     .onChange((value: boolean): void => {
                       this.settings.setWifiOnly(value);
                     })
-                }
-
-                Divider().color(Palette.divider).margin({ left: 60 })
-
-                ListRow({
-                  glyph: 'folder',
-                  heading: '文件名来源',
-                  aux: '优先用服务器返回的文件名，其次用网页描述'
-                }) {
-                  Text('服务器优先')
-                    .fontSize(Font.aux)
-                    .fontColor(Palette.fontSecondary)
                 }
 
                 Divider().color(Palette.divider).margin({ left: 60 })

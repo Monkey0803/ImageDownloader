@@ -71,6 +71,9 @@ export struct PreviewTools {
           ? (this.vm.metadata.isHdr ? 'HDR（高动态范围）' : 'SDR（标准动态范围）') : '未知') :
         key === 'bytes' ? ((this.vm.metadata.bytes || this.asset.bytes) > 0
           ? formatBytes(this.vm.metadata.bytes || this.asset.bytes) : '未知') :
+        key === 'takenAt' ? (this.vm.metadata.takenAt || '未知') :
+        key === 'camera' ? (this.vm.metadata.camera || '未知') :
+        key === 'colorSpace' ? (this.vm.metadata.colorSpace || '未知') :
         (this.asset.downloadedAt > 0 ? new Date(this.asset.downloadedAt).toLocaleString()
           : this.asset.downloaded ? '未记录' : '尚未下载'))
         .fontSize(Font.aux).fontColor(TransparentGlass.foreground()).layoutWeight(1)
@@ -129,6 +132,9 @@ export struct PreviewTools {
           this.metadataRow('分辨率', 'dimensions')
           this.metadataRow('格式', 'format')
           this.metadataRow('动态范围', 'range')
+          this.metadataRow('拍摄时间', 'takenAt')
+          this.metadataRow('拍摄设备', 'camera')
+          this.metadataRow('色彩空间', 'colorSpace')
           this.metadataRow('文件大小', 'bytes')
           this.metadataRow('下载时间', 'downloadedAt')
           if (this.asset.libraryId.length > 0) {
@@ -155,6 +161,13 @@ export struct PreviewTools {
           }
           if (this.vm.isLivepicStill()) {
             Text('实况照片：网页只提供静图，动态部分不可用')
+              .fontSize(Font.caption).fontColor(TransparentGlass.secondary()).width('100%')
+          }
+          if (this.asset.animated) {
+            Text('动图播放时不支持缩放；暂停后可查看当前帧，或下载后编辑首帧副本。')
+              .fontSize(Font.caption).fontColor(TransparentGlass.secondary()).width('100%')
+          } else if (this.vm.mediaKind() === 'livephoto') {
+            Text('实况照片播放时不支持双指缩放；封面可在图库中单独查看。')
               .fontSize(Font.caption).fontColor(TransparentGlass.secondary()).width('100%')
           }
         }.width('100%').alignItems(HorizontalAlign.Start)

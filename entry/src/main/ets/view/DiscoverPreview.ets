@@ -117,6 +117,7 @@ export struct DiscoverPreview {
     const next: string[] = this.selectedOnly ? this.selectedIds() : this.ids.slice();
     const index: number = PreviewNavigation.index(next, current, this.currentIndex);
     this.browseIds = next;
+    this.discover.setPreviewOrder(next);
     this.currentIndex = index;
     this.panels.navigation = false;
     if (next.length === 0) {
@@ -149,6 +150,7 @@ export struct DiscoverPreview {
     this.orientation.enter(context);
     SystemBars.enter('discover-preview', context);
     this.browseIds = this.ids.slice();
+    this.discover.setPreviewOrder(this.browseIds);
     const at: number = this.browseIds.indexOf(this.startId);
     this.currentIndex = at >= 0 ? at : 0;
     this.showPoster(this.browseIds[this.currentIndex] ?? '');
@@ -304,6 +306,8 @@ export struct DiscoverPreview {
             fallbackUri: this.discover.previewUri,
             posterUri: this.posterUid === slide.id ? this.posterUri : '',
             active: this.foreground && slideIndex === this.currentIndex && !this.panels.comparison,
+            prefetch: this.foreground && !this.panels.comparison && slide.localPath.length > 0
+              && Math.abs(slideIndex - this.currentIndex) === 1,
             backgroundMode: state.backgroundMode,
             controlsVisible: state.controlsVisible && !this.panels.tools,
             controlsBottom: state.dockHeight,

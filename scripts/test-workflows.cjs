@@ -1135,6 +1135,7 @@ function imageToolsHarness(config = {}) {
   let serial = 0;
   const sourceMock = () => ({
     getImageInfo: async () => ({ size: { width: 2000, height: 1000 }, mimeType: 'image/png', isHdr: config.hdr === true }),
+    getImageProperty: async (key) => (config.properties && config.properties[key]) || '',
     createPixelMap: async (options) => {
       events.push(['decode', options]);
       if (config.decodeFail) throw new Error('decode failure');
@@ -1147,6 +1148,8 @@ function imageToolsHarness(config = {}) {
     '@kit.AbilityKit': {},
     '@kit.ImageKit': { image: {
       PixelMapFormat: { RGBA_8888: 3 }, createImageSource: sourceMock,
+      PropertyKey: { DATE_TIME_ORIGINAL: 'DateTimeOriginal', DATE_TIME: 'DateTime',
+        MAKE: 'Make', MODEL: 'Model', COLOR_SPACE: 'ColorSpace' },
       createImagePacker: () => ({ packToFile: async (_frame, fd) => {
         files.set(descriptors.get(fd), config.emptyOutput ? 0 : 8);
       }, release: async () => events.push('packer.release') })
@@ -1216,7 +1219,8 @@ test('preview rotation restores the original preference before the next preview 
 
 test('image details use codec metadata, and OCR serializes init-recognize-release lifetimes', async () => {
   const h = imageToolsHarness();
-  assert.deepEqual({ ...await h.ImageTools.metadata('/a') }, { width: 2000, height: 1000, bytes: 123, format: 'image/png', isHdr: false });
+  assert.deepEqual({ ...await h.ImageTools.metadata('/a') }, { width: 2000, height: 1000, bytes: 123,
+    format: 'image/png', isHdr: false, takenAt: '', camera: '', colorSpace: '' });
   assert.deepEqual(await Promise.all([h.ImageTools.text('/a'), h.ImageTools.text('/b')]), ['识别文字', '识别文字']);
   assert.deepEqual(h.events.filter((value) => typeof value === 'string' && value.startsWith('ocr.')),
     ['ocr.init', 'ocr.recognize', 'ocr.release', 'ocr.init', 'ocr.recognize', 'ocr.release']);

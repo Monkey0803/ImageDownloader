@@ -10,7 +10,7 @@ import { PreviewOverlayState } from '../model/PreviewOverlayState';
 import { fileUri } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { MovingPhotoView, MovingPhotoViewController, photoAccessHelper } from '@kit.MediaLibraryKit';
-import { DownloadItem, PictureItem, ZipItem } from '../model/Models';
+import { DownloadItem, failureKindOf, PictureItem, ZipItem } from '../model/Models';
 import { BatchView } from '../model/BatchView';
 import { LivePhoto } from '../service/LivePhoto';
 import { MediaFormat } from '../service/MediaFormat';
@@ -150,6 +150,9 @@ export struct ShotTile {
   @Param selected: boolean = false;
   /** 三列方形裁切：忽略原始比例，统一 1:1 并按方形中心裁切缩略图。 */
   @Param square: boolean = false;
+  /** 图库动图自动播放的总开关（页签 + 页面可见 + 应用前台 + 用户设置）。 */
+  @Param motionEnabled: boolean = true;
+  @Local private tileVisible: boolean = false;
   @Event onOpen: (image: DownloadItem) => void = () => {
   };
 
@@ -213,6 +216,8 @@ export struct ShotTile {
             src: fileUri.getUriFromPath(this.coverPath()),
             label: kindOf(this.image.name),
             firstFramePath: this.firstFramePath(),
+            motion: this.motionEnabled && this.tileVisible
+              && this.image.animated && this.image.kind !== 'livephoto',
             badge: this.badge(),
             badgeGlyph: this.badgeGlyph(),
             badgeTopLeft: true,
@@ -237,6 +242,10 @@ export struct ShotTile {
       .aspectRatio(this.tileRatio())
       .borderRadius(Radius.r8)
       .clip(true)
+      // 只让至少 60% 可见的格子播放；WaterFlow 预加载区与半露出的格子保持首帧。
+      .onVisibleAreaChange([0.0, 0.6], (isVisible: boolean, ratio: number): void => {
+        this.tileVisible = isVisible && ratio >= 0.6;
+      })
       .accessibilityText(this.image.name)
       .accessibilitySelected(this.selecting && this.selected)
       .onClick(() => {
@@ -266,6 +275,15 @@ export struct TaskCard {
   };
   @Event onRetry: (task: DownloadItem) => void = () => {
   };
+  /** 仅 Wi-Fi 等待时改用移动网络重新下载（会从头开始）。 */
+  @Event onRetryMobile: (task: DownloadItem) => void = () => {
+  };
+  /** 打开这条下载的来源网页（过期登录 / 防盗链失败时重新登录）。 */
+  @Event onOpenSource: (task: DownloadItem) => void = () => {
+  };
+  /** 打开设置页（写盘 / 权限类失败）。 */
+  @Event onOpenSettings: (task: DownloadItem) => void = () => {
+  };
   @Event onLocate: (task: DownloadItem) => void = () => {
   };
   /**
@@ -285,13 +303,19 @@ export struct TaskCard {
 
   private meta(): string {
     if (this.task.status === 'running') {
-      let label: string = formatBytes(this.task.processed) + ' / ' + formatBytes(this.task.total)
-        + ' · ' + percentOf(this.task.processed, this.task.total).toString() + '%';
+      // 服务器没给 Content-Length 时 total 为 0：只报已接收与速度，不显示恒为 0% 的定量进度。
+      const unknownTotal: boolean = this.task.total <= 0;
+      let label: string = unknownTotal
+        ? '已接收 ' + formatBytes(this.task.processed)
+        : formatBytes(this.task.processed) + ' / ' + formatBytes(this.task.total)
+          + ' · ' + percentOf(this.task.processed, this.task.total).toString() + '%';
       if (this.task.speedBps > 0 && this.task.etaSeconds > 0) {
         const remaining: string = this.task.etaSeconds < 60
           ? this.task.etaSeconds.toString() + ' 秒'
           : Math.ceil(this.task.etaSeconds / 60).toString() + ' 分钟';
         label += ' · ' + formatBytes(this.task.speedBps) + '/秒 · 约 ' + remaining;
+      } else if (this.task.speedBps > 0) {
+        label += ' · ' + formatBytes(this.task.speedBps) + '/秒';
       }
       return label;
     }
@@ -302,7 +326,12 @@ export struct TaskCard {
       return '正在建立连接 · ' + formatBytes(this.task.total);
     }
     if (this.task.status === 'waiting') {
-      return '等待网络或系统资源 · ' + formatBytes(this.task.processed) + ' / ' + formatBytes(this.task.total);
+      const progress: string = formatBytes(this.task.processed)
+        + (this.task.total > 0 ? ' / ' + formatBytes(this.task.total) : '');
+      if (this.task.waitReason === 'wifi') { return '等待 Wi-Fi · ' + progress; }
+      if (this.task.waitReason === 'retry') { return '等待自动重试 · ' + progress; }
+      if (this.task.waitReason === 'resource') { return '等待系统资源 · ' + progress; }
+      return '等待网络或系统资源 · ' + progress;
     }
     if (this.task.status === 'paused') {
       return '已暂停 · ' + formatBytes(this.task.processed) + ' / ' + formatBytes(this.task.total);
@@ -476,6 +505,25 @@ export struct TaskCard {
               onAction: () => {
                 this.onCancel(this.task);
               }
+            })
+          }
+          if (this.task.status === 'waiting' && this.task.waitReason === 'wifi') {
+            PillButton({
+              label: '移动网络', icon: 'download', small: true, variant: 'tonal',
+              onAction: (): void => { this.onRetryMobile(this.task); }
+            })
+          }
+          if (this.task.status === 'failed' && this.task.sourcePage.startsWith('http')
+            && ['auth', 'missing'].includes(failureKindOf(this.task.error))) {
+            PillButton({
+              label: '来源页', icon: 'eye', small: true, variant: 'ghost',
+              onAction: (): void => { this.onOpenSource(this.task); }
+            })
+          }
+          if (this.task.status === 'failed' && failureKindOf(this.task.error) === 'storage') {
+            PillButton({
+              label: '设置', icon: 'sliders', small: true, variant: 'ghost',
+              onAction: (): void => { this.onOpenSettings(this.task); }
             })
           }
           if (this.task.status === 'failed' || this.task.status === 'cancelled') {
@@ -1040,6 +1088,8 @@ export struct ImageViewer {
           onDismiss: this.onClose,
           label: slide.label,
           active: this.foreground && slideIndex === this.index && !this.panels.comparison,
+          prefetch: this.foreground && !this.panels.comparison && slide.localPath.length > 0
+            && Math.abs(slideIndex - this.index) === 1,
           controlsVisible: state.controlsVisible && !this.panels.tools,
           controlsBottom: state.dockHeight,
           showFitControls: false,

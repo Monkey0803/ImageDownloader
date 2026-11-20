@@ -54,6 +54,17 @@ export struct TasksTitleBar {
       }
       if (this.tasks.downloads.length > 0 || this.tasks.batches.length > 0) {
         Row() {
+          Text(this.tasks.floatActive() ? '关闭浮窗' : '浮窗')
+            .fontSize(Font.aux).fontColor(Palette.fontPrimary)
+        }
+        .height(36).padding({ left: Space.s12, right: Space.s12 })
+        .borderRadius(Radius.full)
+        .systemMaterial(MaterialController.segmentMaterial(this.actionMaterialOn()))
+        .accessibilityText(this.tasks.floatActive() ? '关闭后台进度浮窗' : '打开后台进度浮窗')
+        .onClick((): void => { this.tasks.toggleFloat(); })
+      }
+      if (this.tasks.downloads.length > 0 || this.tasks.batches.length > 0) {
+        Row() {
           Text('清空').fontSize(Font.aux).fontColor(Palette.fontPrimary)
         }
         .height(36).padding({ left: Space.s12, right: Space.s12 })

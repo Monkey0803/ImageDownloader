@@ -26,6 +26,13 @@ export struct Thumb {
    * 同时动画既费电又晃眼。所以动图格子把解码好的首帧交给这里静态绘制（见 service/StillFrames）。
    */
   @Param firstFramePath: string = '';
+  /**
+   * 图库可见动图自动播放。
+   *
+   * true 时在首帧之上再叠一层原始文件的 `Image`：ArkUI 对 GIF/WebP 默认自动播放，
+   * 条件渲染移除节点即停止。默认 false，任务页、预览条等仍只画首帧。
+   */
+  @Param motion: boolean = false;
   /** 类型角标（「动图」「GIF」…）；空串不画。 */
   @Param badge: string = '';
   /** 实况照片等有 HMSymbol 的类型用图标角标，优先于 `badge` 文字。 */
@@ -47,6 +54,8 @@ export struct Thumb {
   @Local private failed: boolean = false;
   @Local private sourceFailed: boolean = false;
   @Local private frame: image.PixelMap | undefined = undefined;
+  /** 动图叠层解码失败时只保留首帧，避免反复重试。 */
+  @Local private motionFailed: boolean = false;
 
   aboutToAppear(): void {
     this.alive = true;
@@ -60,8 +69,12 @@ export struct Thumb {
   @Monitor('src', 'fit', 'referer', 'preferredAspect')
   private onSourceChanged(monitor: IMonitor): void {
     this.aspect = this.preferredAspect > 0 ? this.preferredAspect : 1;
+    this.motionFailed = false;
     this.loadThumbnail();
   }
+
+  @Monitor('motion')
+  private onMotionChanged(monitor: IMonitor): void { this.motionFailed = false; }
 
   private async loadThumbnail(): Promise<void> {
     this.request?.cancel();
@@ -144,6 +157,17 @@ export struct Thumb {
           .fontSize(10)
           .fontWeight(FontWeight.Bold)
           .fontColor(Palette.fontTertiary)
+      }
+
+      // 动图自动播放：首帧先画着占位，原生 Image 就绪后覆盖；移除节点即停止。
+      if (this.motion && this.firstFramePath.length > 0 && !this.motionFailed && this.src.startsWith('file://')) {
+        Image(this.src)
+          .width('100%')
+          .height('100%')
+          .objectFit(this.fit)
+          .sourceSize({ width: 512, height: 512 })
+          .hitTestBehavior(HitTestMode.None)
+          .onError((): void => { this.motionFailed = true; })
       }
 
       if (this.badge.length > 0 || this.badgeGlyph.length > 0) {

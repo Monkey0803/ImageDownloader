@@ -164,11 +164,17 @@ export struct IconButton {
 @ComponentV2
 export struct PersistentNotice {
   @Param text: string = '';
+  /** 可选的主动作（例如「查看」刚保存的图片）；空串表示只有关闭。 */
+  @Param actionLabel: string = '';
+  @Event onAction: () => void = (): void => {};
   @Event onDismiss: () => void = (): void => {};
+
+  private hasAction(): boolean { return this.actionLabel.length > 0; }
 
   build() {
     Row({ space: Space.s10 }) {
-      Glyph({ glyph: 'alert', glyphSize: 20, glyphTone: Palette.warning, glyphWeight: 1.8 })
+      Glyph({ glyph: this.hasAction() ? 'checkCircle' : 'alert', glyphSize: 20,
+        glyphTone: this.hasAction() ? Palette.confirm : Palette.warning, glyphWeight: 1.8 })
       Text(this.text)
         .fontSize(Font.aux)
         .lineHeight(Font.auxLine)
@@ -176,6 +182,14 @@ export struct PersistentNotice {
         .layoutWeight(1)
         .maxLines(4)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
+      if (this.hasAction()) {
+        Text(this.actionLabel)
+          .fontSize(Font.aux)
+          .fontColor(Palette.brand)
+          .padding({ left: Space.s8, right: Space.s8 })
+          .accessibilityText(this.actionLabel)
+          .onClick((): void => { this.onAction(); })
+      }
       IconButton({ glyph: 'close', glyphSize: 16, diameter: 36, plain: true,
         accessibilityLabel: '关闭提示', onAction: this.onDismiss })
     }
@@ -185,7 +199,7 @@ export struct PersistentNotice {
     .borderRadius(Radius.r8)
     .backgroundColor(Palette.card)
     .borderWidth(1)
-    .borderColor(Palette.warning)
+    .borderColor(this.hasAction() ? Palette.confirm : Palette.warning)
     .shadow(Shadow.card())
   }
 }

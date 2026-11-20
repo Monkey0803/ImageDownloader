@@ -114,7 +114,8 @@ export struct PreviewRegionImage {
     Stack({ alignContent: Alignment.TopStart }) {
       if (this.frame !== undefined) {
         Stack() {
-          if (this.backgroundMode === 'checker' || (this.backgroundMode === 'auto' && this.transparent)) {
+          if (this.active && (this.backgroundMode === 'checker'
+            || (this.backgroundMode === 'auto' && this.transparent))) {
             PreviewCheckerboard({ cellSize: 12 * this.zoomFactor,
               phaseX: this.region.x * this.unit(), phaseY: this.region.y * this.unit() }).width('100%').height('100%')
           }

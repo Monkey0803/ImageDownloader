@@ -16,12 +16,29 @@ export class ImageMetadata {
   bytes: number = 0;
   format: string = '';
   isHdr: boolean = false;
+  /** EXIF 拍摄时间（已把 `YYYY:MM:DD` 规整成 `YYYY-MM-DD`）；读不到为空串。 */
+  takenAt: string = '';
+  /** 拍摄设备：厂商 + 型号；读不到为空串。 */
+  camera: string = '';
+  /** EXIF 色彩空间描述；读不到或未校准时为空串。 */
+  colorSpace: string = '';
 }
 
 /** Explicit, user-triggered operations; no recognition or navigation on image load. */
 export class ImageTools {
   private static sequence: number = 0;
   private static recognition: Promise<void> = Promise.resolve();
+
+  /** 单条 EXIF 属性；缺失、未校准或平台异常都返回空串，详情面板显示「未知」。 */
+  private static async property(source: image.ImageSource, key: image.PropertyKey): Promise<string> {
+    try {
+      const value: string = await source.getImageProperty(key);
+      const text: string = value ?? '';
+      return text.startsWith('Unknown Value') ? '' : text.trim();
+    } catch (error) {
+      return '';
+    }
+  }
 
   static async metadata(path: string): Promise<ImageMetadata> {
     const source: image.ImageSource = image.createImageSource(path);
@@ -33,6 +50,17 @@ export class ImageTools {
       result.format = info.mimeType;
       result.bytes = fs.statSync(path).size;
       result.isHdr = info.isHdr === true;
+      const taken: string = await ImageTools.property(source, image.PropertyKey.DATE_TIME_ORIGINAL);
+      const fallbackTaken: string = taken.length > 0 ? taken
+        : await ImageTools.property(source, image.PropertyKey.DATE_TIME);
+      result.takenAt = fallbackTaken.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3');
+      const make: string = await ImageTools.property(source, image.PropertyKey.MAKE);
+      const model: string = await ImageTools.property(source, image.PropertyKey.MODEL);
+      const parts: string[] = [];
+      if (make.length > 0) { parts.push(make); }
+      if (model.length > 0 && model !== make) { parts.push(model); }
+      result.camera = parts.join(' ');
+      result.colorSpace = await ImageTools.property(source, image.PropertyKey.COLOR_SPACE);
       return result;
     } finally { await source.release(); }
   }

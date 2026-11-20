@@ -79,6 +79,8 @@ struct Index {
   @Local private pageVisible: boolean = true;
   /** 失败与降级结果保持可见，直到用户明确关闭。 */
   @Local private persistentNotice: string = '';
+  /** 常驻提示的后续动作；目前只有 'library'。 */
+  @Local private persistentAction: string = '';
   /** 页面销毁后不再弹提示，见 util/Toast.ets。 */
   private toast: ToastLatch = new ToastLatch();
   /**
@@ -295,6 +297,13 @@ struct Index {
       this.selectTab(TAB_LIBRARY);
       this.library.refreshCatalog().catch((): void => this.say('图库整理信息读取失败，请重试'));
     };
+    port.openSourcePage = (url: string): void => {
+      if (!url.startsWith('http')) { return; }
+      this.browserOpen = true;
+      this.discover.address = url;
+      this.selectTab(TAB_DISCOVER);
+      this.discover.visit();
+    };
     port.openViewer = (item: DownloadItem, rename: boolean, siblings: string[]): void => {
       this.openViewer(item, rename, siblings);
     };
@@ -336,6 +345,8 @@ struct Index {
    * 这里只把「看哪一条」「给不给改名」和**可以左右滑的那一批**传过去。
    */
   private openViewer(item: DownloadItem, rename: boolean, siblings: string[]): void {
+    // 发现页预览（浮层）不应该盖在图库/任务预览下面：先收掉，避免返回时两套预览叠在一起。
+    if (this.previewOpen) { this.closeDiscoverPreview(); }
     // 先把自己标成「不在前台」再推页：pushUrl 到对面 onPageShow 之间有几毫秒，
     // 这期间若有个投递失败触发了 notify，本页会先把商店里的提示取走、弹在一个马上被盖住的
     // Toast 上，预览页再取就是空串 —— 提示等于被吞了。回来时 onPageShow 会重新置 true。
@@ -396,8 +407,10 @@ struct Index {
     }
     const notice: StoreNotice = DownloadStore.takeNotice();
     if (notice.text.length > 0) {
-      if (notice.persistent) { this.persistentNotice = notice.text; }
-      else { this.say(notice.text); }
+      if (notice.persistent) {
+        this.persistentNotice = notice.text;
+        this.persistentAction = notice.action;
+      } else { this.say(notice.text); }
     }
   }
 
@@ -427,7 +440,8 @@ struct Index {
     if (this.currentTab === TAB_LIBRARY) {
       return this.library.scrolled;
     }
-    return false;
+    // 结果页的头部会随网格滚走，这里用悬浮按钮补一个一键回顶。
+    return this.currentTab === TAB_DISCOVER && !this.browserOpen && this.discover.scrolled;
   }
 
   private scrollToTop(): void {
@@ -437,6 +451,10 @@ struct Index {
     }
     if (this.currentTab === TAB_LIBRARY) {
       this.library.scrollToTop();
+      return;
+    }
+    if (this.currentTab === TAB_DISCOVER && !this.browserOpen) {
+      this.discover.scrollToTop();
     }
   }
 
@@ -471,6 +489,8 @@ struct Index {
 
   private selectTab(index: number, fromTabs: boolean = false): void {
     if (index < TAB_DISCOVER || index > TAB_SETTINGS) { return; }
+    // 离开发现页时收掉覆盖全屏的网页预览，避免它跨页签残留、与图库预览叠在一起。
+    if (index !== TAB_DISCOVER && this.previewOpen) { this.closeDiscoverPreview(); }
     if (this.currentTab !== index) {
       if (index !== TAB_DISCOVER) {
         this.discover.browserPanel = '';
@@ -630,10 +650,18 @@ struct Index {
       Stack({ alignContent: Alignment.Center }) {
         Glyph({ glyph: item.glyph, glyphSize: 23, glyphWeight: this.currentTab === index ? 2 : 1.7,
           glyphTone: this.currentTab === index ? Palette.tabSelected : Palette.fontPrimary })
-        if (index === TAB_TASKS && this.tasks.running > 0) {
-          Text(this.tasks.running > 99 ? '99' : this.tasks.running.toString())
-            .fontSize(9).fontColor(Palette.white).backgroundColor(Palette.warning)
-            .borderRadius(Radius.full).offset({ x: 12, y: -10 })
+        if (index === TAB_TASKS && (this.tasks.running > 0 || this.tasks.justCompleted > 0)) {
+          if (this.tasks.running > 0) {
+            Text(this.tasks.running > 99 ? '99' : this.tasks.running.toString())
+              .fontSize(9).fontColor(Palette.white).backgroundColor(Palette.warning)
+              .borderRadius(Radius.full).padding({ left: 3, right: 3 })
+              .offset({ x: 12, y: -10 })
+          } else {
+            Text('完成' + (this.tasks.justCompleted > 99 ? '' : this.tasks.justCompleted.toString()))
+              .fontSize(9).fontColor(Palette.white).backgroundColor(Palette.confirm)
+              .borderRadius(Radius.full).padding({ left: 4, right: 4 })
+              .offset({ x: 16, y: -10 })
+          }
         }
       }.width(26).height(26)
       Text(item.label).fontSize(Font.tab)
@@ -710,7 +738,9 @@ struct Index {
             .tabBar(this.tabLabel(TABS[TAB_TASKS], TAB_TASKS))
           TabContent() {
             Stack() {
-              LibraryScreen({ library: this.library, active: this.currentTab === TAB_LIBRARY })
+              LibraryScreen({ library: this.library, active: this.currentTab === TAB_LIBRARY,
+                autoplay: this.settings.galleryAutoplay,
+                foreground: this.pageVisible && PREVIEW_LIFECYCLE.foreground })
               if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
             }.width('100%').height('100%')
           }.tabBar(this.tabLabel(TABS[TAB_LIBRARY], TAB_LIBRARY))
@@ -737,7 +767,13 @@ struct Index {
       if (!this.device.peeking && this.persistentNotice.length > 0) {
         Column() {
           PersistentNotice({ text: this.persistentNotice,
-            onDismiss: (): void => { this.persistentNotice = ''; } })
+            actionLabel: this.persistentAction === 'library' ? '查看' : '',
+            onAction: (): void => {
+              this.persistentNotice = '';
+              this.persistentAction = '';
+              this.selectTab(TAB_LIBRARY);
+            },
+            onDismiss: (): void => { this.persistentNotice = ''; this.persistentAction = ''; } })
         }
         .width('100%').height('100%')
         .justifyContent(FlexAlign.Start)

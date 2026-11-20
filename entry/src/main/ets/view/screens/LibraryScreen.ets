@@ -30,6 +30,10 @@ import { SCREEN_INSETS } from '../../theme/Metrics';
 export struct LibraryScreen {
   @Require @Param library: LibraryViewModel;
   @Param active: boolean = false;
+  /** 图库可见动图自动播放的用户开关。 */
+  @Param autoplay: boolean = true;
+  /** 页面可见且应用在前台；打开 Viewer/编辑页或切后台时为 false。 */
+  @Param foreground: boolean = true;
   @Local private tagDialogOpen: boolean = false;
   @Local private albumDraft: string = '';
   @Local private albumRenameId: string = '';
@@ -224,6 +228,7 @@ export struct LibraryScreen {
         square: this.library.squareTiles(),
         selecting: this.library.selecting,
         selected: this.library.isSelected(row.image.id),
+        motionEnabled: this.autoplay && this.foreground && this.active,
         onOpen: (item: DownloadItem): void => {
           if (this.library.selecting) { this.library.toggleSelection(item.id); }
           else { this.library.openImage(item); }
@@ -292,6 +297,28 @@ export struct LibraryScreen {
       })
       .onDidScroll((): void => { this.library.markScrolled(); })
       .onScrollIndex((first: number, last: number): void => { this.library.markScrolled(first); })
+
+      if (this.active && !this.library.selecting && this.library.stickyGroup.length > 0) {
+        Column() {
+          Text(this.library.stickyGroup)
+            .fontSize(Font.caption)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(Palette.fontSecondary)
+            .padding({ left: Space.s8, right: Space.s8, top: Space.s4, bottom: Space.s4 })
+            .borderRadius(Radius.r6)
+            .backgroundColor(Palette.bg)
+        }
+        .width('100%')
+        .height('100%')
+        .justifyContent(FlexAlign.Start)
+        .alignItems(HorizontalAlign.Start)
+        .padding({
+          left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft) + Space.s8,
+          right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
+          top: ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, Layout.tbLibraryHeader) + Space.s6
+        })
+        .hitTestBehavior(HitTestMode.None)
+      }
 
       this.bottomFade()
 

@@ -48,6 +48,20 @@ struct Viewer {
   @Local private renaming: boolean = false;
   @Local private renameDraft: string = '';
   @Local private persistentNotice: string = '';
+  /** 关闭请求只放行一次：避免重复点击/手势把上一页也一起 pop 掉。 */
+  private closing: boolean = false;
+
+  /**
+   * 预览与上一页之间用位移动画，不用透明度或缩放。
+   *
+   * 大图页是全屏不透明黑底：一旦让整页透明度变化，页面表面会短暂变成透明的，
+   * 系统/合成层就会在这一块露出棋盘格。这里只做整页右移（退出）/右进（进入），
+   * 画面始终不透明，也避免默认缩放动画把图库、网页和页签条同时露出来。
+   */
+  pageTransition() {
+    PageTransitionEnter({ duration: 220, curve: Curve.EaseOut }).translate({ x: '100%', y: 0 })
+    PageTransitionExit({ duration: 200, curve: Curve.EaseIn }).translate({ x: '100%', y: 0 })
+  }
 
   aboutToAppear(): void {
     this.orientation.enter(this.context());
@@ -78,6 +92,7 @@ struct Viewer {
 
   onPageShow(): void {
     this.visible = true;
+    this.closing = false;
     SystemBars.enter('viewer', this.context());
     this.flushNotice();
   }
@@ -109,7 +124,19 @@ struct Viewer {
   }
 
   private close(): void {
-    this.getUIContext().getRouter().back();
+    if (this.closing) { return; }
+    this.closing = true;
+    const router = this.getUIContext().getRouter();
+    // 正常情况下页面栈是 [Index, Viewer]；若只剩这一页（例如被外部分享/窗口直接拉起），
+    // back() 会把应用退到桌面。此时用 replaceUrl 回到 Index，避免“关预览=退出应用”。
+    if (Number(router.getLength()) <= 1) {
+      router.replaceUrl({ url: 'pages/Index' }).catch((error: BusinessError): void => {
+        this.closing = false;
+        this.say('返回失败：' + error.message);
+      });
+      return;
+    }
+    router.back();
   }
 
   private applyRename(name: string): void {
@@ -179,7 +206,9 @@ struct Viewer {
       if (this.vm.missing) {
         this.missingState()
       } else {
-        ImageViewer({ panels: this.previewPanels, foreground: this.visible && PREVIEW_LIFECYCLE.foreground,
+        ImageViewer({ panels: this.previewPanels,
+          // 关闭动画期间继续保持画面活跃：否则 onPageHide 先把帧释放，滑出的会是一块黑底。
+          foreground: (this.visible || this.closing) && PREVIEW_LIFECYCLE.foreground,
           slides: this.vm.slides,
           index: this.vm.index,
           // V2 没有 @Link：滑动换图由子组件回传，这里改自己的状态再传下去（单向数据流）。
@@ -254,7 +283,7 @@ struct Viewer {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(Palette.bg)
+    .backgroundColor(Color.Black)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

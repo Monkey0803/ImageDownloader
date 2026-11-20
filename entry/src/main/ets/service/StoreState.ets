@@ -61,6 +61,8 @@ class DownloadWire {
   imageHeight: number = 0;
   exportedAt: number = 0;
   error: string = '';
+  waitReason: string = '';
+  forceAnyNetwork: boolean = false;
   createdAt: number = 0;
   finishedAt: number = 0;
   kind: string = 'image';
@@ -114,6 +116,7 @@ class StateWire {
   materialLevel: string = 'adaptive';
   lightEffect: boolean = true;
   hdrEnabled: boolean = true;
+  galleryAutoplay: boolean = true;
   gripEnabled: boolean = false;
   appLockEnabled: boolean = false;
   autoLockMinutes: number = 1;
@@ -160,6 +163,8 @@ export class StoreState {
       out.imageHeight = item.imageHeight;
       out.exportedAt = item.exportedAt;
       out.error = item.error;
+      out.waitReason = item.waitReason;
+      out.forceAnyNetwork = item.forceAnyNetwork;
       out.createdAt = item.createdAt;
       out.finishedAt = item.finishedAt;
       out.kind = item.kind;
@@ -215,6 +220,7 @@ export class StoreState {
     wire.materialLevel = state.materialLevel;
     wire.lightEffect = state.lightEffect;
     wire.hdrEnabled = state.hdrEnabled;
+    wire.galleryAutoplay = state.galleryAutoplay;
     wire.gripEnabled = state.gripEnabled;
     wire.appLockEnabled = state.appLockEnabled;
     wire.autoLockMinutes = state.autoLockMinutes;
@@ -273,6 +279,8 @@ export class StoreState {
       item.imageHeight = Number.isFinite(entry.imageHeight) && entry.imageHeight > 0 ? entry.imageHeight : 0;
       item.exportedAt = orNumber(entry.exportedAt, 0);
       item.error = orString(entry.error, '');
+      item.waitReason = orString(entry.waitReason, '');
+      item.forceAnyNetwork = orBoolean(entry.forceAnyNetwork, false);
       item.createdAt = orNumber(entry.createdAt, 0);
       item.finishedAt = orNumber(entry.finishedAt, item.createdAt);
       item.kind = orString(entry.kind, 'image');
@@ -335,6 +343,7 @@ export class StoreState {
     safe.materialLevel = MATERIAL_LEVELS.normalize(orString(state.materialLevel, 'adaptive'));
     safe.lightEffect = orBoolean(state.lightEffect, true);
     safe.hdrEnabled = orBoolean(state.hdrEnabled, true);
+    safe.galleryAutoplay = orBoolean(state.galleryAutoplay, true);
     safe.gripEnabled = orBoolean(state.gripEnabled, false);
     safe.appLockEnabled = orBoolean(state.appLockEnabled, false);
     const lockMinutes: number = orNumber(state.autoLockMinutes, 1);

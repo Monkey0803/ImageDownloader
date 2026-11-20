@@ -5,7 +5,7 @@ import { util } from '@kit.ArkTS';
 import { webview } from '@kit.ArkWeb';
 import { image } from '@kit.ImageKit';
 import {
-  BatchItem, CollectionRecord, DownloadItem, orNumber, PictureItem, SavedState, ZipItem
+  BatchItem, CollectionRecord, DownloadItem, failureKindOf, orNumber, PictureItem, SavedState, ZipItem
 } from '../model/Models';
 import { MATERIAL_LEVELS, normalizeEditQuality, normalizeLocation, normalizeQuality } from '../model/SettingsOptions';
 import { StoreState } from './StoreState';
@@ -39,10 +39,13 @@ interface ProgressSample {
 export class StoreNotice {
   text: string = '';
   persistent: boolean = false;
+  /** 可选的后续动作：目前只有 'library'（查看刚保存的图片）。 */
+  action: string = '';
 
-  constructor(text: string = '', persistent: boolean = false) {
+  constructor(text: string = '', persistent: boolean = false, action: string = '') {
     this.text = text;
     this.persistent = persistent;
+    this.action = action;
   }
 }
 
@@ -64,6 +67,8 @@ export class DownloadStore {
   static lightEffect: boolean = true;
   /** 预览时是否按 HDR 解码/显示；关闭后统一走 SDR。 */
   static hdrEnabled: boolean = true;
+  /** 图库页签里可见的 GIF / 动图 WebP 是否自动播放；关闭后只显示首帧。 */
+  static galleryAutoplay: boolean = true;
   /** 智感握姿：主操作是否跟随握持手；开启时同时订阅系统的握持手感知。 */
   static gripEnabled: boolean = false;
   static appLockEnabled: boolean = false;
@@ -94,6 +99,10 @@ export class DownloadStore {
   /** 给界面弹一次的提示（投递失败这类商店里拿不到 UI 上下文的事），读出即清空。 */
   static pendingNotice: string = '';
   static pendingNoticePersistent: boolean = false;
+  static pendingNoticeAction: string = '';
+  /** 刚完成的下载数：短暂汇总成一条「N 张已保存到图库」提示。 */
+  private static completionPending: number = 0;
+  private static completionTimer: number = -1;
   /** 投递层（第二落点：系统相册 / 自定义目录）；装配见 wireDelivery()。 */
   static delivery: Delivery = new Delivery();
   static active: Map<string, request.agent.Task> = new Map<string, request.agent.Task>();
@@ -271,17 +280,39 @@ export class DownloadStore {
     DownloadStore.listeners = DownloadStore.listeners.filter((entry: () => void): boolean => entry !== listener);
   }
 
-  private static setNotice(text: string, persistent: boolean = false): void {
+  private static setNotice(text: string, persistent: boolean = false, action: string = ''): void {
     DownloadStore.pendingNotice = text;
     DownloadStore.pendingNoticePersistent = persistent;
+    DownloadStore.pendingNoticeAction = action;
+  }
+
+  /**
+   * 下载完成后攒一条汇总提示。
+   *
+   * 单张任务完成时不立刻弹：批量下载会连续完成十几次，逐条提示只会互相覆盖。
+   * 这里合并 1.5 秒内的完成数，只发一条可点「查看」的常驻提示；批次成员不单独计数
+   * （它们完成后的结果由批次卡说明）。
+   */
+  static noteCompleted(): void {
+    DownloadStore.completionPending++;
+    if (DownloadStore.completionTimer >= 0) { return; }
+    DownloadStore.completionTimer = setTimeout((): void => {
+      DownloadStore.completionTimer = -1;
+      const count: number = DownloadStore.completionPending;
+      DownloadStore.completionPending = 0;
+      if (count <= 0 || DownloadStore.pendingNoticePersistent) { return; }
+      DownloadStore.setNotice(count.toString() + ' 张图片已保存到图库', true, 'library');
+      DownloadStore.emit();
+    }, 1500);
   }
 
   /** 读出并清空待提示内容；页面不可见时不要调，否则这条提示就没人看见。 */
   static takeNotice(): StoreNotice {
     const notice: StoreNotice = new StoreNotice(
-      DownloadStore.pendingNotice, DownloadStore.pendingNoticePersistent);
+      DownloadStore.pendingNotice, DownloadStore.pendingNoticePersistent, DownloadStore.pendingNoticeAction);
     DownloadStore.pendingNotice = '';
     DownloadStore.pendingNoticePersistent = false;
+    DownloadStore.pendingNoticeAction = '';
     return notice;
   }
 
@@ -309,6 +340,7 @@ export class DownloadStore {
     DownloadStore.materialLevel = safe.materialLevel;
     DownloadStore.lightEffect = safe.lightEffect;
     DownloadStore.hdrEnabled = safe.hdrEnabled;
+    DownloadStore.galleryAutoplay = safe.galleryAutoplay;
     DownloadStore.gripEnabled = safe.gripEnabled;
     DownloadStore.appLockEnabled = safe.appLockEnabled;
     DownloadStore.autoLockMinutes = safe.autoLockMinutes;
@@ -767,6 +799,12 @@ export class DownloadStore {
     DownloadStore.notify();
   }
 
+  /** 图库动图自动播放；列表在下次可见性变化时按新值启停。 */
+  static setGalleryAutoplay(value: boolean): void {
+    DownloadStore.galleryAutoplay = value;
+    DownloadStore.notify();
+  }
+
   /**
    * 智感握姿开关。
    *
@@ -1051,7 +1089,8 @@ export class DownloadStore {
           saveas: item.path,
           mode: request.agent.Mode.BACKGROUND,
           overwrite: true,
-          network: DownloadStore.wifiOnly ? request.agent.Network.WIFI : request.agent.Network.ANY,
+          network: DownloadStore.wifiOnly && !item.forceAnyNetwork
+            ? request.agent.Network.WIFI : request.agent.Network.ANY,
           metered: true,
           gauge: true,
           headers: headers
@@ -1091,6 +1130,8 @@ export class DownloadStore {
         item.etaSeconds = 0;
         DownloadStore.progressSamples.delete(item.id);
       }
+      // 等待态分原因：仅 Wi-Fi 策略下多半是等网络；否则是系统资源或自动重试。
+      item.waitReason = nextStatus === 'waiting' ? DownloadStore.waitReasonOf(item, progress.state) : '';
       item.processed = progress.processed;
       item.total = progress.sizes.length > 0 ? progress.sizes[0] : 0;
       const now: number = Date.now();
@@ -1171,9 +1212,20 @@ export class DownloadStore {
       && item.status !== 'failed' && item.status !== 'completed';
   }
 
+  /**
+   * 系统 WAITING 的具体原因。
+   *
+   * 平台只给一个 WAITING，不区分「等 Wi-Fi」「资源不足」；这里按当前策略保守推断：
+   * 仅 Wi-Fi 且本任务没有获批使用移动网络时，最可能的原因就是网络条件不匹配。
+   */
+  static waitReasonOf(item: DownloadItem, state: request.agent.State): string {
+    if (state === request.agent.State.RETRYING) { return 'retry'; }
+    if (DownloadStore.wifiOnly && !item.forceAnyNetwork) { return 'wifi'; }
+    return 'resource';
+  }
+
   /** 系统等待网络或资源时暂停测速；手动暂停由用户继续，不被迟到的进度回调覆盖。 */
-  static agentStatus(current: string, state: request.agent.State, userPausePending: boolean = false): string {
-    if (current === 'paused') { return current; }
+  static agentStatus(current: string, state: request.agent.State, userPausePending: boolean = false): string {    if (current === 'paused') { return current; }
     if (state === request.agent.State.PAUSED && userPausePending
       && (current === 'starting' || current === 'running' || current === 'waiting')) { return 'paused'; }
     if ((state === request.agent.State.WAITING || state === request.agent.State.PAUSED)
@@ -1204,6 +1256,7 @@ export class DownloadStore {
       const finalPath: string = dir + '/' + item.name;
       if (finalPath !== item.path) { fs.renameSync(item.path, finalPath); item.path = finalPath; }
       item.status = 'completed';
+      item.waitReason = '';
       item.finishedAt = Date.now();
       try {
         item.size = fs.statSync(finalPath).size;
@@ -1228,6 +1281,7 @@ export class DownloadStore {
       DownloadStore.active.delete(item.id);
       DownloadStore.progressSamples.delete(item.id);
       DownloadStore.notify();
+      if (item.batchId.length === 0) { DownloadStore.noteCompleted(); }
       if (canIUse('SystemCapability.Request.FileTransferAgent')) {
         if (item.taskId.length > 0) {
           try {
@@ -1498,6 +1552,10 @@ export class DownloadStore {
   static shutdown(): void {
     DownloadStore.initialized = false;
     DownloadStore.setForeground(false);
+    if (DownloadStore.completionTimer >= 0) {
+      clearTimeout(DownloadStore.completionTimer);
+      DownloadStore.completionTimer = -1;
+    }
     // 排队中的相册投递由投递层自己收掉（否则它会在别的应用上面弹系统确认框）。
     DownloadStore.delivery.stop();
     if (DownloadStore.saveTimer >= 0) {
@@ -1540,10 +1598,29 @@ export class DownloadStore {
 
   static fail(item: DownloadItem, reason: string): void {
     if (item.status === 'cancelled' || item.status === 'completed') { return; }
-    item.status = 'failed';
-    item.error = item.error.length > 0 ? item.error : reason;
+    if (item.error.length === 0) { item.error = reason; }
     DownloadStore.active.delete(item.id);
     DownloadStore.progressSamples.delete(item.id);
+    // 断网 / 超时类失败先自动重试一次；HTTP 4xx 与写盘错误不重试，交给界面给出口。
+    const kind: string = failureKindOf(item.error);
+    if (kind === 'network' && item.attempts === 0 && item.batchId.length === 0) {
+      item.attempts = 1;
+      item.status = 'queued';
+      item.processed = 0;
+      item.total = 0;
+      item.error = '';
+      item.taskId = '';
+      item.waitReason = '';
+      item.speedBps = 0;
+      item.etaSeconds = 0;
+      item.recoveryMessage = '网络中断，正在第 2 次尝试';
+      DownloadStore.removeFile(item.path);
+      DownloadStore.notify();
+      DownloadStore.pump();
+      return;
+    }
+    item.status = 'failed';
+    item.waitReason = '';
     DownloadStore.notify();
     DownloadStore.checkBatch(item.batchId);
     DownloadStore.pump();
@@ -1572,6 +1649,7 @@ export class DownloadStore {
     const taskId: string = item.taskId;
     DownloadStore.cancelRequests.add(item.id);
     item.status = 'cancelled';
+    item.waitReason = '';
     DownloadStore.active.delete(item.id);
     DownloadStore.progressSamples.delete(item.id);
     try {
@@ -1647,6 +1725,7 @@ export class DownloadStore {
   static prepareRetry(item: DownloadItem): boolean {
     if (item.status !== 'failed' && item.status !== 'cancelled') { return false; }
     item.status = 'queued'; item.error = ''; item.processed = 0; item.total = 0; item.taskId = '';
+    item.waitReason = '';
     item.recoveryMessage = '';
     item.speedBps = 0; item.etaSeconds = 0;
     return true;
@@ -1658,6 +1737,47 @@ export class DownloadStore {
     const batch: BatchItem | undefined = DownloadStore.batches.find((entry: BatchItem): boolean => entry.id === item.batchId);
     if (batch !== undefined) { batch.status = 'downloading'; batch.error = ''; }
     DownloadStore.notify();
+    DownloadStore.pump();
+    return true;
+  }
+
+  /**
+   * 仅 Wi-Fi 任务在等网络时，改成「本次用移动网络」重新下载。
+   *
+   * 系统下载参数在 create() 时定死，不能就地换网；只能停掉旧任务、清空已接收字节后
+   * 按新策略重新创建请求。界面必须如实说明会从头开始，这里不做断点续传的承诺。
+   */
+  static async retryOnMobile(item: DownloadItem): Promise<boolean> {
+    if (DownloadStore.cancelRequests.has(item.id)
+      || (item.status !== 'waiting' && item.status !== 'paused')) { return false; }
+    const task: request.agent.Task | undefined = DownloadStore.active.get(item.id);
+    const taskId: string = item.taskId;
+    DownloadStore.cancelRequests.add(item.id);
+    item.forceAnyNetwork = true;
+    item.waitReason = '';
+    item.status = 'queued';
+    item.processed = 0;
+    item.total = 0;
+    item.error = '';
+    item.recoveryMessage = '';
+    item.speedBps = 0;
+    item.etaSeconds = 0;
+    item.taskId = '';
+    DownloadStore.active.delete(item.id);
+    DownloadStore.progressSamples.delete(item.id);
+    DownloadStore.removeFile(item.path);
+    DownloadStore.notify();
+    try {
+      if (task !== undefined) { try { await task.stop(); } catch (error) {} }
+      if (canIUse('SystemCapability.Request.FileTransferAgent') && taskId.length > 0) {
+        try {
+          // @SuppressWarnings syscap
+          await request.agent.remove(taskId);
+        } catch (error) {}
+      }
+    } finally {
+      DownloadStore.cancelRequests.delete(item.id);
+    }
     DownloadStore.pump();
     return true;
   }

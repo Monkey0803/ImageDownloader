@@ -1,4 +1,5 @@
 import { BatchItem, DownloadItem } from '../model/Models';
+import { TAB_SETTINGS } from '../model/Navigation';
 import { batchViewOf, BatchView } from '../model/BatchView';
 import { DownloadStore } from '../service/DownloadStore';
 import { fileUri } from '@kit.CoreFileKit';
@@ -145,8 +146,50 @@ export class TasksViewModel {
   @Trace query: string = '';
   /** 包含批次成员和批次本身，供页签徽标使用。 */
   @Trace running: number = 0;
+  /** 刚完成的单图数量；页签徽标在空闲时短暂显示「完成 N」。 */
+  @Trace justCompleted: number = 0;
+  private completedKnown: Set<string> = new Set<string>();
+  private firstSync: boolean = true;
+  private completedTimer: number = -1;
   @Trace queueSummary: string = '';
   @Trace failureSummary: string = '';
+
+  /**
+   * 对比上一轮镜像，找出刚刚完成的任务。
+   *
+   * 首次同步只做基线登记 —— 启动时已有的完成记录不该被当成「刚下载完」。
+   */
+  private detectCompleted(next: DownloadItem[]): void {
+    if (this.firstSync) {
+      for (const item of next) {
+        if (item.status === 'completed') { this.completedKnown.add(item.id); }
+      }
+      this.firstSync = false;
+      return;
+    }
+    const present: Set<string> = new Set<string>();
+    let fresh: number = 0;
+    for (const item of next) {
+      present.add(item.id);
+      if (item.status !== 'completed') { this.completedKnown.delete(item.id); continue; }
+      if (this.completedKnown.has(item.id)) { continue; }
+      this.completedKnown.add(item.id);
+      if (item.batchId.length === 0) { fresh++; }
+    }
+    for (const id of this.completedKnown) {
+      if (!present.has(id)) { this.completedKnown.delete(id); }
+    }
+    if (fresh > 0) { this.flashCompleted(fresh); }
+  }
+
+  private flashCompleted(count: number): void {
+    this.justCompleted = count;
+    if (this.completedTimer >= 0) { clearTimeout(this.completedTimer); }
+    this.completedTimer = setTimeout((): void => {
+      this.completedTimer = -1;
+      this.justCompleted = 0;
+    }, 6000);
+  }
 
   floatActive(): boolean { return FLOAT_DOWNLOAD_STATE.active || FLOAT_DOWNLOAD_STATE.starting; }
 
@@ -193,6 +236,7 @@ export class TasksViewModel {
   /** 数据变了：重新生成每个分组的数组，让 ForEach 正确观察到跨分组的任务。 */
   sync(): void {
     this.downloads = DownloadStore.downloads.filter((item: DownloadItem): boolean => item.origin === 'download');
+    this.detectCompleted(this.downloads);
     this.batches = DownloadStore.batches.slice();
     this.collections = CollectionGroups.summaries(this.downloads, DownloadStore.zips,
       this.batches, DownloadStore.collections);
@@ -480,6 +524,38 @@ export class TasksViewModel {
     this.ui.say(DownloadStore.retry(task) ? '重新加入队列' : '任务尚未准备好重试');
   }
 
+  /**
+   * 登录 / 防盗链类失败：回到发现页打开来源网页，登录后用户可回来重试。
+   */
+  openSource(task: DownloadItem): void {
+    if (!task.sourcePage.startsWith('http')) {
+      this.ui.say('这条记录没有可打开的来源网页');
+      return;
+    }
+    this.ui.openSourcePage(task.sourcePage);
+  }
+
+  /** 写盘 / 权限类失败：把用户送到设置页检查下载位置。 */
+  openStorageSettings(): void {
+    this.ui.switchTab(TAB_SETTINGS);
+    this.ui.say('请检查下载位置与目录授权');
+  }
+
+  /**
+   * 仅 Wi-Fi 等待中的任务改用移动网络。
+   *
+   * 系统下载的网络策略在创建请求时定死，切网只能重新创建请求，因此会从头下载；
+   * 确认框先把这一点说清楚。
+   */
+  retryMobile(task: DownloadItem): void {
+    this.ui.confirm('使用移动网络', '本次任务将改用移动网络并从头重新下载，已接收的进度会丢弃。',
+      '继续下载', (): void => {
+        DownloadStore.retryOnMobile(task).then((ok: boolean): void => {
+          this.ui.say(ok ? '已改用移动网络，正在重新下载' : '当前任务无法切换网络');
+        });
+      });
+  }
+
   retryBatch(batch: BatchView): void {
     this.ui.say(DownloadStore.retryBatch(batch.id) ? '重新打包 ' + batch.name : '批次尚未准备好重试');
   }
@@ -491,6 +567,18 @@ export class TasksViewModel {
 
   /** 任务卡：点缩略图看大图；任务页不给改名，也只给这一张（预览页里滑不动）。 */
   openTask(task: DownloadItem): void {
+    if (task.status !== 'completed') {
+      // 未完成记录没有本地文件，远程裸地址在防盗链站点会直接显示“图片源不可用”，
+      // 与发现页带 Cookie / Referer 的预览不一致；这里改成明确的进度 / 取消出口。
+      if (this.isActiveStatus(task.status)) {
+        this.ui.confirm('图片正在下载', '下载完成前无法查看大图。当前已接收 '
+          + formatBytes(task.processed) + '，可以继续等待，或取消这次下载。', '取消下载',
+          (): void => { this.cancel(task); });
+      } else {
+        this.ui.say('这张图片没有下载成功，重新下载后才能查看大图');
+      }
+      return;
+    }
     this.ui.openViewer(task, false, [task.id]);
   }
 

@@ -93,6 +93,11 @@ export class DiscoverViewModel {
   private scroller: Scroller = new Scroller();
   private scanner: PageScanner = new PageScanner();
   private preview: AuthenticatedPreview = new AuthenticatedPreview();
+  /** 预览的浏览顺序与相邻预取队列；只预取上一张 / 下一张，当前张优先。 */
+  private previewOrder: string[] = [];
+  private prefetchQueue: string[] = [];
+  private prefetching: boolean = false;
+  private prefetchGeneration: number = 0;
   private thumbnailByUid: Map<string, string> = new Map<string, string>();
   private inspectionGeneration: number = 0;
 
@@ -438,8 +443,47 @@ export class DiscoverViewModel {
       (path: string): boolean => DownloadStore.exists(path)).result.added;
   }
 
-  previewEligibleCount(ids: string[]): number {
-    const inScope: PictureItem[] = this.pictures.filter((item: PictureItem): boolean => ids.includes(item.uid));
+  /** 已选但会被跳过的图片（已下载 / 任务进行中 / 本次选择里重复）。 */
+  skippedSelected(): PictureItem[] {
+    const seen: Set<string> = new Set<string>();
+    const skipped: PictureItem[] = [];
+    for (const picture of this.pictures) {
+      if (!picture.selected || picture.url.length === 0) { continue; }
+      const key: string = picture.kind + '\u0000' + picture.url;
+      if (seen.has(key)) { continue; }
+      seen.add(key);
+      if (this.downloadState(picture) !== 'new') { skipped.push(picture); }
+    }
+    return skipped;
+  }
+
+  /** 确认页里被跳过项的名字摘要（最多列 3 个）。 */
+  skippedSummary(): string {
+    const skipped: PictureItem[] = this.skippedSelected();
+    const names: string[] = [];
+    for (let index: number = 0; index < skipped.length && index < 3; index++) {
+      names.push(skipped[index].name);
+    }
+    return names.join('、') + (skipped.length > 3 ? '…' : '');
+  }
+
+  /** 从确认页直达已下载记录：跳到图库并按文件名定位。 */
+  locateSkipped(): void {
+    const skipped: PictureItem[] = this.skippedSelected();
+    const completed: PictureItem | undefined = skipped.find((picture: PictureItem): boolean =>
+      this.downloadState(picture) === 'completed');
+    if (completed === undefined) {
+      this.ui.say(skipped.length > 0 ? '跳过的图片正在下载任务中，可到任务页查看' : '没有可定位的重复图片');
+      return;
+    }
+    const record: DownloadItem | undefined = this.downloadSnapshot.find((item: DownloadItem): boolean =>
+      item.status === 'completed' && item.url === completed.url && item.kind === completed.kind
+      && DownloadStore.exists(item.path));
+    const name: string = record !== undefined ? record.name : completed.name;
+    this.ui.focusLibrary(name.replace(new RegExp('\\.[^.]+$'), ''));
+  }
+
+  previewEligibleCount(ids: string[]): number {    const inScope: PictureItem[] = this.pictures.filter((item: PictureItem): boolean => ids.includes(item.uid));
     return DownloadAdmission.plan(inScope, this.downloadSnapshot,
       (path: string): boolean => DownloadStore.exists(path)).result.added;
   }
@@ -849,6 +893,54 @@ export class DiscoverViewModel {
     return text;
   }
 
+  /** 预览页把当前浏览顺序同步过来，用于预取相邻张。 */
+  setPreviewOrder(ids: string[]): void { this.previewOrder = ids.slice(); }
+
+  /**
+   * 预取上一张 / 下一张网页原图。
+   *
+   * 只在**当前张加载完成之后**串行发起：`AuthenticatedPreview.load()` 开头会
+   * `cancelRequest()`，并发预取会把当前这张也取消掉。结果进入同一个会话缓存（最多 5 张），
+   * 用户滑到相邻张时 `inspect()` 直接命中缓存。
+   */
+  private prefetchAround(uid: string): void {
+    this.prefetchGeneration++;
+    const index: number = this.previewOrder.indexOf(uid);
+    if (index < 0) { return; }
+    const queue: string[] = [];
+    if (index + 1 < this.previewOrder.length) { queue.push(this.previewOrder[index + 1]); }
+    if (index - 1 >= 0) { queue.push(this.previewOrder[index - 1]); }
+    this.prefetchQueue = queue;
+    this.runPrefetch();
+  }
+
+  private runPrefetch(): void {
+    if (this.prefetching) { return; }
+    const uid: string | undefined = this.prefetchQueue.shift();
+    if (uid === undefined) { return; }
+    const picture: PictureItem | undefined = this.pictures.find((item: PictureItem): boolean => item.uid === uid);
+    if (picture === undefined || (picture.kind === 'livephoto' && picture.motionUrl.length === 0)
+      || LocalPreview.find(picture.url, picture.kind, this.downloadSnapshot) !== undefined) {
+      this.runPrefetch();
+      return;
+    }
+    const generation: number = this.prefetchGeneration;
+    this.prefetching = true;
+    this.preview.load(picture.url, this.pageUrl, this.ui.context().cacheDir, false)
+      .then((result: PreviewResult): void => {
+        if (generation !== this.prefetchGeneration) { return; }
+        if (result.width > 0 && result.height > 0) {
+          picture.width = result.width;
+          picture.height = result.height;
+        }
+      })
+      .catch((): void => {})
+      .finally((): void => {
+        this.prefetching = false;
+        if (generation === this.prefetchGeneration) { this.runPrefetch(); }
+      });
+  }
+
   inspect(uid: string, force: boolean = false): void {
     const picture: PictureItem | undefined = this.pictures.find((item: PictureItem): boolean => item.uid === uid);
     if (picture === undefined) { return; }
@@ -878,6 +970,7 @@ export class DiscoverViewModel {
         this.previewMessage = picture.kind === 'livephoto'
           ? local.motionPath.length > 0 ? '本地实况照片 · 点击画面可重播' : '本地实况封面'
           : local.animated ? '本地原图 · 动图播放' : '本地原图 · 放大可查看更清晰细节';
+        this.prefetchAround(uid);
         return;
       }
     }
@@ -908,6 +1001,7 @@ export class DiscoverViewModel {
           : result.animated && result.path.length > 0 ? '动图预览 · 可暂停或保存当前帧' : result.message;
         this.previewLoading = false;
         this.previewPhase = result.uri.length > 0 ? 'ready' : 'failed';
+        if (result.uri.length > 0) { this.prefetchAround(uid); }
       }).catch((): void => {
         if (generation !== this.inspectionGeneration) { return; }
         this.previewLoading = false;
@@ -945,6 +1039,8 @@ export class DiscoverViewModel {
 
   closeInspection(preserveCache: boolean = false): void {
     this.inspectionGeneration++;
+    this.prefetchGeneration++;
+    this.prefetchQueue = [];
     this.inspectedUid = '';
     this.previewUri = '';
     this.previewFailure = '';
@@ -1375,7 +1471,9 @@ export class DiscoverViewModel {
       this.ui.say('所选图片已下载或正在下载，没有新增任务');
       return;
     }
-    this.ui.switchTab(TAB_TASKS);
+    // 批量才跳任务页；只选一张时留在结果页，用网格角标和底部条表示进行中。
+    const single: boolean = !zipMode && result.added === 1;
+    if (!single) { this.ui.switchTab(TAB_TASKS); }
     if (zipMode && liveSelected) {
       this.ui.say('已加入 ' + result.added.toString() + ' 张图片；实况照片包按单文件下载，不参与打包'
         + (result.skipped() > 0 ? '；跳过 ' + result.skipped().toString() + ' 张重复图片' : ''));

@@ -86,6 +86,12 @@ export class DownloadItem {
   /** Last confirmed export to a user-selected system location. */
   @Trace exportedAt: number = 0;
   @Trace error: string = '';
+  /** 等待原因：'' | 'wifi' | 'resource' | 'retry'；仅 status 为 waiting 时有意义。 */
+  @Trace waitReason: string = '';
+  /** 本次任务是否在仅 Wi-Fi 策略下获批使用移动网络（用户点「用移动网络重试」后为 true）。 */
+  @Trace forceAnyNetwork: boolean = false;
+  /** 已经失败的次数；网络中断类失败自动重试一次，用它与卡片文案。 */
+  @Trace attempts: number = 0;
   @Trace createdAt: number = 0;
   /** When the download finished, used for the gallery's timestamp. */
   @Trace finishedAt: number = 0;
@@ -177,6 +183,8 @@ export class SavedState {
   lightEffect: boolean = true;
   /** 预览时是否按 HDR 解码/显示；关闭后统一走 SDR。 */
   hdrEnabled: boolean = true;
+  /** 图库可见动图是否自动播放；关闭后只显示首帧。 */
+  galleryAutoplay: boolean = true;
   /** 智感握姿：主操作是否跟随握持手。 */
   gripEnabled: boolean = false;
   /** 应用锁与后台自动锁定间隔（分钟；0 表示立即认证）。 */
@@ -211,4 +219,24 @@ export function orBoolean(value: boolean | null | undefined, fallback: boolean):
 
 export function orString(value: string | null | undefined, fallback: string): string {
   return value === undefined || value === null ? fallback : value;
+}
+
+/**
+ * 下载失败的可操作分类。
+ *
+ * 返回值只给界面选出口：'auth' 过期登录 / 防盗链，'missing' 链接失效，
+ * 'network' 可自动重试的断网或超时，'storage' 写盘与权限问题，'server' 服务端错误，其余 'other'。
+ */
+export function failureKindOf(error: string): string {
+  const value: string = (error || '').toLowerCase();
+  if (/\b(401|403)\b|登录|cookie|unauthorized|forbidden|防盗链|鉴权/.test(value)) { return 'auth'; }
+  if (/\b(404|410)\b|链接失效|not found/.test(value)) { return 'missing'; }
+  if (/保存下载文件失败|permission|permission denied|eacces|enospace|磁盘|空间不足|权限/.test(value)) {
+    return 'storage';
+  }
+  if (/\b5\d\d\b|HTTP 5|服务器/.test(value)) { return 'server'; }
+  if (value.length === 0 || /网络|超时|连接|断网|dns|timeout|network|socket|reset|econn/.test(value)) {
+    return 'network';
+  }
+  return 'other';
 }

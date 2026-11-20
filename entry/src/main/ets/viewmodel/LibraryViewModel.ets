@@ -90,6 +90,8 @@ export class LibraryViewModel {
    */
   @Trace sheet: string = '';
   @Trace scrolled: boolean = false;
+  /** 当前滚到顶部的日期分组标题；用于吸顶标签，顶部或压缩包段为空。 */
+  @Trace stickyGroup: string = '';
   @Trace selecting: boolean = false;
   @Trace selectedIds: string[] = [];
   @Trace focusedIds: string[] = [];
@@ -600,6 +602,19 @@ export class LibraryViewModel {
     if (firstVisible !== undefined) { this.firstVisibleFlowIndex = firstVisible; }
     this.scrolled = this.firstVisibleFlowIndex > 0
       || this.scroller.currentOffset().yOffset > ScreenMetrics.scrollThreshold();
+    this.stickyGroup = this.firstVisibleFlowIndex > 0 ? this.groupLabelAt(this.firstVisibleFlowIndex) : '';
+  }
+
+  /** 从当前首个可见行往上找最近的分组标题；中间隔了筛选摘要就当作无分组。 */
+  private groupLabelAt(index: number): string {
+    const count: number = this.flowRows.totalCount();
+    if (count === 0) { return ''; }
+    for (let at: number = Math.min(index, count - 1); at >= 0; at--) {
+      const row: LibraryFlowRow = this.flowRows.getData(at);
+      if (row.kind === 'heading') { return row.title; }
+      if (row.kind === 'summary' || row.kind === 'empty') { return ''; }
+    }
+    return '';
   }
 
   scrollToTop(): void {

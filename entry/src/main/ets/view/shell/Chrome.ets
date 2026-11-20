@@ -42,6 +42,16 @@ export struct SelectionDock {
       Text('方式：' + (this.discover.mode === 'zip' ? '打包 ZIP' : '单独文件')
         + ' · 位置：' + this.discover.destinationLabel())
         .fontSize(Font.aux).fontColor(Palette.fontSecondary)
+      if (this.discover.reviewResult().skipped() > 0) {
+        Text('跳过：' + this.discover.skippedSummary())
+          .fontSize(Font.caption).fontColor(Palette.fontTertiary).maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        PillButton({ label: '查看已下载那张', variant: 'ghost', small: true,
+          onAction: (): void => {
+            this.reviewOpen = false;
+            this.discover.locateSkipped();
+          } })
+      }
       if (this.discover.mode === 'zip' && this.discover.selectedLivePhotoCount() > 0) {
         Text('实况照片包将单独下载，不放入 ZIP。')
           .fontSize(Font.caption).fontColor(Palette.fontSecondary)

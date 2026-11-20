@@ -29,6 +29,8 @@ export struct LocalPreviewImage {
   @Param posterUri: string = '';
   @Param label: string = 'IMG';
   @Param active: boolean = true;
+  /** 相邻页预解码：只解码并持有画面，不参与手势与显示；离开窗口后随 active=false 释放。 */
+  @Param prefetch: boolean = false;
   @Param renderZoom: number = 1;
   @Param renderX: number = 0;
   @Param renderY: number = 0;
@@ -38,10 +40,13 @@ export struct LocalPreviewImage {
   @Local private loading: boolean = false;
   @Local private hdr: boolean = false;
   private ownedFrame: image.PixelMap | undefined = undefined;
+  private framedPath: string = '';
   private generation: number = 0;
   private disposed: boolean = false;
   private decoding: boolean = false;
   private pending: boolean = false;
+
+  private wanted(): boolean { return this.active || this.prefetch; }
 
   aboutToAppear(): void {
     this.disposed = false;
@@ -55,11 +60,12 @@ export struct LocalPreviewImage {
     this.clearFrame();
   }
 
-  @Monitor('path', 'active')
-  private onSourceChanged(monitor: IMonitor): void { this.load(this.active && this.path.length > 0); }
+  @Monitor('path', 'active', 'prefetch')
+  private onSourceChanged(monitor: IMonitor): void { this.load(this.wanted() && this.path.length > 0); }
 
   private clearFrame(): void {
     this.frame = undefined;
+    this.framedPath = '';
     this.hdr = false;
     const old: image.PixelMap | undefined = this.ownedFrame;
     this.ownedFrame = undefined;
@@ -68,10 +74,12 @@ export struct LocalPreviewImage {
 
   private load(preserve: boolean): void {
     this.generation++;
-    if (!preserve || !this.active) { this.clearFrame(); }
+    if (!preserve || !this.wanted()) { this.clearFrame(); }
     this.problem = '';
-    if (this.disposed || !this.active) { this.pending = false; this.loading = false; return; }
+    if (this.disposed || !this.wanted()) { this.pending = false; this.loading = false; return; }
     if (this.path.length === 0) { this.loading = false; return; }
+    // 预解码过的相邻页变成当前页时不要再解码一次。
+    if (preserve && this.frame !== undefined && this.framedPath === this.path) { this.loading = false; return; }
     this.loading = true;
     if (this.decoding) { this.pending = true; return; }
     this.pending = false;
@@ -85,7 +93,7 @@ export struct LocalPreviewImage {
     try {
       source = image.createImageSource(path);
       const info: image.ImageInfo = await source.getImageInfo();
-      if (this.disposed || !this.active || generation !== this.generation) { return; }
+      if (this.disposed || !this.wanted() || generation !== this.generation) { return; }
       if (info.size.width <= 0 || info.size.height <= 0) { throw new Error('Invalid image size'); }
       const screen: display.Display = display.getDefaultDisplaySync();
       const base: number = Math.min(3072, Math.max(screen.width, screen.height));
@@ -102,17 +110,21 @@ export struct LocalPreviewImage {
         decoded = await source.createPixelMap(options);
       }
       const pixelInfo: image.ImageInfo = await decoded.getImageInfo();
-      if (this.disposed || !this.active || generation !== this.generation || path !== this.path) { return; }
+      if (this.disposed || !this.wanted() || generation !== this.generation || path !== this.path) { return; }
       const old: image.PixelMap | undefined = this.ownedFrame;
       this.ownedFrame = decoded;
       this.frame = decoded;
+      this.framedPath = path;
       decoded = undefined;
       if (old !== undefined) { try { old.release(); } catch (error) {} }
       // JPEG / HEIF 照片和 HDR 解码结果没有透明通道；即便 PixelMap 报告 PREMUL / UNPREMUL，也不应画棋盘格。
+      // WebP 的 alphaType 在部分解码器里即使全不透明也报 PREMUL/UNPREMUL，自动棋盘格会误报，
+      // 因此静态 WebP 也按不透明处理；需要检查透明像素时仍可在详情里手动切「棋盘格」。
       const mime: string = (info.mimeType ?? '').toLowerCase();
       const jpeg: boolean = mime === 'image/jpeg' || mime === 'image/jpg'
         || (mime.length === 0 && /\.jpe?g$/i.test(path));
-      const photo: boolean = jpeg || mime === 'image/heic' || mime === 'image/heif';
+      const webp: boolean = mime === 'image/webp' || (mime.length === 0 && /\.webp$/i.test(path));
+      const photo: boolean = jpeg || webp || mime === 'image/heic' || mime === 'image/heif';
       // UNKNOWN 不代表透明；等像素可显示后再通知父层绘制棋盘格，避免解码期间只剩背景。
       const hdr: boolean = pixelInfo.isHdr === true;
       this.hdr = hdr;
@@ -121,7 +133,7 @@ export struct LocalPreviewImage {
           || pixelInfo.alphaType === image.AlphaType.UNPREMUL
           || info.alphaType === image.AlphaType.PREMUL || info.alphaType === image.AlphaType.UNPREMUL), hdr);
     } catch (error) {
-      if (!this.disposed && this.active && generation === this.generation) {
+      if (!this.disposed && this.wanted() && generation === this.generation) {
         this.problem = this.frame !== undefined ? '高清加载失败，已保留当前画面' : '图片无法解码或文件已失效';
       }
     } finally {
@@ -129,7 +141,7 @@ export struct LocalPreviewImage {
       if (source !== undefined) { try { await source.release(); } catch (error) {} }
       this.decoding = false;
       if (!this.disposed && generation === this.generation) { this.loading = false; }
-      if (this.pending && !this.disposed && this.active) { this.load(true); }
+      if (this.pending && !this.disposed && this.wanted()) { this.load(true); }
     }
   }
 
@@ -401,7 +413,8 @@ export struct AnimatedPreviewImage {
       if (this.active && this.posterUri.length > 0) {
         Image(this.posterUri).width('100%').height('100%').objectFit(ImageFit.Contain)
       }
-      if (this.loaded && ((this.backgroundMode === 'auto' && this.transparent) || this.backgroundMode === 'checker')) {
+      if (this.active && this.loaded
+        && (this.backgroundMode === 'checker' || (this.backgroundMode === 'auto' && this.transparent))) {
         PreviewCheckerboard().width(this.fitted().width).height(this.fitted().height)
       }
       if (this.active && this.animationFrame !== undefined) {
@@ -508,6 +521,8 @@ export struct ZoomablePreviewImage {
   @Param posterUri: string = '';
   @Param label: string = 'IMG';
   @Param active: boolean = true;
+  /** 相邻页预解码；只解码不显示，离开窗口后随 active 一起释放。 */
+  @Param prefetch: boolean = false;
   @Param controlsVisible: boolean = true;
   @Param controlsBottom: number = 80;
   @Param showFitControls: boolean = true;
@@ -733,12 +748,13 @@ export struct ZoomablePreviewImage {
   build() {
     Stack({ alignContent: Alignment.Center }) {
       Stack({ alignContent: Alignment.Center }) {
-        if (this.imageWidth > 0 && (this.backgroundMode === 'checker' || (this.backgroundMode === 'auto' && this.transparent))) {
+        if (this.active && this.imageWidth > 0
+          && (this.backgroundMode === 'checker' || (this.backgroundMode === 'auto' && this.transparent))) {
           PreviewCheckerboard().width(this.fitted().width).height(this.fitted().height)
             .scale({ x: this.zoomFactor, y: this.zoomFactor }).translate({ x: this.dragX, y: this.dragY })
         }
         LocalPreviewImage({ path: this.path, fallbackUri: this.fallbackUri, posterUri: this.posterUri,
-          label: this.label, active: this.active,
+          label: this.label, active: this.active, prefetch: this.prefetch,
           renderZoom: this.zoomFactor, renderX: this.dragX, renderY: this.dragY,
           onMetadata: (width: number, height: number, transparent: boolean, isHdr: boolean): void => {
             this.imageWidth = width;

@@ -42,6 +42,10 @@ export class UiPort {
   focusLibrary: (name: string) => void = (name: string): void => {
   };
 
+  /** 回到发现页并打开这条下载的来源网页（过期登录 / 防盗链失败的出口）。 */
+  openSourcePage: (url: string) => void = (url: string): void => {
+  };
+
   /** 危险操作前的二次确认；`onConfirm` 只在用户点了确认按钮后调用。 */
   confirm: (title: string, message: string, confirmText: string, onConfirm: () => void) => void =
     (title: string, message: string, confirmText: string, onConfirm: () => void): void => {

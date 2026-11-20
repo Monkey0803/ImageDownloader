@@ -32,6 +32,8 @@ export class SettingsViewModel {
   @Trace lightEffect: boolean = true;
   /** 预览是否按 HDR 解码/显示；与 DownloadStore.hdrEnabled 同步。 */
   @Trace hdrEnabled: boolean = true;
+  /** 图库可见动图是否自动播放；与 DownloadStore.galleryAutoplay 同步。 */
+  @Trace galleryAutoplay: boolean = true;
   @Trace wifiOnly: boolean = false;
   @Trace appLockEnabled: boolean = false;
   @Trace autoLockMinutes: number = 1;
@@ -64,6 +66,7 @@ export class SettingsViewModel {
     this.materialLevel = DownloadStore.materialLevel;
     this.lightEffect = DownloadStore.lightEffect;
     this.hdrEnabled = DownloadStore.hdrEnabled;
+    this.galleryAutoplay = DownloadStore.galleryAutoplay;
     this.wifiOnly = DownloadStore.wifiOnly;
     this.appLockEnabled = DownloadStore.appLockEnabled;
     this.autoLockMinutes = DownloadStore.autoLockMinutes;
@@ -162,6 +165,12 @@ export class SettingsViewModel {
   /** HDR 显示开关；只影响之后打开的预览，已打开的画面保持当前解码结果。 */
   setHdrEnabled(value: boolean): void {
     DownloadStore.setHdrEnabled(value);
+    this.sync();
+  }
+
+  /** 图库可见动图自动播放开关；关闭后网格只显示首帧。 */
+  setGalleryAutoplay(value: boolean): void {
+    DownloadStore.setGalleryAutoplay(value);
     this.sync();
   }
 
