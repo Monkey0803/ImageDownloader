@@ -56,7 +56,7 @@ export class MaterialController {
     return enabled && MaterialController.glassSupported() && MaterialController.appMaterialOn();
   }
 
-  static hdsParams(typeId: string, enabled: boolean): SystemMaterialParams {
+  static hdsParams(typeId: string, levelId: string, enabled: boolean): SystemMaterialParams {
     const types: hdsMaterial.MaterialType[] = MaterialController.supportedTypes();
     let type: hdsMaterial.MaterialType = typeId === 'immersive'
       ? hdsMaterial.MaterialType.IMMERSIVE : hdsMaterial.MaterialType.ADAPTIVE;
@@ -67,7 +67,11 @@ export class MaterialController {
     if (!enabled || typeId === 'none' || !MaterialController.appMaterialOn()) {
       type = hdsMaterial.MaterialType.NONE;
     }
-    return { materialType: type, materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE };
+    let level: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.ADAPTIVE;
+    if (levelId === 'exquisite') { level = hdsMaterial.MaterialLevel.EXQUISITE; }
+    else if (levelId === 'gentle') { level = hdsMaterial.MaterialLevel.GENTLE; }
+    else if (levelId === 'smooth') { level = hdsMaterial.MaterialLevel.SMOOTH; }
+    return { materialType: type, materialLevel: level };
   }
 
   private static usableMaterial(enabled: boolean): uiMaterial.Material | undefined {

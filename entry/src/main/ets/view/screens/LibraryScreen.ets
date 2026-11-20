@@ -324,5 +324,8 @@ export struct LibraryScreen {
     }
     .width('100%')
     .height('100%')
+    .onSizeChange((oldSize: SizeOptions, nextSize: SizeOptions): void => {
+      this.library.setLayoutWidth(Number(nextSize.width));
+    })
   }
 }

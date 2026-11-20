@@ -7,7 +7,7 @@ import { image } from '@kit.ImageKit';
 import {
   BatchItem, CollectionRecord, DownloadItem, orNumber, PictureItem, SavedState, ZipItem
 } from '../model/Models';
-import { normalizeEditQuality, normalizeLocation, normalizeQuality } from '../model/SettingsOptions';
+import { MATERIAL_LEVELS, normalizeEditQuality, normalizeLocation, normalizeQuality } from '../model/SettingsOptions';
 import { StoreState } from './StoreState';
 import { GripSensor } from './GripSensor';
 import { AntiPeep } from './AntiPeep';
@@ -33,6 +33,17 @@ import { TRASH_STORE, TrashEntry } from './TrashStore';
 interface ProgressSample {
   bytes: number;
   at: number;
+}
+
+/** A page-owned notification; persistent notices require acknowledgement instead of expiring. */
+export class StoreNotice {
+  text: string = '';
+  persistent: boolean = false;
+
+  constructor(text: string = '', persistent: boolean = false) {
+    this.text = text;
+    this.persistent = persistent;
+  }
 }
 
 export class DownloadStore {
@@ -82,6 +93,7 @@ export class DownloadStore {
   static saveProblem: string = '';
   /** 给界面弹一次的提示（投递失败这类商店里拿不到 UI 上下文的事），读出即清空。 */
   static pendingNotice: string = '';
+  static pendingNoticePersistent: boolean = false;
   /** 投递层（第二落点：系统相册 / 自定义目录）；装配见 wireDelivery()。 */
   static delivery: Delivery = new Delivery();
   static active: Map<string, request.agent.Task> = new Map<string, request.agent.Task>();
@@ -259,11 +271,18 @@ export class DownloadStore {
     DownloadStore.listeners = DownloadStore.listeners.filter((entry: () => void): boolean => entry !== listener);
   }
 
-  /** 读出并清空待弹的提示；页面不可见时不要调，否则这条提示就没人看见。 */
-  static takeNotice(): string {
-    const text: string = DownloadStore.pendingNotice;
+  private static setNotice(text: string, persistent: boolean = false): void {
+    DownloadStore.pendingNotice = text;
+    DownloadStore.pendingNoticePersistent = persistent;
+  }
+
+  /** 读出并清空待提示内容；页面不可见时不要调，否则这条提示就没人看见。 */
+  static takeNotice(): StoreNotice {
+    const notice: StoreNotice = new StoreNotice(
+      DownloadStore.pendingNotice, DownloadStore.pendingNoticePersistent);
     DownloadStore.pendingNotice = '';
-    return text;
+    DownloadStore.pendingNoticePersistent = false;
+    return notice;
   }
 
   /**
@@ -733,7 +752,7 @@ export class DownloadStore {
    * 'exquisite' / 'gentle' / 'smooth' / 'adaptive'，换 SDK 版本也不会因为枚举重排而错位。
    */
   static setMaterialLevel(value: string): void {
-    DownloadStore.materialLevel = value;
+    DownloadStore.materialLevel = MATERIAL_LEVELS.normalize(value);
     DownloadStore.notify();
   }
 
@@ -1203,7 +1222,7 @@ export class DownloadStore {
         await DownloadStore.finishContent(item);
       } catch (error) {
         item.note = '内容处理失败，已保留原文件';
-        DownloadStore.pendingNotice = item.note;
+        DownloadStore.setNotice(item.note, true);
         console.error('finish content failed');
       }
       DownloadStore.active.delete(item.id);
@@ -1329,7 +1348,7 @@ export class DownloadStore {
     item.name = savedPath.substring(savedPath.lastIndexOf('/') + 1);
     item.path = savedPath;
     item.note = message;
-    DownloadStore.pendingNotice = message;
+    DownloadStore.setNotice(message, true);
     return true;
   }
 
@@ -1435,7 +1454,7 @@ export class DownloadStore {
       item.hdr = false;
       item.imageWidth = 0; item.imageHeight = 0;
       item.note = content.message;
-      DownloadStore.pendingNotice = content.message;
+      DownloadStore.setNotice(content.message, true);
       return;
     }
     item.animated = StillFrames.isAnimatedFile(item.path);
@@ -1510,11 +1529,11 @@ export class DownloadStore {
       // 后续批次取消或部分失败也必须显示已存/未存数量，不能被普通的成功/取消分支吞掉。
       const detail: string = outcome.message + '；应用内文件已保留';
       DownloadStore.destinationProblem = detail;
-      DownloadStore.pendingNotice = detail;
+      DownloadStore.setNotice(detail, true);
     } else {
       console.error('deliver to ' + where + ' failed');
       DownloadStore.destinationProblem = '上次存入' + where + '失败，已保留应用内文件';
-      DownloadStore.pendingNotice = '存入' + where + '失败，已保留应用内文件';
+      DownloadStore.setNotice('存入' + where + '失败，已保留应用内文件', true);
     }
     DownloadStore.notify();
   }
@@ -1834,7 +1853,7 @@ export class DownloadStore {
     if (item.status !== 'completed' || !DownloadStore.exists(item.path)) { return; }
     if (item.receipt.status === 'pending') { return; }
     if (!anotherCopy && item.receipt.target === 'gallery' && item.receipt.status === 'saved') {
-      DownloadStore.pendingNotice = '这张图片已另存到系统相册';
+      DownloadStore.setNotice('这张图片已另存到系统相册');
       DownloadStore.notify();
       return;
     }
@@ -1876,7 +1895,7 @@ export class DownloadStore {
         item.animated = StillFrames.isAnimatedFile(item.path);
       } catch (error) {
         item.note = '内容处理失败，已保留原文件';
-        DownloadStore.pendingNotice = item.note;
+        DownloadStore.setNotice(item.note, true);
         console.error('restore content failed');
       }
     }

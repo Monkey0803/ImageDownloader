@@ -42,7 +42,6 @@ export class Palette {
   static readonly chipAlertBg: Resource = $r('app.color.chip_alert_bg');
   static readonly dangerBg: Resource = $r('app.color.danger_bg');
   static readonly dangerBgPress: Resource = $r('app.color.danger_bg_press');
-  static readonly toastBg: Resource = $r('app.color.toast_bg');
   static readonly viewerBg: Resource = $r('app.color.viewer_bg');
   /** 防窥遮罩的底色，见 .privacy-veil。 */
   static readonly privacyVeil: Resource = $r('app.color.privacy_veil');

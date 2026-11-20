@@ -5,6 +5,10 @@ const ts = require(process.env.ARKTS_TEST_TYPESCRIPT ||
 
 function loader(mocks = {}) {
   const modules = new Map();
+  class MockWaterFlowSections {
+    constructor() { this.sections = []; }
+    splice(start, deleteCount, sections) { this.sections.splice(start, deleteCount, ...sections); }
+  }
   function load(filename) {
     if (Object.hasOwn(mocks, filename)) return mocks[filename];
     if (modules.has(filename)) return modules.get(filename).exports;
@@ -22,8 +26,10 @@ function loader(mocks = {}) {
       if (!id.startsWith('.')) throw new Error('Unmocked native import: ' + id);
       return load(path.resolve(path.dirname(filename), id + '.ets'));
     };
-    new Function('require', 'exports', 'module', 'ObservedV2', 'Trace', 'Computed', 'Scroller', 'canIUse', output)(
-      localRequire, module.exports, module, (value) => value, () => {}, () => {}, class {}, mocks.canIUse || (() => true));
+    new Function('require', 'exports', 'module', 'ObservedV2', 'Trace', 'Computed', 'Monitor',
+      'Scroller', 'WaterFlowSections', 'canIUse', output)(localRequire, module.exports, module,
+      (value) => value, () => {}, () => {}, () => {}, class {}, MockWaterFlowSections,
+      mocks.canIUse || (() => true));
     return module.exports;
   }
   return load;

@@ -68,6 +68,8 @@ export struct SettingSelect {
   @Param selectedIndex: number = 0;
   /** 收起时显示的文字，取当前档位的界面名。 */
   @Param label: string = '';
+  /** 下拉菜单最大高度；0 沿用系统默认值。 */
+  @Param menuMaxHeight: number = 0;
   /**
    * 强制这个控件重建一次的版本号，默认 0 就是「不用」。
    *
@@ -108,6 +110,7 @@ export struct SettingSelect {
       // 更深的选项块，行与行之间还夹着两条没盖住的浅线（模拟器实测）。透明才是浅色那种
       // 「一片底色、只有选中项有药丸」的观感。
       .optionBgColor(Color.Transparent)
+      .optionHeight(this.menuMaxHeight)
       .menuBackgroundColor(Palette.card)
       .backgroundColor(Palette.cardSunken)
       .borderRadius(Radius.full)
@@ -157,20 +160,51 @@ export struct IconButton {
   }
 }
 
+/** Recoverable failure or degraded result that stays visible until the user acknowledges it. */
+@ComponentV2
+export struct PersistentNotice {
+  @Param text: string = '';
+  @Event onDismiss: () => void = (): void => {};
+
+  build() {
+    Row({ space: Space.s10 }) {
+      Glyph({ glyph: 'alert', glyphSize: 20, glyphTone: Palette.warning, glyphWeight: 1.8 })
+      Text(this.text)
+        .fontSize(Font.aux)
+        .lineHeight(Font.auxLine)
+        .fontColor(Palette.fontPrimary)
+        .layoutWeight(1)
+        .maxLines(4)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      IconButton({ glyph: 'close', glyphSize: 16, diameter: 36, plain: true,
+        accessibilityLabel: '关闭提示', onAction: this.onDismiss })
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 52 })
+    .padding({ left: Space.s12, right: Space.s8, top: Space.s8, bottom: Space.s8 })
+    .borderRadius(Radius.r8)
+    .backgroundColor(Palette.card)
+    .borderWidth(1)
+    .borderColor(Palette.warning)
+    .shadow(Shadow.card())
+  }
+}
+
 /** One consistent selection state in grids and full-screen discovery preview. */
 @ComponentV2
 export struct PictureSelectionButton {
   @Param selected: boolean = false;
   @Param diameter: number = 36;
+  @Param unselectedTone: ResourceColor = Palette.fontPrimary;
   @Event onAction: () => void = (): void => {};
 
   build() {
     Button({ type: ButtonType.Circle }) {
       Glyph({ glyph: this.selected ? 'checkCircle' : 'circle', glyphSize: this.diameter * 0.58,
-        glyphTone: this.selected ? Palette.white : Palette.fontPrimary, glyphWeight: 2 })
+        glyphTone: this.selected ? Palette.brand : this.unselectedTone, glyphWeight: 2 })
     }
     .width(this.diameter).height(this.diameter)
-    .backgroundColor(this.selected ? Palette.brand : Palette.glassStrong)
+    .backgroundColor(Color.Transparent)
     .accessibilityText(this.selected ? '已选中，取消选择此图' : '未选中，选择此图')
     .accessibilitySelected(this.selected)
     .onClick((): void => { this.onAction(); })
@@ -582,29 +616,6 @@ export struct EmptyState {
     .width('100%')
     .padding({ left: Space.s16, right: Space.s16, top: 40, bottom: 40 })
     .justifyContent(FlexAlign.Center)
-  }
-}
-
-/** Transient confirmation pill. */
-@ComponentV2
-export struct ToastPill {
-  @Param text: string = '';
-
-  build() {
-    if (this.text.length > 0) {
-      Text(this.text)
-        .fontSize(Font.aux)
-        .lineHeight(Font.subtitleLine)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(Palette.white)
-        .textAlign(TextAlign.Center)
-        .constraintSize({ maxWidth: 284 })
-        .padding({ left: Space.s16, right: Space.s16, top: Space.s10, bottom: Space.s10 })
-        .borderRadius(Radius.full)
-        .backgroundColor(Palette.toastBg)
-        .backdropBlur(24)
-        .shadow(Shadow.float())
-    }
   }
 }
 

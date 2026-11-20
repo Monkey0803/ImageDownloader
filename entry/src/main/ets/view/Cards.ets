@@ -226,8 +226,6 @@ export struct ShotTile {
                 glyphTone: this.selected ? Palette.brand : Palette.fontPrimary })
             }
             .width(28).height(28)
-            .backgroundColor(Palette.card)
-            .borderRadius(Radius.full)
           }
           .width('100%').height('100%')
           .alignItems(HorizontalAlign.End)

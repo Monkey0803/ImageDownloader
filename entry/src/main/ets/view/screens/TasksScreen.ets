@@ -6,7 +6,6 @@ import { Font, Palette, Radius, Space } from '../../theme/Tokens';
 import { ScreenMetrics, SCREEN_INSETS } from '../../theme/Metrics';
 import { BatchCard, TaskCard } from '../Cards';
 import { EmptyState, PillButton, SectionHead, SettingSelect } from '../Widgets';
-import { AppSegmentButton } from '../AppSegmentButton';
 
 /** Task filters stay at the top; the cards below are created only when visible. */
 @ComponentV2
@@ -66,15 +65,23 @@ export struct TasksScreen {
       if (this.tasks.searching) {
         this.searchField()
       }
-      // 5 项状态 + 计数：compact 档全宽等分（11fp / 每项内边距 4），窄屏也不截字。
-      AppSegmentButton({
-        labels: this.tasks.statusLabels,
-        selectedIndex: Math.max(0, TASK_STATUS_IDS.indexOf(this.tasks.statusFilter)),
-        config: { compact: true },
-        onSelectedIndexChange: (index: number): void => {
-          this.tasks.setStatusFilter(TASK_STATUS_IDS[index]);
+      // 五项状态带动态计数，使用可横向滚动的内容宽度按钮：系统放大字体时不再压缩或截断标签。
+      Scroll() {
+        Row({ space: Space.s6 }) {
+          ForEach(this.tasks.statusLabels, (label: string, index: number) => {
+            PillButton({
+              label: label,
+              small: true,
+              variant: this.tasks.statusFilter === TASK_STATUS_IDS[index] ? 'primary' : 'ghost',
+              onAction: (): void => { this.tasks.setStatusFilter(TASK_STATUS_IDS[index]); }
+            })
+          }, (label: string, index: number) => TASK_STATUS_IDS[index] + '|' + label)
         }
-      })
+      }
+      .width('100%')
+      .scrollable(ScrollDirection.Horizontal)
+      .scrollBar(BarState.Off)
+      .edgeEffect(EdgeEffect.None)
       // 空闲时「等待 0 · 完成 50 · 失败 0」与页签计数重复，只在确有活动/失败时显示。
       if (this.tasks.summaryVisible) {
         Text(this.tasks.queueSummary).fontSize(Font.caption).fontColor(Palette.fontSecondary).width('100%')
@@ -145,8 +152,7 @@ export struct TasksScreen {
         LazyForEach(this.tasks.rows, (row: TaskRow) => {
           if (row.kind === 'heading') {
             ListItem() {
-              SectionHead({ heading: row.title, meta: row.count.toString(), actionLabel: row.actionLabel,
-                onAction: (): void => { this.tasks.clearFinished(); } })
+              SectionHead({ heading: row.title, meta: row.count.toString() })
             }
           } else if (row.kind === 'batch' && row.batch !== undefined) {
             ListItem() {
@@ -184,7 +190,10 @@ export struct TasksScreen {
       .height('100%')
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
-      .contentStartOffset(ScreenMetrics.topInset(SCREEN_INSETS.safeTop, true))
+      // 搜索态标题只剩一行，搜索框可以贴近标题栏下沿。
+      .contentStartOffset(this.tasks.searching
+        ? ScreenMetrics.topInset(SCREEN_INSETS.safeTop, false) - Space.s12
+        : ScreenMetrics.topInset(SCREEN_INSETS.safeTop, true))
       .contentEndOffset(SCREEN_INSETS.contentBottomInsetVp + Space.s12)
       .padding({
         left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),

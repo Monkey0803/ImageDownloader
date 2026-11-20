@@ -27,6 +27,8 @@ import { LocalPreview, LocalPreviewFile } from '../service/LocalPreview';
 import { UiPort } from '../service/UiPort';
 import { ScreenMetrics } from '../theme/Metrics';
 import { formatBytes } from '../theme/Tokens';
+import { ResponsiveLayout } from '../util/ResponsiveLayout';
+import { DiscoverFlowRow, DiscoverFlowRows } from './DiscoverFlowRows';
 
 /**
  * 「发现」页的 ViewModel：地址栏 + 内嵌浏览器 + 扫描结果 + 选择与入队。
@@ -45,6 +47,10 @@ import { formatBytes } from '../theme/Tokens';
 @ObservedV2
 export class DiscoverViewModel {
   private ui: UiPort = new UiPort();
+  readonly flowRows: DiscoverFlowRows = new DiscoverFlowRows();
+  @Trace flowSections: WaterFlowSections = new WaterFlowSections();
+  private flowSectionSignature: string = '';
+  private layoutWidth: number = 0;
 
   /** Resolve a result into the local/remote asset shown by preview tools and comparison. */
   previewAsset(item: PictureItem): PreviewAsset {
@@ -338,6 +344,51 @@ export class DiscoverViewModel {
     return result;
   }
 
+  @Monitor('pictures', 'filterFormat', 'filterWidth', 'filterHeight', 'filterUrl', 'filterText',
+    'onlyNew', 'sortOrder', 'quickFilter', 'downloadSnapshot')
+  private onFlowInputsChanged(monitor: IMonitor): void { this.updateFlowRows(); }
+
+  private updateFlowRows(): void {
+    const rows: DiscoverFlowRow[] = [];
+    const sections: SectionOptions[] = [];
+    const header: DiscoverFlowRow = new DiscoverFlowRow();
+    header.key = 'header'; header.kind = 'header'; rows.push(header);
+    sections.push({ itemsCount: 1, crossCount: 1 });
+
+    const visible: PictureItem[] = this.visiblePictures;
+    if (visible.length > 0) {
+      for (let index: number = 0; index < visible.length; index++) {
+        const row: DiscoverFlowRow = new DiscoverFlowRow();
+        row.key = 'image|' + visible[index].uid;
+        row.kind = 'image'; row.index = index; row.picture = visible[index]; rows.push(row);
+      }
+      sections.push({ itemsCount: visible.length,
+        crossCount: ResponsiveLayout.discoverColumns(this.layoutWidth), columnsGap: 8, rowsGap: 8,
+        margin: { top: 8 } });
+    } else if (this.pictures.length > 0) {
+      const empty: DiscoverFlowRow = new DiscoverFlowRow();
+      empty.key = 'empty'; empty.kind = 'empty'; rows.push(empty);
+      sections.push({ itemsCount: 1, crossCount: 1, margin: { top: 8 } });
+    }
+
+    const signature: string = sections.map((section: SectionOptions): string =>
+      section.itemsCount.toString() + ':' + section.crossCount?.toString()).join('|');
+    if (signature !== this.flowSectionSignature) {
+      const next: WaterFlowSections = new WaterFlowSections();
+      next.splice(0, 0, sections);
+      this.flowSectionSignature = signature;
+      this.flowSections = next;
+    }
+    this.flowRows.replace(rows);
+  }
+
+  setLayoutWidth(width: number): void {
+    const previous: number = ResponsiveLayout.discoverColumns(this.layoutWidth);
+    const next: number = ResponsiveLayout.discoverColumns(width);
+    this.layoutWidth = width;
+    if (previous !== next) { this.updateFlowRows(); }
+  }
+
   namePreview(): string[] {
     return DownloadStore.previewNames(this.pictures, this.pageUrl, this.pageTitle, this.mode === 'zip', this.nameMode);
   }
@@ -395,6 +446,9 @@ export class DiscoverViewModel {
 
   recordDimensions(uid: string, url: string, width: number, height: number): void {
     PictureFactory.recordDimensions(this.pictures, uid, url, width, height);
+    if (this.filterWidth.length > 0 || this.filterHeight.length > 0 || this.sortOrder === 'size') {
+      this.updateFlowRows();
+    }
   }
 
   clearFilters(): void {
@@ -442,6 +496,7 @@ export class DiscoverViewModel {
     const saved: BrowserData = BrowserCollection.load(ui.context());
     this.history = saved.history;
     this.bookmarks = saved.bookmarks;
+    this.updateFlowRows();
   }
 
   isBookmarked(): boolean {

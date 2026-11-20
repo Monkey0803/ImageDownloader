@@ -1,0 +1,39 @@
+import { PictureItem } from '../model/Models';
+
+export class DiscoverFlowRow {
+  key: string = '';
+  kind: string = '';
+  index: number = 0;
+  picture: PictureItem | undefined = undefined;
+}
+
+/** Stable source for the lazy discover result flow. */
+export class DiscoverFlowRows implements IDataSource {
+  private items: DiscoverFlowRow[] = [];
+  private listeners: DataChangeListener[] = [];
+
+  totalCount(): number { return this.items.length; }
+  getData(index: number): DiscoverFlowRow { return this.items[index]; }
+
+  registerDataChangeListener(listener: DataChangeListener): void {
+    if (!this.listeners.includes(listener)) { this.listeners.push(listener); }
+  }
+
+  unregisterDataChangeListener(listener: DataChangeListener): void {
+    this.listeners = this.listeners.filter((value: DataChangeListener): boolean => value !== listener);
+  }
+
+  replace(next: DiscoverFlowRow[]): void {
+    const old: DiscoverFlowRow[] = this.items;
+    this.items = next;
+    const keysChanged: boolean = old.length !== next.length || old.some(
+      (row: DiscoverFlowRow, index: number): boolean => row.key !== next[index].key);
+    if (keysChanged) {
+      this.listeners.forEach((listener: DataChangeListener): void => listener.onDataReloaded());
+      return;
+    }
+    this.listeners.forEach((listener: DataChangeListener): void => {
+      for (let index: number = 0; index < next.length; index++) { listener.onDataChange(index); }
+    });
+  }
+}

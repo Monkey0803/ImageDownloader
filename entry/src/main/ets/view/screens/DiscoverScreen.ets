@@ -4,7 +4,6 @@ import { WeiboLivePhotos } from '../../service/WeiboLivePhotos';
 import { DiscoverViewModel } from '../../viewmodel/DiscoverViewModel';
 import { DeviceViewModel } from '../../viewmodel/DeviceViewModel';
 import { SettingsViewModel } from '../../viewmodel/SettingsViewModel';
-import { chunkRows, fillerCells } from '../../util/GridMath';
 import { Font, Layout, Palette, Radius, Space } from '../../theme/Tokens';
 import { ScreenMetrics } from '../../theme/Metrics';
 import { Glyph } from '../Icons';
@@ -13,6 +12,7 @@ import { SelectTile } from '../Cards';
 import { IconButton, PillButton, SectionHead, SettingSelect } from '../Widgets';
 import { AppSegmentButton } from '../AppSegmentButton';
 import { SCREEN_INSETS } from '../../theme/Metrics';
+import { DiscoverFlowRow } from '../../viewmodel/DiscoverFlowRows';
 
 const FILTER_FORMATS: string[] = ['', 'jpg', 'png', 'gif', 'webp', 'other'];
 const FILTER_LABELS: string[] = ['全部格式', 'JPEG', 'PNG', 'GIF', 'WebP', '其他'];
@@ -209,55 +209,45 @@ export struct DiscoverScreen {
     .backgroundColor(Palette.bg)
   }
 
-  /** 扫描结果的网格；只有筛选排空现有图片时才提示调整条件。 */
   @Builder
-  private resultGrid() {
-    if (this.discover.visiblePictures.length > 0) {
-      Column({ space: Space.s8 }) {
-        ForEach(chunkRows<PictureItem>(this.discover.visiblePictures, 3), (row: PictureItem[], rowIndex: number) => {
-          Row({ space: Space.s8 }) {
-            ForEach(row, (cell: PictureItem, colIndex: number) => {
-              Stack({ alignContent: Alignment.BottomEnd }) {
-                SelectTile({
-                  picture: cell,
-                  thumbnailSource: this.discover.gridThumbnailSource(cell),
-                  sourcePage: WeiboLivePhotos.isWeibo(this.discover.pageUrl) ? this.discover.pageUrl : '',
-                  index: rowIndex * 3 + colIndex,
-                  downloadState: this.discover.downloadState(cell),
-                  onOpen: (uid: string): void => { this.onOpenPreview(uid); },
-                  onDimensions: (url: string, width: number, height: number): void => {
-                    this.discover.recordDimensions(cell.uid, url, width, height);
-                  },
-                  onThumbnail: (uid: string, url: string, uri: string): void => {
-                    this.discover.rememberThumbnail(uid, url, uri);
-                  }
-                })
-                PictureSelectionButton({ selected: cell.selected, diameter: 36,
-                  onAction: (): void => { this.discover.togglePicture(cell.uid); } })
-                  .margin({ right: Space.s4, bottom: Space.s4 })
-              }
-              .width('100%')
-              .layoutWeight(1)
-            }, (cell: PictureItem) => cell.uid)
-
-            ForEach(fillerCells(row.length, 3), (pad: number) => {
-              Column().layoutWeight(1)
-            }, (pad: number) => 'pad' + pad.toString())
+  private resultTile(row: DiscoverFlowRow) {
+    if (row.picture !== undefined) {
+      Stack({ alignContent: Alignment.BottomEnd }) {
+        SelectTile({
+          picture: row.picture,
+          thumbnailSource: this.discover.gridThumbnailSource(row.picture),
+          sourcePage: WeiboLivePhotos.isWeibo(this.discover.pageUrl) ? this.discover.pageUrl : '',
+          index: row.index,
+          downloadState: this.discover.downloadState(row.picture),
+          onOpen: (uid: string): void => { this.onOpenPreview(uid); },
+          onDimensions: (url: string, width: number, height: number): void => {
+            if (row.picture !== undefined) {
+              this.discover.recordDimensions(row.picture.uid, url, width, height);
+            }
+          },
+          onThumbnail: (uid: string, url: string, uri: string): void => {
+            this.discover.rememberThumbnail(uid, url, uri);
           }
-          .width('100%')
-          .alignItems(VerticalAlign.Top)
-        }, (row: PictureItem[]) => row.map((cell: PictureItem): string => cell.uid).join(','))
+        })
+        PictureSelectionButton({ selected: row.picture.selected, diameter: 36,
+          onAction: (): void => {
+            if (row.picture !== undefined) { this.discover.togglePicture(row.picture.uid); }
+          } })
+          .margin({ right: Space.s4, bottom: Space.s4 })
       }
       .width('100%')
-    } else if (this.discover.pictures.length > 0) {
-      Text('没有符合筛选条件的图片，请调整条件或清除筛选。')
-        .fontSize(Font.aux)
-        .lineHeight(Font.subtitleLine)
-        .fontColor(Palette.fontTertiary)
-        .textAlign(TextAlign.Start)
-        .width('100%')
-        .padding({ top: Space.s20, bottom: Space.s20 })
     }
+  }
+
+  @Builder
+  private emptyResult() {
+    Text('没有符合筛选条件的图片，请调整条件或清除筛选。')
+      .fontSize(Font.aux)
+      .lineHeight(Font.subtitleLine)
+      .fontColor(Palette.fontTertiary)
+      .textAlign(TextAlign.Start)
+      .width('100%')
+      .padding({ top: Space.s20, bottom: Space.s20 })
   }
 
   @Builder
@@ -323,107 +313,111 @@ export struct DiscoverScreen {
     .width('100%')
   }
 
-  build() {
-    Stack({ alignContent: Alignment.TopStart }) {
-      Scroll(this.discover.scrollController()) {
-        Column({ space: Space.s16 }) {
-          Column({ space: Space.s10 }) {
-            SectionHead({
-              heading: '选择要下载的图片',
-              meta: this.discover.selectedTotal > 0
-                ? '已选 ' + this.discover.selectedTotal.toString()
-                : this.discover.pictures.length.toString() + ' 张',
-              actionLabel: '全选',
-              secondLabel: '反选',
-              thirdLabel: '清空',
-              mirror: this.device.gripLeft(),
-              onAction: (): void => {
-                this.discover.selectAll(true);
-              },
-              onSecond: (): void => {
-                this.discover.invertSelection();
-              },
-              onThird: (): void => {
-                this.discover.selectAll(false);
-              }
-            })
+  /** 首屏只保留选择、快速分类和搜索；低频控制统一放进“更多选项”。 */
+  @Builder
+  private resultHeader() {
+    Column({ space: Space.s10 }) {
+      SectionHead({
+        heading: '选择要下载的图片',
+        meta: this.discover.selectedTotal > 0
+          ? '已选 ' + this.discover.selectedTotal.toString()
+          : this.discover.pictures.length.toString() + ' 张',
+        actionLabel: '全选',
+        secondLabel: '反选',
+        thirdLabel: '清空',
+        mirror: this.device.gripLeft(),
+        onAction: (): void => { this.discover.selectAll(true); },
+        onSecond: (): void => { this.discover.invertSelection(); },
+        onThird: (): void => { this.discover.selectAll(false); }
+      })
 
-            Row({ space: Space.s8 }) {
-              PillButton({
-                label: this.filtersOpen ? '收起筛选' : '筛选图片',
-                icon: 'sliders', variant: this.discover.hasFilters() ? 'tonal' : 'ghost', small: true,
-                onAction: (): void => { this.filtersOpen = !this.filtersOpen; }
-              })
-              if (this.discover.hasFilters()) {
-                Text('已筛选 · ' + this.discover.visiblePictures.length.toString() + ' 张')
-                  .fontSize(Font.caption).fontColor(Palette.fontSecondary).layoutWeight(1)
-                PillButton({ label: '清除筛选', variant: 'ghost', small: true,
-                  onAction: (): void => { this.discover.clearFilters(); } })
-              }
-            }
-            .width('100%')
-
-            this.expansionControls()
-            this.quickFilters()
-            if (this.resultsSearchActive) {
-              AppSearch({ placeholder: '搜索文件名、图片描述或链接', text: this.discover.filterText,
-                inputId: 'discover-results-search', focusOnAppear: true,
-                useImmersiveMaterial: true,
-                onChange: (value: string): void => { this.discover.filterText = value; } })
-            } else {
-              Row({ space: Space.s8 }) {
-                Glyph({ glyph: 'search', glyphSize: 16, glyphTone: Palette.fontTertiary })
-                Text(this.discover.filterText || '搜索文件名、图片描述或链接')
-                  .fontSize(Font.aux)
-                  .fontColor(this.discover.filterText ? Palette.fontPrimary : Palette.fontSecondary)
-              }
-              .width('100%')
-              .height($r('app.float.form_field_height'))
-              .padding({ left: Space.s12, right: Space.s12 })
-              .borderRadius($r('app.float.radius_chip'))
-              .backgroundColor($r('app.color.hm_value_chip_background'))
-              .onClick((): void => {
-                this.resultsSearchActive = true;
-              })
-            }
-            if (this.discover.selectedTotal > 0) {
-              Row({ space: Space.s8 }) {
-                Text('文件命名').fontSize(Font.aux).fontColor(Palette.fontSecondary).layoutWeight(1)
-                SettingSelect({ options: NAME_OPTIONS, selectedIndex: NAME_IDS.indexOf(this.discover.nameMode),
-                  label: NAME_LABELS[NAME_IDS.indexOf(this.discover.nameMode)],
-                  onPick: (index: number): void => { this.discover.nameMode = NAME_IDS[index]; } })
-              }.width('100%')
-              if (this.discover.eligibleSelectedCount() > 0) {
-                Text('预计文件名：' + this.discover.namePreview().slice(0, 3).join('、')
-                  + (this.discover.eligibleSelectedCount() > 3 ? '…' : ''))
-                  .fontSize(Font.caption).fontColor(Palette.fontTertiary).maxLines(2).width('100%')
-              }
-            }
-            if (this.filtersOpen) {
-              this.filterPanel()
-            }
-
-            this.resultGrid()
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-
+      this.quickFilters()
+      if (this.resultsSearchActive) {
+        AppSearch({ placeholder: '搜索文件名、图片描述或链接', text: this.discover.filterText,
+          inputId: 'discover-results-search', focusOnAppear: true,
+          useImmersiveMaterial: true,
+          onChange: (value: string): void => { this.discover.filterText = value; } })
+      } else {
+        Row({ space: Space.s8 }) {
+          Glyph({ glyph: 'search', glyphSize: 16, glyphTone: Palette.fontTertiary })
+          Text(this.discover.filterText || '搜索文件名、图片描述或链接')
+            .fontSize(Font.aux)
+            .fontColor(this.discover.filterText ? Palette.fontPrimary : Palette.fontSecondary)
         }
         .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .constraintSize({ minHeight: ScreenMetrics.height() })
-        .padding({
-          left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-          right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
-          top: ScreenMetrics.topInset(SCREEN_INSETS.safeTop, true),
-          bottom: SCREEN_INSETS.safeBottom + Space.s12
-            + (this.discover.selectedTotal > 0 ? 68 : 0) + (this.device.gripChipVisible() ? 40 : 0)
+        .height($r('app.float.form_field_height'))
+        .padding({ left: Space.s12, right: Space.s12 })
+        .borderRadius($r('app.float.radius_chip'))
+        .backgroundColor($r('app.color.hm_value_chip_background'))
+        .onClick((): void => { this.resultsSearchActive = true; })
+      }
+
+      Row({ space: Space.s8 }) {
+        PillButton({
+          label: this.filtersOpen ? '收起更多选项' : '更多选项',
+          icon: 'sliders', variant: this.discover.hasFilters() ? 'tonal' : 'ghost', small: true,
+          onAction: (): void => { this.filtersOpen = !this.filtersOpen; }
         })
+        if (this.discover.hasFilters()) {
+          Text('已筛选 · ' + this.discover.visiblePictures.length.toString() + ' 张')
+            .fontSize(Font.caption).fontColor(Palette.fontSecondary).layoutWeight(1)
+          PillButton({ label: '清除', variant: 'ghost', small: true,
+            onAction: (): void => { this.discover.clearFilters(); } })
+        }
+      }.width('100%')
+
+      if (this.filtersOpen) {
+        this.expansionControls()
+        if (this.discover.selectedTotal > 0) {
+          Row({ space: Space.s8 }) {
+            Text('文件命名').fontSize(Font.aux).fontColor(Palette.fontSecondary).layoutWeight(1)
+            SettingSelect({ options: NAME_OPTIONS, selectedIndex: NAME_IDS.indexOf(this.discover.nameMode),
+              label: NAME_LABELS[NAME_IDS.indexOf(this.discover.nameMode)],
+              onPick: (index: number): void => { this.discover.nameMode = NAME_IDS[index]; } })
+          }.width('100%')
+          if (this.discover.eligibleSelectedCount() > 0) {
+            Text('预计文件名：' + this.discover.namePreview().slice(0, 3).join('、')
+              + (this.discover.eligibleSelectedCount() > 3 ? '…' : ''))
+              .fontSize(Font.caption).fontColor(Palette.fontTertiary).maxLines(2).width('100%')
+          }
+        }
+        this.filterPanel()
+      } else if (this.discover.expanding) {
+        this.expansionControls()
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ bottom: Space.s8 })
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      WaterFlow({ scroller: this.discover.scrollController(),
+        layoutMode: WaterFlowLayoutMode.SLIDING_WINDOW, sections: this.discover.flowSections }) {
+        LazyForEach(this.discover.flowRows, (row: DiscoverFlowRow) => {
+          FlowItem() {
+            if (row.kind === 'header') {
+              this.resultHeader()
+            } else if (row.kind === 'image') {
+              this.resultTile(row)
+            } else {
+              this.emptyResult()
+            }
+          }.width('100%')
+        }, (row: DiscoverFlowRow) => row.key)
       }
       .width('100%')
       .height('100%')
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
+      .contentStartOffset(ScreenMetrics.topInset(SCREEN_INSETS.safeTop, true))
+      .contentEndOffset(SCREEN_INSETS.safeBottom + Space.s12
+        + (this.discover.selectedTotal > 0 ? 68 : 0) + (this.device.gripChipVisible() ? 40 : 0))
+      .padding({
+        left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
+        right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight)
+      })
       .focusable(true)
       .defaultFocus(true)
       .onDidScroll((): void => {
@@ -441,5 +435,8 @@ export struct DiscoverScreen {
     }
     .width('100%')
     .height('100%')
+    .onSizeChange((oldSize: SizeOptions, nextSize: SizeOptions): void => {
+      this.discover.setLayoutWidth(Number(nextSize.width));
+    })
   }
 }

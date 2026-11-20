@@ -5,6 +5,7 @@ import { DownloadItem } from '../model/Models';
 import { SystemBars } from '../service/SystemBars';
 import { PreviewOrientation } from '../service/PreviewOrientation';
 import { ActionOutcome } from '../service/FileActions';
+import { StoreNotice } from '../service/DownloadStore';
 import { Palette, Space } from '../theme/Tokens';
 import { SheetStyle } from '../theme/SheetStyle';
 import { ToastLatch } from '../util/Toast';
@@ -13,7 +14,8 @@ import { AppSheet } from '../view/AppSheet';
 import { AppLockVeil } from '../view/AppLockVeil';
 import { appLock } from '../service/AppLockService';
 import { ViewerRequest, ViewerViewModel } from '../viewmodel/ViewerViewModel';
-import { EmptyState, PillButton, RenameDialog, ToastPill } from '../view/Widgets';
+import { EmptyState, PersistentNotice, PillButton, RenameDialog } from '../view/Widgets';
+import { SCREEN_INSETS } from '../theme/Metrics';
 
 /*
  * Viewer.ets — 图片大图预览，一个**独立页面**。
@@ -35,23 +37,21 @@ struct Viewer {
   @Local private visible: boolean = true;
   @Local private previewPanels: PreviewOverlayState = new PreviewOverlayState();
   /**
-   * 提示的定时器与「销毁后不再弹」的守卫。
+   * 页面提示与「销毁后不再弹」的守卫。
    *
    * 导出 / 分享 / 存相册都是异步的，`.then` 回来时页面可能已经被返回键关掉了 ——
-   * 那时再写 @State 就是往已销毁的组件上打回调。`ToastLatch.release()` 之后
+   * 那时不应再调用 UI。`ToastLatch.release()` 之后
    * `show()` 一律空操作，所以这里不需要再自己记一个 destroyed 标志。
    */
   private toast: ToastLatch = new ToastLatch();
   @Local private vm: ViewerViewModel = new ViewerViewModel();
-  @Local private notice: string = '';
   @Local private renaming: boolean = false;
   @Local private renameDraft: string = '';
+  @Local private persistentNotice: string = '';
 
   aboutToAppear(): void {
     this.orientation.enter(this.context());
-    this.toast.bind((text: string): void => {
-      this.notice = text;
-    });
+    this.toast.bind(this.getUIContext());
     const params: ViewerRequest = this.getUIContext().getRouter().getParams() as ViewerRequest;
     this.vm.start(params);
   }
@@ -59,7 +59,7 @@ struct Viewer {
   aboutToDisappear(): void {
     this.orientation.leave();
     this.vm.stop();
-    // 定时器与「销毁后不再弹」一起收掉（异步文件操作的晚到回调也走这里挡）。
+    // 取消正在展示的提示，并挡住异步文件操作的晚到回调。
     this.toast.release();
   }
 
@@ -84,6 +84,7 @@ struct Viewer {
 
   onPageHide(): void {
     this.visible = false;
+    this.toast.cancel();
     SystemBars.leave('viewer', this.context());
   }
 
@@ -96,9 +97,10 @@ struct Viewer {
     if (!this.visible) {
       return;
     }
-    const text: string = this.vm.takeNotice();
-    if (text.length > 0) {
-      this.say(text);
+    const notice: StoreNotice = this.vm.takeNotice();
+    if (notice.text.length > 0) {
+      if (notice.persistent) { this.persistentNotice = notice.text; }
+      else { this.say(notice.text); }
     }
   }
 
@@ -234,18 +236,19 @@ struct Viewer {
         })
       }
 
-      if (this.notice.length > 0) {
-        Column() {
-          ToastPill({ text: this.notice })
-        }
-        .width('100%')
-        .padding({ left: 16, right: 16, bottom: 88 })
-        .hitTestBehavior(HitTestMode.None)
-      }
-
       AppSheet({ visible: this.renaming, initialSize: SheetSize.FIT_CONTENT,
         onDismiss: (): void => { this.renaming = false; } }) {
         this.renameContent()
+      }
+      if (this.persistentNotice.length > 0) {
+        Column() {
+          PersistentNotice({ text: this.persistentNotice,
+            onDismiss: (): void => { this.persistentNotice = ''; } })
+        }
+        .width('100%').height('100%')
+        .justifyContent(FlexAlign.Start)
+        .padding({ left: Space.s16, right: Space.s16, top: SCREEN_INSETS.safeTop + 56 })
+        .hitTestBehavior(HitTestMode.Transparent)
       }
       if (!appLock.ready || appLock.locked) { AppLockVeil() }
     }

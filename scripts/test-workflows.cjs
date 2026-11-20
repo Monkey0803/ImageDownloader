@@ -12,6 +12,10 @@ const source = path.join(root, 'entry/src/main/ets');
 
 function loader(mocks = {}) {
   const modules = new Map();
+  class MockWaterFlowSections {
+    constructor() { this.sections = []; }
+    splice(start, deleteCount, sections) { this.sections.splice(start, deleteCount, ...sections); }
+  }
   function load(filename) {
     if (Object.hasOwn(mocks, filename)) return mocks[filename];
     if (modules.has(filename)) return modules.get(filename).exports;
@@ -26,8 +30,10 @@ function loader(mocks = {}) {
       if (!id.startsWith('.')) throw new Error('Unmocked native import: ' + id);
       return load(path.resolve(path.dirname(filename), id + '.ets'));
     };
-    new Function('require', 'exports', 'module', 'ObservedV2', 'Trace', 'Computed', 'Scroller', 'canIUse', output)(
-      localRequire, module.exports, module, (value) => value, () => {}, () => {}, class {}, mocks.canIUse || (() => true));
+    new Function('require', 'exports', 'module', 'ObservedV2', 'Trace', 'Computed', 'Monitor',
+      'Scroller', 'WaterFlowSections', 'canIUse', output)(localRequire, module.exports, module,
+      (value) => value, () => {}, () => {}, () => {}, class {}, MockWaterFlowSections,
+      mocks.canIUse || (() => true));
     return module.exports;
   }
   return load;
@@ -785,6 +791,15 @@ test('external save failure never changes a completed download into failed', asy
   assert.equal(item.receipt.status, 'failed');
   assert.ok(item.receipt.message.includes('原件仍保留'));
   assert.ok(item.receipt.message.includes('重新选择目录'));
+});
+
+test('external save failure becomes an acknowledged persistent notice', () => {
+  const { store } = recoveryHarness(async () => undefined);
+  store.noteDelivery({ ok: false, message: '相册写入失败' }, '系统相册');
+  const notice = store.takeNotice();
+  assert.equal(notice.persistent, true);
+  assert.match(notice.text, /失败/);
+  assert.equal(store.takeNotice().text, '');
 });
 
 function recoveryHarness(show) {

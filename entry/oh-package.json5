@@ -6,6 +6,7 @@
   "author": "",
   "license": "",
   "dependencies": {
-    "libarchiveextract.so": "file:./src/main/cpp/types/libarchiveextract"
+    "libarchiveextract.so": "file:./src/main/cpp/types/libarchiveextract",
+    "@monkey0803/toast-kit": "2.1.0"
   }
 }

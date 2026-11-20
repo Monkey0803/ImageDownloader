@@ -16,6 +16,7 @@ import { CollectionGroups, CollectionSummary } from '../service/CollectionGroups
 import { TRASH_STORE, TrashEntry } from '../service/TrashStore';
 import { TapShare } from '../service/TapShare';
 import { LibraryFlowRow, LibraryFlowRows } from './LibraryFlowRows';
+import { ResponsiveLayout } from '../util/ResponsiveLayout';
 
 export class LibraryDateGroup {
   /** 分组键（YYYY-MM-DD），只用于稳定标识，不直接显示。 */
@@ -43,6 +44,7 @@ export class LibraryViewModel {
   readonly flowRows: LibraryFlowRows = new LibraryFlowRows();
   @Trace flowSections: WaterFlowSections = new WaterFlowSections();
   private flowSectionSignature: string = '';
+  private layoutWidth: number = 0;
 
   @Trace downloads: DownloadItem[] = [];
   @Trace zips: ZipItem[] = [];
@@ -137,7 +139,7 @@ export class LibraryViewModel {
       empty.key = 'empty|images'; empty.kind = 'empty'; rows.push(empty);
       sections.push({ itemsCount: 1, crossCount: 1 });
     } else {
-      const crossCount: number = this.squareTiles() ? 3 : 2;
+      const crossCount: number = ResponsiveLayout.libraryColumns(this.layoutWidth, this.squareTiles());
       const gridGap: number = this.squareTiles() ? 6 : 12;
       for (const group of this.imageDateGroups()) {
         if (group.label.length > 0) {
@@ -169,6 +171,14 @@ export class LibraryViewModel {
       this.flowSections = next;
     }
     this.flowRows.replace(rows);
+  }
+
+  /** Rebuild sections only when a resize crosses a layout breakpoint. */
+  setLayoutWidth(width: number): void {
+    const previous: number = ResponsiveLayout.libraryColumns(this.layoutWidth, this.squareTiles());
+    const next: number = ResponsiveLayout.libraryColumns(width, this.squareTiles());
+    this.layoutWidth = width;
+    if (previous !== next) { this.updateFlowRows(); }
   }
 
   startSimilar(scope: string = 'current'): void {
@@ -538,10 +548,18 @@ export class LibraryViewModel {
 
   @Computed
   get visibleSelectedCount(): number {
-    const ids: string[] = this.isZips()
-      ? this.archives.map((item: ZipItem): string => item.id)
-      : this.images.map((item: DownloadItem): string => item.id);
+    const ids: string[] = this.visibleItemIds();
     return ids.filter((id: string): boolean => this.selectedIds.includes(id)).length;
+  }
+
+  @Computed
+  get visibleItemCount(): number {
+    return this.isZips() ? this.archives.length : this.images.length;
+  }
+
+  @Computed
+  get allVisibleSelected(): boolean {
+    return this.visibleItemCount > 0 && this.visibleSelectedCount === this.visibleItemCount;
   }
 
   /**
@@ -694,19 +712,30 @@ export class LibraryViewModel {
       : this.selectedIds.concat(id);
   }
 
-  selectVisible(): void {
-    this.stopTapShare();
-    const ids: string[] = this.isZips()
+  private visibleItemIds(): string[] {
+    return this.isZips()
       ? this.archives.map((item: ZipItem): string => item.id)
       : this.images.map((item: DownloadItem): string => item.id);
-    this.selectedIds = Array.from(new Set(this.selectedIds.concat(ids)));
+  }
+
+  selectVisible(): void {
+    this.stopTapShare();
+    this.selectedIds = Array.from(new Set(this.selectedIds.concat(this.visibleItemIds())));
+  }
+
+  /** 只反转当前筛选结果；其它筛选结果中已选的项目保持原样。 */
+  invertVisibleSelection(): void {
+    this.stopTapShare();
+    const ids: string[] = this.visibleItemIds();
+    const visible: Set<string> = new Set(ids);
+    const selected: Set<string> = new Set(this.selectedIds);
+    this.selectedIds = this.selectedIds.filter((id: string): boolean => !visible.has(id))
+      .concat(ids.filter((id: string): boolean => !selected.has(id)));
   }
 
   clearVisibleSelection(): void {
     this.stopTapShare();
-    const ids: string[] = this.isZips()
-      ? this.archives.map((item: ZipItem): string => item.id)
-      : this.images.map((item: DownloadItem): string => item.id);
+    const ids: string[] = this.visibleItemIds();
     this.selectedIds = this.selectedIds.filter((id: string): boolean => !ids.includes(id));
   }
 

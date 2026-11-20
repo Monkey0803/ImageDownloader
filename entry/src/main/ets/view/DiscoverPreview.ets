@@ -348,6 +348,7 @@ export struct DiscoverPreview {
             onAction: (): void => { this.discover.requestInspectedDownload(); } })
           Row({ space: Space.s6 }) {
             PictureSelectionButton({ selected: this.current()!.selected, diameter: 44,
+              unselectedTone: Palette.white,
               onAction: (): void => { this.toggleCurrentSelection(); } })
             Text(this.current()!.selected ? '已选入批量' : '选入批量')
               .fontSize(Font.caption).fontColor(Palette.white)

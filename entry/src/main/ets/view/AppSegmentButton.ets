@@ -38,8 +38,8 @@ export interface SegmentConfig {
    */
   material?: boolean;
   /**
-   * 紧凑档：12fp 字、28vp 项高、32vp 容器高、项内边距 12、项间距 2、容器内边距 2，
-   * 并钳住字体缩放 —— 对齐改造前手写 Segmented / 图库分段的观感。
+   * 紧凑档：12fp 字、28vp 最小项高、32vp 最小容器高、项内边距 12、项间距 2、容器内边距 2。
+   * 字体使用 fp 并跟随系统缩放；调用方不能依赖固定高度容纳大字体。
    */
   dense?: boolean;
   /**
@@ -167,9 +167,9 @@ export struct AppSegmentButton {
 
   private itemFontSize(): LengthMetrics | undefined {
     if (this.compact()) {
-      return LengthMetrics.vp(Font.chip);
+      return LengthMetrics.fp(Font.chip);
     }
-    return this.dense() ? LengthMetrics.vp(Font.caption) : undefined;
+    return this.dense() ? LengthMetrics.fp(Font.caption) : undefined;
   }
 
   private itemFontWeight(): FontWeight | undefined {
@@ -200,11 +200,6 @@ export struct AppSegmentButton {
     return this.tight() ? LengthMetrics.vp(Space.s2) : undefined;
   }
 
-  /** 宽度是按标签算出来的定值，文字再随系统放大就会被挤掉，所以紧凑档钳住字体缩放。 */
-  private fontScaleClamp(): number | undefined {
-    return this.tight() ? 1 : undefined;
-  }
-
   private buttonRadius(): LengthMetrics {
     return LengthMetrics.vp(this.config.radius ?? Radius.full);
   }
@@ -223,8 +218,6 @@ export struct AppSegmentButton {
         itemSelectedFontSize: this.itemFontSize(),
         itemFontWeight: this.itemFontWeight(),
         itemSelectedFontWeight: this.itemFontWeight(),
-        itemMinFontScale: this.fontScaleClamp(),
-        itemMaxFontScale: this.fontScaleClamp(),
         itemMinHeight: this.itemMinHeight(),
         itemPadding: this.itemPadding(),
         itemSpace: this.itemSpace(),

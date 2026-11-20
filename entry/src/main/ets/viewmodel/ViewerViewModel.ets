@@ -2,7 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { fileUri } from '@kit.CoreFileKit';
 import { DownloadItem } from '../model/Models';
 import { ViewerSlide } from '../model/PreviewAsset';
-import { DownloadStore } from '../service/DownloadStore';
+import { DownloadStore, StoreNotice } from '../service/DownloadStore';
 import { ActionOutcome, exportFile, shareFile, shareLivePhoto } from '../service/FileActions';
 import { kindOf } from '../theme/Tokens';
 
@@ -38,7 +38,7 @@ export class ViewerViewModel {
 
   stop(): void { DownloadStore.unsubscribe(this.listener); }
 
-  takeNotice(): string { return DownloadStore.takeNotice(); }
+  takeNotice(): StoreNotice { return DownloadStore.takeNotice(); }
 
   currentId(): string {
     return this.index >= 0 && this.index < this.slides.length ? this.slides[this.index].id : '';

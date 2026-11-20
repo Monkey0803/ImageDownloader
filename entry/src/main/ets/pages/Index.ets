@@ -10,7 +10,7 @@ import { HdsNavDestination, HdsNavigation, HdsNavigationTitleBarStyle, HdsTabs,
   TitleBarStyleOptions, TextStyleMode, ScrollEffectType, BottomBuilderShowType, hdsMaterial } from '@kit.UIDesignKit';
 import { DownloadItem } from '../model/Models';
 import { TAB_DISCOVER, TAB_LIBRARY, TAB_TASKS, TAB_SETTINGS } from '../model/Navigation';
-import { DownloadStore } from '../service/DownloadStore';
+import { DownloadStore, StoreNotice } from '../service/DownloadStore';
 import { LIBRARY_CATALOG } from '../service/LibraryCatalog';
 import { UiPort } from '../service/UiPort';
 import { ShareInbox } from '../service/ShareInbox';
@@ -27,6 +27,7 @@ import { AppSheet } from '../view/AppSheet';
 import { BATCH_PAGE_NAME, BatchPagePanel } from '../view/BatchPagePanel';
 import { DiscoverTitleBar } from '../view/DiscoverTitleBar';
 import { LibraryTitleBar } from '../view/LibraryTitleBar';
+import { TasksTitleBar } from '../view/TasksTitleBar';
 import { ToastLatch } from '../util/Toast';
 import { DiscoverScreen } from '../view/screens/DiscoverScreen';
 import { BrowserLibrarySheet } from '../view/BrowserLibrarySheet';
@@ -36,7 +37,7 @@ import { SettingsScreen } from '../view/screens/SettingsScreen';
 import { TasksScreen } from '../view/screens/TasksScreen';
 import { GripChip, PrivacyVeil, SelectionDock, ToTopButton } from '../view/shell/Chrome';
 import { Glyph } from '../view/Icons';
-import { RenameDialog, TABS, TabItem, ToastPill } from '../view/Widgets';
+import { PersistentNotice, RenameDialog, TABS, TabItem } from '../view/Widgets';
 import { SCREEN_INSETS } from '../theme/Metrics';
 import { MaterialController } from '../service/MaterialController';
 import { appLock } from '../service/AppLockService';
@@ -48,11 +49,11 @@ import { HdsShellPlan, hdsShellPlan } from '../util/HdsShellPolicy';
  *
  * 这里**只做四件事**，页面内容全部交给四个 Screen 组件：
  *
- * 1. **壳层状态**：当前页签、Toast 文案与它的定时器、页面是否在前台；
+ * 1. **壳层状态**：当前页签、页面是否在前台，以及页面提示的生命周期；
  * 2. **装配 ViewModel**：五个 ViewModel 在这里各建一次，并共用一个 `UiPort`
  *    （提示、Context、推预览页、切页签、确认框的唯一出口，见 service/UiPort.ets）；
  * 3. **数据同步**：订阅 `DownloadStore` 的变更，把 ViewModel 拉回一致；
- * 4. **浮层与页签栏**：返回顶部按钮、选择条、握姿胶囊、防窥遮罩、Toast、改名弹窗 ——
+ * 4. **浮层与页签栏**：返回顶部按钮、选择条、握姿胶囊、防窥遮罩、改名弹窗 ——
  *    这些定位在滚动内容之外，只能由壳来画。
  *
  * 拆分前这个文件有 2393 行，四个页面加全部业务逻辑都长在同一个 `struct` 里；
@@ -76,7 +77,9 @@ struct Index {
   private shellScrollers: Scroller[] = [];
   /** 页面是否在前台：图库预览页盖在上面时不要把这边的提示取走。 */
   @Local private pageVisible: boolean = true;
-  /** 提示的定时器与「销毁后不再弹」的守卫都在这里，见 util/Toast.ets。 */
+  /** 失败与降级结果保持可见，直到用户明确关闭。 */
+  @Local private persistentNotice: string = '';
+  /** 页面销毁后不再弹提示，见 util/Toast.ets。 */
   private toast: ToastLatch = new ToastLatch();
   /**
    * 五个 ArkUI V2 ViewModel 由壳层持有，并通过 @Param 传给子页面。
@@ -95,7 +98,6 @@ struct Index {
   @Local private previewStartId: string = '';
   @Local private previewPanels: PreviewOverlayState = new PreviewOverlayState();
   @Local private previewOpen: boolean = false;
-  @Local private notice: string = '';
 
   @Monitor('discover.batchOpen')
   private batchRouteChanged(monitor: IMonitor): void {
@@ -104,6 +106,11 @@ struct Index {
     } else if (!this.discover.batchOpen && this.stack.size() > 0) {
       this.stack.pop();
     }
+  }
+
+  @Monitor('device.peeking')
+  private peekingChanged(monitor: IMonitor): void {
+    if (this.device.peeking) { this.toast.cancel(); }
   }
 
   /**
@@ -131,9 +138,7 @@ struct Index {
     ];
     const context: common.UIAbilityContext = this.hostContext();
     appLock.attach(context);
-    this.toast.bind((text: string): void => {
-      this.notice = text;
-    });
+    this.toast.bind(this.getUIContext());
     const port: UiPort = this.buildPort();
     this.discover.attach(port);
     this.tasks.attach(port);
@@ -171,6 +176,7 @@ struct Index {
 
   onPageHide(): void {
     this.pageVisible = false;
+    this.toast.cancel();
     this.library.stopTapShare();
     this.discover.browserPanel = '';
     this.discover.cancelScan(this.previewOpen);
@@ -213,7 +219,7 @@ struct Index {
   }
 
   /**
-   * 页面销毁时把挂出去的东西都摘掉：商店回调、传感器回调、排队中的重扫、Toast 定时器。
+   * 页面销毁时把挂出去的东西都摘掉：商店回调、传感器回调、排队中的重扫和提示。
    *
    * 重扫最多 8×500ms，页面没了还继续注入脚本是白跑；
    * 商店回调不摘的话，之后每次数据变化都会打到已经销毁的组件上。
@@ -231,7 +237,7 @@ struct Index {
     WidgetLaunch.unsubscribe(this.widgetLaunchListener);
     this.device.stop();
     this.discover.cancelScan();
-    // 提示的定时器与「销毁后不再弹」一起收掉。
+    // 取消正在展示的提示，并挡住晚到的异步提示。
     this.toast.release();
   }
 
@@ -388,15 +394,22 @@ struct Index {
     if (!this.pageVisible) {
       return;
     }
-    const text: string = DownloadStore.takeNotice();
-    if (text.length > 0) {
-      this.say(text);
+    const notice: StoreNotice = DownloadStore.takeNotice();
+    if (notice.text.length > 0) {
+      if (notice.persistent) { this.persistentNotice = notice.text; }
+      else { this.say(notice.text); }
     }
   }
 
-  /** 弹一句提示；停留时长与定时器管理都在 ToastLatch 里。 */
+  /** 弹一句提示；防窥遮罩显示时不泄露提示内容。 */
   private say(text: string): void {
-    this.toast.show(text);
+    if (!this.device.peeking) { this.toast.show(text); }
+  }
+
+  private noticeTopInset(): number {
+    return this.currentTab === TAB_LIBRARY
+      ? ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, Layout.tbLibraryHeader) + Space.s8
+      : ScreenMetrics.topInset(SCREEN_INSETS.safeTop, true) + Space.s8;
   }
 
   // ------------------------------------------------------------------ 返回顶部
@@ -480,7 +493,7 @@ struct Index {
   }
 
   private shellPlan(): HdsShellPlan {
-    const supported: boolean = MaterialController.hdsParams(this.settings.materialType,
+    const supported: boolean = MaterialController.hdsParams(this.settings.materialType, this.settings.materialLevel,
       this.settings.lightEffect).materialType !== hdsMaterial.MaterialType.NONE;
     return hdsShellPlan(this.currentTab, this.browserOpen, this.settings.lightEffect,
       this.settings.materialType, supported, SCREEN_INSETS.safeBottom);
@@ -493,7 +506,8 @@ struct Index {
       barSideMargin: Math.max(Layout.pagePad, SCREEN_INSETS.safeLeft, SCREEN_INSETS.safeRight),
       adaptToHandedness: DownloadStore.gripEnabled
     };
-    style.systemMaterialEffect = MaterialController.hdsParams(this.settings.materialType, plan.tabMaterial);
+    style.systemMaterialEffect = MaterialController.hdsParams(this.settings.materialType, this.settings.materialLevel,
+      plan.tabMaterial);
     if (plan.tabMaterial) { style.gradientMask = { maskColor: Color.Transparent }; }
     return style;
   }
@@ -516,7 +530,8 @@ struct Index {
       dividerStyle: { dividerColor: Palette.divider }
     };
     const enabled: boolean = this.shellPlan().titleMaterial && !this.device.peeking;
-    const material: SystemMaterialParams = MaterialController.hdsParams(this.settings.materialType, enabled);
+    const material: SystemMaterialParams = MaterialController.hdsParams(this.settings.materialType,
+      this.settings.materialLevel, enabled);
     // 材质生效时让玻璃材质自己当背板；材质不可用时滚动后补不透明底色，保证标题仍可读。
     const backdrop: ResourceColor = material.materialType === hdsMaterial.MaterialType.NONE
       ? Palette.bg : Color.Transparent;
@@ -567,6 +582,11 @@ struct Index {
     LibraryTitleBar({ library: this.library, settings: this.settings })
   }
 
+  @Builder
+  private tasksTitleContent() {
+    TasksTitleBar({ tasks: this.tasks, settings: this.settings })
+  }
+
   private rootTitleBar(): HdsNavigationTitleBarOptions {
     const content: TitleBarContentOptions = { menu: { value: [] } };
     if (this.device.peeking) {
@@ -577,19 +597,15 @@ struct Index {
       // 这里显式置空，把文本层收掉。
       content.title = { mainTitle: '', subTitle: '' };
       content.stackBuilder = () => this.discoverTitleContent();
+    } else if (this.currentTab === TAB_TASKS) {
+      content.title = { mainTitle: '', subTitle: '' };
+      content.stackBuilder = () => this.tasksTitleContent();
     } else {
       content.title = {
-        mainTitle: this.currentTab === TAB_TASKS ? '任务' : this.currentTab === TAB_LIBRARY ? '图库' : '设置',
+        mainTitle: this.currentTab === TAB_LIBRARY ? '图库' : '设置',
         subTitle: this.titleCaption()
       };
-      if (this.currentTab === TAB_TASKS && (!this.tasks.isEmpty() || this.tasks.searching)) {
-        content.menu = { value: [
-          { content: { label: this.tasks.searching ? '取消搜索' : '搜索', type: TextStyleMode.NORMAL,
-            action: (): void => { this.tasks.toggleSearch(); } } },
-          { content: { label: '清空', type: TextStyleMode.NORMAL,
-            action: (): void => { this.tasks.confirmClearAll(); } } }
-        ] };
-      } else if (this.currentTab === TAB_LIBRARY) {
+      if (this.currentTab === TAB_LIBRARY) {
         content.menu = { value: [{ content: { label: this.library.selecting ? '完成' : '选择',
           type: TextStyleMode.NORMAL, action: (): void => {
             if (this.library.selecting) { this.library.endSelection(); }
@@ -718,6 +734,17 @@ struct Index {
       // 图库预览使用独立页面；发现页预览留在 Index 中复用当前扫描状态，
       // onBackPress 会优先关闭它，避免系统返回直接退出应用。
 
+      if (!this.device.peeking && this.persistentNotice.length > 0) {
+        Column() {
+          PersistentNotice({ text: this.persistentNotice,
+            onDismiss: (): void => { this.persistentNotice = ''; } })
+        }
+        .width('100%').height('100%')
+        .justifyContent(FlexAlign.Start)
+        .padding({ left: Layout.pagePad, right: Layout.pagePad, top: this.noticeTopInset() })
+        .hitTestBehavior(HitTestMode.Transparent)
+      }
+
       if (!this.device.peeking && this.topVisible()
         && !(this.currentTab === TAB_LIBRARY && this.library.selecting)) {
         ToTopButton({
@@ -747,28 +774,6 @@ struct Index {
           right: Layout.pagePad,
           bottom: SCREEN_INSETS.safeBottom + Space.s12
         })
-      }
-
-      if (!this.device.peeking && this.notice.length > 0) {
-        Column() {
-          ToastPill({ text: this.notice })
-        }
-        .width('100%')
-        // 没键盘时贴在页签栏上方 88（原型 .toast 的定位）。键盘弹起时窗口被压矮，
-        // 页面底部就是键盘上沿 —— 这时只留 16 的间隙让 toast 压在键盘上，
-        // 否则同一段 188 的内边距会把它顶到屏幕中部去（看起来像浮在内容正中）。
-        .padding({
-          left: Layout.pagePad,
-          right: Layout.pagePad,
-          bottom: SCREEN_INSETS.keyboardHeight > 0 ? Space.s16
-            : this.currentTab === TAB_DISCOVER && !this.browserOpen
-              ? SCREEN_INSETS.safeBottom + Space.s16
-              : ScreenMetrics.tabBarSpace(SCREEN_INSETS.safeBottom) + 88
-        })
-        // 这层盒子横跨整屏宽：键盘收起时它还把页签栏整个盖住。它纯粹是装饰，
-        // 没有任何可点内容，所以整层退出命中测试：不设的话 toast 一出现，
-        // 盖住的那条区域（页签栏、浮动下载条）在 2.6 秒里点不动，像卡死。
-        .hitTestBehavior(HitTestMode.None)
       }
 
       if (this.previewOpen) {

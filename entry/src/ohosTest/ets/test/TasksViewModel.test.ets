@@ -97,14 +97,12 @@ export default function tasksViewModelTest() {
       const model: TasksViewModel = new TasksViewModel();
       model.sync();
       expect(model.rows.getData(0).title).assertEqual('已结束');
-      expect(model.rows.getData(0).actionLabel).assertEqual('清理');
 
       model.setStatusFilter('completed');
       expect(model.rows.getData(0).title).assertEqual('已完成');
 
       model.setStatusFilter('failed');
       expect(model.rows.getData(0).title).assertEqual('失败');
-      expect(model.rows.getData(0).actionLabel).assertEqual('');
     });
 
     it('search_filters_by_name_and_reports_no_match', 0, () => {

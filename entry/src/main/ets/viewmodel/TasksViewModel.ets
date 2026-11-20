@@ -296,9 +296,6 @@ export class TasksViewModel {
       heading.key = 'heading|settled|' + heading.title + '|' + this.settled.length.toString();
       heading.kind = 'heading';
       heading.count = this.settled.length;
-      if (this.statusFilter !== 'failed' && this.statusCounts[2] + this.statusCounts[4] > 0) {
-        heading.actionLabel = '清理';
-      }
       rows.push(heading);
       for (const task of this.settled) {
         const row: TaskRow = new TaskRow();
@@ -396,11 +393,15 @@ export class TasksViewModel {
     this.ui.say(DownloadStore.hideTask(item) ? '已移出任务页，素材仍在图库' : '当前任务无法移出');
   }
 
-  clearFinished(): void {
-    const count: number = this.downloads.filter((item: DownloadItem): boolean =>
+  cleanableCount(): number {
+    return this.downloads.filter((item: DownloadItem): boolean =>
       !item.taskHidden && item.batchId.length === 0 &&
       (this.collectionFilter === '*' || item.collectionId === this.collectionFilter) &&
       (item.status === 'completed' || item.status === 'cancelled')).length;
+  }
+
+  clearFinished(): void {
+    const count: number = this.cleanableCount();
     if (count === 0) { this.ui.say('没有可清理的已完成或已取消任务'); return; }
     this.ui.confirm('清理已完成与已取消', '将从任务页移出 ' + count.toString() +
       ' 条记录，下载文件仍保留在图库。失败任务继续显示。', '清理', (): void => {
@@ -443,9 +444,9 @@ export class TasksViewModel {
     DownloadStore.setConcurrency(Math.round(value));
   }
 
-  /** 标题栏清理入口与设置页使用同一份下载数据和删除语义。 */
+  /** 任务页清空菜单与设置页使用同一份下载数据和删除语义。 */
   confirmClearAll(): void {
-    if (this.isEmpty()) { return; }
+    if (this.downloads.length === 0 && this.batches.length === 0) { return; }
     this.ui.confirm('清空下载记录', '将永久删除原始下载图片、压缩包与下载记录，不进入最近删除。编辑副本及已导出的文件不受影响。', '永久删除',
       (): void => {
         this.ui.say(DownloadStore.clearAll() ? '已清空下载记录，编辑副本已保留' :

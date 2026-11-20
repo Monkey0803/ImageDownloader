@@ -7,7 +7,7 @@ import { UiPort } from '../service/UiPort';
 import { formatBytes } from '../theme/Tokens';
 import {
   ChoiceOption, DOWNLOAD_LOCATIONS, EDIT_QUALITIES, EditQualityHints, LocationHints,
-  MATERIAL_TYPES, PICTURE_QUALITIES, QualityHints, THEME_CHOICES
+  MATERIAL_LEVELS, MATERIAL_TYPES, PICTURE_QUALITIES, QualityHints, THEME_CHOICES
 } from '../model/SettingsOptions';
 
 /**
@@ -28,6 +28,7 @@ export class SettingsViewModel {
 
   @Trace themeMode: string = 'system';
   @Trace materialType: string = 'adaptive';
+  @Trace materialLevel: string = 'adaptive';
   @Trace lightEffect: boolean = true;
   /** 预览是否按 HDR 解码/显示；与 DownloadStore.hdrEnabled 同步。 */
   @Trace hdrEnabled: boolean = true;
@@ -60,6 +61,7 @@ export class SettingsViewModel {
   sync(): void {
     this.themeMode = DownloadStore.themeMode;
     this.materialType = DownloadStore.materialType;
+    this.materialLevel = DownloadStore.materialLevel;
     this.lightEffect = DownloadStore.lightEffect;
     this.hdrEnabled = DownloadStore.hdrEnabled;
     this.wifiOnly = DownloadStore.wifiOnly;
@@ -181,9 +183,21 @@ export class SettingsViewModel {
     }
   }
 
-  /** API 26 材质等级为设备只读能力，不能用用户偏好覆盖。 */
-  deviceMaterialLevel(): string {
-    return MaterialSupport.immersiveSupported() ? MaterialSupport.deviceLevelLabel() : '不支持';
+  /** 设置 HDS 标题栏与悬浮页签的材质等级；自适应由系统决定。 */
+  pickMaterialLevel(index: number): void {
+    if (index < 0 || index >= MATERIAL_LEVELS.size()) {
+      return;
+    }
+    DownloadStore.setMaterialLevel(MATERIAL_LEVELS.at(index).id);
+    this.sync();
+  }
+
+  materialLevelIndex(): number {
+    return MATERIAL_LEVELS.index(this.materialLevel);
+  }
+
+  materialLevelLabel(): string {
+    return MATERIAL_LEVELS.label(this.materialLevel);
   }
 
   /** 「材质类型」下拉的当前下标。 */

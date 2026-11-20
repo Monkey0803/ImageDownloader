@@ -1,5 +1,5 @@
 import { BatchItem, CollectionRecord, DownloadItem, orBoolean, orNumber, orString, SavedState, ZipItem } from '../model/Models';
-import { normalizeEditQuality, normalizeLocation, normalizeQuality } from '../model/SettingsOptions';
+import { MATERIAL_LEVELS, normalizeEditQuality, normalizeLocation, normalizeQuality } from '../model/SettingsOptions';
 import { ReceiptWire } from '../model/SaveReceipt';
 
 /**
@@ -332,7 +332,7 @@ export class StoreState {
     safe.wifiOnly = orBoolean(state.wifiOnly, false);
     safe.themeMode = orString(state.themeMode, 'system');
     safe.materialType = orString(state.materialType, 'adaptive');
-    safe.materialLevel = orString(state.materialLevel, 'adaptive');
+    safe.materialLevel = MATERIAL_LEVELS.normalize(orString(state.materialLevel, 'adaptive'));
     safe.lightEffect = orBoolean(state.lightEffect, true);
     safe.hdrEnabled = orBoolean(state.hdrEnabled, true);
     safe.gripEnabled = orBoolean(state.gripEnabled, false);

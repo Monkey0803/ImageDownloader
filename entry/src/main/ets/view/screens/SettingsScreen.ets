@@ -1,23 +1,23 @@
+import { bundleManager } from '@kit.AbilityKit';
 import { TasksViewModel } from '../../viewmodel/TasksViewModel';
 import { DeviceViewModel } from '../../viewmodel/DeviceViewModel';
 import { SettingsViewModel } from '../../viewmodel/SettingsViewModel';
 import {
-  DOWNLOAD_LOCATIONS, EDIT_QUALITIES, MATERIAL_TYPES, PICTURE_QUALITIES, THEME_CHOICES
+  DOWNLOAD_LOCATIONS, EDIT_QUALITIES, MATERIAL_LEVELS, MATERIAL_TYPES, PICTURE_QUALITIES, THEME_CHOICES
 } from '../../model/SettingsOptions';
 import { Font, Layout, Palette, Space } from '../../theme/Tokens';
 import { ScreenMetrics } from '../../theme/Metrics';
-import { Card, ListRow, SectionHead, SettingSelect, StackedRow } from '../Widgets';
-import { AppSegmentButton, segmentCapsuleWidth } from '../AppSegmentButton';
+import { Card, ListRow, SectionHead, SettingSelect } from '../Widgets';
 import { SCREEN_INSETS } from '../../theme/Metrics';
 
 const AUTO_LOCK_LABELS: string[] = ['立即', '1 分钟', '5 分钟', '15 分钟'];
 const AUTO_LOCK_CHOICES: SelectOption[] =
   AUTO_LOCK_LABELS.map((label: string): SelectOption => ({ value: label }));
 const AUTO_LOCK_MINUTES: number[] = [0, 1, 5, 15];
-
-const THEME_LABELS: string[] = THEME_CHOICES.labels();
-const MATERIAL_TYPE_LABELS: string[] = MATERIAL_TYPES.labels();
-const QUALITY_LABELS: string[] = PICTURE_QUALITIES.labels();
+const CONCURRENCY_CHOICES: SelectOption[] = [
+  { value: '1' }, { value: '2' }, { value: '3' }, { value: '4' }, { value: '5' },
+  { value: '6' }, { value: '7' }, { value: '8' }, { value: '9' }, { value: '10' }
+];
 
 /**
  * 「设置」页：外观 / 系统特性 / 下载 / 编辑 / 数据五节。
@@ -38,9 +38,22 @@ export struct SettingsScreen {
   @Require @Param device: DeviceViewModel;
   @Require @Param tasks: TasksViewModel;
   @Local private appLockSwitchOn: boolean = false;
+  @Local private appVersion: string = '';
+  /** HDR 与材质参数属于低频调校项，默认收起，避免常用设置被工程化选项淹没。 */
+  @Local private advancedAppearanceOpen: boolean = false;
 
   aboutToAppear(): void {
     this.appLockSwitchOn = this.settings.appLockEnabled;
+    try {
+      this.appVersion = bundleManager.getBundleInfoForSelfSync(
+        bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionName;
+    } catch (error) {
+      this.appVersion = '';
+    }
+  }
+
+  private appVersionLabel(): string {
+    return this.appVersion.length > 0 ? '图片下载管理 · ' + this.appVersion : '图片下载管理';
   }
 
   @Monitor('settings.appLockEnabled')
@@ -50,21 +63,6 @@ export struct SettingsScreen {
 
   // 安全区改读 V2 单例：@StorageProp 在 @ComponentV2 里非法（报 10905339）。
   // 安全区改读 V2 单例：@StorageProp 在 @ComponentV2 里非法（报 10905339）。
-
-  @Builder
-  private sliderRow() {
-    Slider({ value: this.tasks.concurrency, min: 1, max: 10, step: 1, style: SliderStyle.OutSet })
-      .width('100%')
-      .trackThickness(4)
-      .selectedColor(Palette.brand)
-      .trackColor(Palette.cardSunken)
-      .blockColor(Palette.white)
-      .blockBorderWidth(5)
-      .blockBorderColor(Palette.brand)
-      .onChange((value: number): void => {
-        this.tasks.setConcurrency(value);
-      })
-  }
 
   /** 防窥保护那一行的说明：「开关开了」和「真的在保护我」必须能分清。 */
   private antiPeepHint(): string {
@@ -100,15 +98,15 @@ export struct SettingsScreen {
             SectionHead({ heading: '外观' })
             Card({ pad: 0 }) {
               // 切深浅色时图标跟着换（sun ↔ moon），所以 glyph 必须是 @Param。
-              StackedRow({
+              ListRow({
                 glyph: this.settings.themeMode === 'dark' ? 'moon' : 'sun',
                 heading: '主题'
               }) {
-                AppSegmentButton({
-                  labels: THEME_LABELS,
+                SettingSelect({
+                  options: THEME_CHOICES.selectOptions(),
                   selectedIndex: THEME_CHOICES.index(this.settings.themeMode),
-                  config: { dense: true, width: segmentCapsuleWidth(THEME_LABELS, Font.caption, Space.s12) },
-                  onSelectedIndexChange: (index: number): void => {
+                  label: THEME_CHOICES.label(this.settings.themeMode),
+                  onPick: (index: number): void => {
                     this.settings.pickTheme(index);
                   }
                 })
@@ -119,12 +117,15 @@ export struct SettingsScreen {
           .alignItems(HorizontalAlign.Start)
 
           Column({ space: Space.s10 }) {
-            SectionHead({ heading: '系统特性', meta: 'HarmonyOS' })
+            SectionHead({ heading: '显示效果', meta: 'HarmonyOS',
+              actionLabel: this.advancedAppearanceOpen ? '收起高级设置' : '高级设置',
+              onAction: (): void => { this.advancedAppearanceOpen = !this.advancedAppearanceOpen; } })
             Card({ pad: 0 }) {
               Column() {
                 ListRow({
                   glyph: 'sparkle',
-                  heading: '沉浸光感'
+                  heading: '沉浸光感',
+                  aux: '自动使用设备支持的通透效果；关闭后使用普通背景'
                 }) {
                   Toggle({ type: ToggleType.Switch, isOn: this.settings.lightEffect })
                     .selectedColor(Palette.brand)
@@ -133,53 +134,64 @@ export struct SettingsScreen {
                     })
                 }
 
-                Divider().color(Palette.divider).margin({ left: 60 })
-
-                ListRow({
-                  glyph: 'image',
-                  heading: 'HDR 显示',
-                  aux: 'HDR 照片按高动态范围显示；关闭后回落 SDR'
-                }) {
-                  Toggle({ type: ToggleType.Switch, isOn: this.settings.hdrEnabled })
-                    .selectedColor(Palette.brand)
-                    .onChange((value: boolean): void => {
-                      this.settings.setHdrEnabled(value);
-                    })
-                }
-
-                Divider().color(Palette.divider).margin({ left: 60 })
-
-                StackedRow({
-                  glyph: 'layers',
-                  heading: '材质类型',
-                  aux: '通透材质随背景与深浅色自适应'
-                }) {
-                  AppSegmentButton({
-                    labels: MATERIAL_TYPE_LABELS,
-                    selectedIndex: this.settings.materialTypeIndex(),
-                    config: {
-                      dense: true,
-                      width: segmentCapsuleWidth(MATERIAL_TYPE_LABELS, Font.caption, Space.s12)
-                    },
-                    onSelectedIndexChange: (index: number): void => {
-                      this.settings.pickMaterialType(index);
-                    }
-                  })
-                }
-
-                Divider().color(Palette.divider).margin({ left: 60 })
-
-                ListRow({
-                  glyph: 'sliders',
-                  heading: '设备材质等级',
-                  aux: '由设备算力决定'
-                }) {
-                  Text(this.settings.deviceMaterialLevel())
-                    .fontSize(Font.aux).fontColor(Palette.fontSecondary)
-                }
               }
               .width('100%')
             }
+
+            if (this.advancedAppearanceOpen) {
+              Card({ pad: 0 }) {
+                Column() {
+                  ListRow({
+                    glyph: 'image',
+                    heading: 'HDR 显示',
+                    aux: 'HDR 照片按高动态范围显示；关闭后回落 SDR'
+                  }) {
+                    Toggle({ type: ToggleType.Switch, isOn: this.settings.hdrEnabled })
+                      .selectedColor(Palette.brand)
+                      .onChange((value: boolean): void => {
+                        this.settings.setHdrEnabled(value);
+                      })
+                  }
+
+                  Divider().color(Palette.divider).margin({ left: 60 })
+
+                  ListRow({
+                    glyph: 'layers',
+                    heading: '材质类型',
+                    aux: '通透材质随背景与深浅色自适应'
+                  }) {
+                    SettingSelect({
+                      options: MATERIAL_TYPES.selectOptions(),
+                      selectedIndex: this.settings.materialTypeIndex(),
+                      label: MATERIAL_TYPES.label(this.settings.materialType),
+                      onPick: (index: number): void => {
+                        this.settings.pickMaterialType(index);
+                      }
+                    })
+                  }
+
+                  Divider().color(Palette.divider).margin({ left: 60 })
+
+                  ListRow({
+                    glyph: 'sliders',
+                    heading: '材质等级',
+                    aux: '控制标题栏与底部栏；自适应由设备决定'
+                  }) {
+                    SettingSelect({
+                      options: MATERIAL_LEVELS.selectOptions(),
+                      selectedIndex: this.settings.materialLevelIndex(),
+                      label: this.settings.materialLevelLabel(),
+                      onPick: (index: number): void => {
+                        this.settings.pickMaterialLevel(index);
+                      }
+                    })
+                  }
+                }
+                .width('100%')
+              }
+            }
+
+            SectionHead({ heading: '系统特性' })
 
             Card({ pad: 0 }) {
               Column() {
@@ -234,17 +246,14 @@ export struct SettingsScreen {
                     })
                 }
                 Divider().color(Palette.divider).margin({ left: 60 })
-                StackedRow({ glyph: 'clock', heading: '自动锁定',
+                ListRow({ glyph: 'clock', heading: '自动锁定',
                   aux: '切到后台时立即遮住内容；返回时按间隔决定是否重新认证' }) {
                   if (this.settings.appLockEnabled) {
-                    AppSegmentButton({
-                      labels: AUTO_LOCK_LABELS,
+                    SettingSelect({
+                      options: AUTO_LOCK_CHOICES,
                       selectedIndex: this.settings.autoLockIndex(),
-                      config: {
-                        dense: true,
-                        width: segmentCapsuleWidth(AUTO_LOCK_LABELS, Font.caption, Space.s12)
-                      },
-                      onSelectedIndexChange: (index: number): void => {
+                      label: this.settings.autoLockLabel(),
+                      onPick: (index: number): void => {
                         if (index >= 0 && index < AUTO_LOCK_MINUTES.length) {
                           this.settings.pickAutoLockMinutes(AUTO_LOCK_MINUTES[index]);
                         }
@@ -264,12 +273,22 @@ export struct SettingsScreen {
             SectionHead({ heading: '下载' })
             Card({ pad: 0 }) {
               Column() {
-                StackedRow({
+                ListRow({
                   glyph: 'download',
                   heading: '同时下载数量',
                   aux: '超出的任务自动排队，范围 1–10'
                 }) {
-                  this.sliderRow()
+                  SettingSelect({
+                    options: CONCURRENCY_CHOICES,
+                    selectedIndex: this.tasks.concurrency - 1,
+                    label: this.tasks.concurrency.toString(),
+                    menuMaxHeight: 240,
+                    onPick: (index: number): void => {
+                      if (index >= 0 && index < CONCURRENCY_CHOICES.length) {
+                        this.tasks.setConcurrency(index + 1);
+                      }
+                    }
+                  })
                 }
 
                 Divider().color(Palette.divider).margin({ left: 60 })
@@ -299,20 +318,17 @@ export struct SettingsScreen {
 
                 Divider().color(Palette.divider).margin({ left: 60 })
 
-                StackedRow({
+                ListRow({
                   glyph: 'image',
                   heading: '下载图片质量',
                   // aux 跟着档位走，讲清这一档会取网页里的哪个地址。
                   aux: this.settings.qualityHint()
                 }) {
-                  AppSegmentButton({
-                    labels: QUALITY_LABELS,
+                  SettingSelect({
+                    options: PICTURE_QUALITIES.selectOptions(),
                     selectedIndex: this.settings.qualityIndex(),
-                    config: {
-                      dense: true,
-                      width: segmentCapsuleWidth(QUALITY_LABELS, Font.caption, Space.s12)
-                    },
-                    onSelectedIndexChange: (index: number): void => {
+                    label: this.settings.qualityLabel(),
+                    onPick: (index: number): void => {
                       this.settings.pickPictureQuality(index);
                     }
                   })
@@ -411,7 +427,7 @@ export struct SettingsScreen {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
 
-          Text('图片下载管理 · 1.0.0')
+          Text(this.appVersionLabel())
             .fontSize(Font.caption)
             .fontColor(Palette.fontTertiary)
             .textAlign(TextAlign.Center)

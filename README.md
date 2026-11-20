@@ -379,7 +379,7 @@ ViewModel 不碰界面：要弹提示、推页面、拿 `UIAbilityContext` 时�
   `emu3-quality-original.jpeg`「原图优先」），`aa force-stop` 重启后档位保留
   （`download-state.json` 里 `pictureQuality: original`）。
 
-### 下拉式设置行（主题 / 材质类型 / 下载位置）
+### 下拉式设置行（材质等级 / 下载位置等）
 
 设置页可选项使用系统设置里同款的**下拉选择**：原生 `Select`，收起时是「当前值 ▾」胶囊，点开是选项菜单、
 当前项高亮。控件抽成了 `view/Widgets.ets` 的 `SettingSelect`（`@Param` 传选项表 / 当前下标 / 当前文字，
@@ -389,7 +389,7 @@ ViewModel 不碰界面：要弹提示、推页面、拿 `UIAbilityContext` 时�
 |----|---------------------------|----------|
 | 主题 | 跟随系统（默认）/ 浅色 / 深色 | `DownloadStore.themeMode` |
 | 材质类型 | 自适应（默认）/ 沉浸式 / 无材质效果 | `DownloadStore.materialType` |
-| 设备材质等级 | 设备只读：精美 / 轻柔 / 流畅 / 不支持 | 不提供修改；旧偏好保留兼容 |
+| 材质等级 | 精美 / 轻柔 / 流畅 / 自适应（默认） | `DownloadStore.materialLevel` |
 
 - 主题行原来用 `StackedRow` + 分段控件，现在也是「标题 + 下拉」；它那句「跟随系统 / 固定为深色」的 aux
   与胶囊上的当前值重复，一并去掉了。切深浅色时左侧图标要在 sun / moon 之间换，所以 `ListRow.glyph`
@@ -523,8 +523,8 @@ API 26 / Stage 模型使用 `@kit.ArkUI` 的 `uiMaterial.ImmersiveMaterial`。
 - 「沉浸光感」开关及「无材质效果」控制标题栏、底栏与图库分段；系统弹层按设备能力降级。
   图库分段经 `AppSegmentButton` 沿用组件专属 `backgroundSystemMaterial`，固定赋色，
   保留选中药丸的独立底色和字色；内容区弹层与设置页的分段只走不透明兜底。
-- 「设备材质等级」为只读能力；`getGlobalMaterialLevel()` 由设备决定，不能用玻璃厚薄或历史 HDS 偏好覆盖。
-  原有 `materialLevel` 存储字段仅保留数据兼容。材质强弱仍由用户系统设置控制。
+- 「材质等级」可设置 HDS 标题栏与悬浮页签的材质参数；选「自适应」时由设备决定。
+  其他 `uiMaterial` 组件仍遵循系统全局材质等级，应用不修改 `getGlobalMaterialLevel()`。
 
 ### 图标
 

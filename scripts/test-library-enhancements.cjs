@@ -1388,7 +1388,7 @@ caseTest('gallery groups time-sorted images by saved day and opens duplicate can
   a.finishedAt = new Date(2026, 9, 30, 10).getTime();
   b.finishedAt = 0; b.createdAt = new Date(2026, 9, 29, 10).getTime();
   v.store.downloads = [a, b]; v.vm.sync();
-  assert.deepEqual(v.vm.imageDateGroups().map(group => group.label), ['2026-10-30', '2026-10-29']);
+  assert.deepEqual(v.vm.imageDateGroups().map(group => group.key), ['2026-10-30', '2026-10-29']);
   v.vm.sortOrder = 'name';
   assert.equal(v.vm.imageDateGroups().length, 1);
   v.vm.scrollToTop = () => {};

@@ -26,6 +26,7 @@ import { PREVIEW_LIFECYCLE } from '../model/PreviewLifecycle';
 import { LIBRARY_CATALOG } from '../service/LibraryCatalog';
 import { FloatDownload } from '../service/FloatDownload';
 import { appLock } from '../service/AppLockService';
+import { Toast } from '@monkey0803/toast-kit';
 
 const DOMAIN = 0x0000;
 
@@ -63,6 +64,7 @@ export default class EntryAbility extends UIAbility {
   }
 
   onDestroy(): void {
+    Toast.release();
     FloatDownload.stop();
     PREVIEW_LIFECYCLE.setForeground(false);
     PreviewReadingStore.flush();
@@ -75,6 +77,7 @@ export default class EntryAbility extends UIAbility {
   onWindowStageCreate(windowStage: window.WindowStage): void {
     // Main window is created, set main page for this ability
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onWindowStageCreate');
+    Toast.init(windowStage);
 
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {

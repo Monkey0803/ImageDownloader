@@ -23,7 +23,10 @@ function harness(options = {}) {
   controller = controller.replace('export struct AnimatedPreviewImage {', 'class AnimatedPreviewImage {')
     .replace(/@Monitor\([^)]*\)\s*/g, '')
     .replace(/@(Require|Param|Event|Local|BuilderParam|Builder)\b\s*/g, '') + '\n}';
-  const constants = (source.match(/^const PREVIEW_[^\n]+/gm) || []).join('\n');
+  // Controller tests only need its deadline and error copy. Visual transition constants can span
+  // multiple ArkUI-only expressions and are intentionally outside this host-side harness.
+  const constants = (source.match(/^const (PREVIEW_FIRST_FRAME_TIMEOUT_MS|PREVIEW_SOURCE_UNAVAILABLE)[^\n]+/gm)
+    || []).join('\n');
   const javascript = ts.transpileModule(constants + '\n' + controller + '\nnew AnimatedPreviewImage();', {
     compilerOptions: { target: ts.ScriptTarget.ES2020 }
   }).outputText;
@@ -42,12 +45,12 @@ function harness(options = {}) {
   const component = vm.runInNewContext(javascript, {
     AnimationDockActions: class {}, AnimationPlayback: Playback,
     FrameSaveViewModel: class { start() {} stop() {} reset() {} },
-    ImageFit: { Contain: 'contain' },
+    ImageFit: { Contain: 'contain' }, Curve: { EaseOut: 'ease-out' },
     Image(source, aiOptions, reloadKey) {
       const request = { source, reloadKey };
       const node = {
         width() { return node; }, height() { return node; }, objectFit() { return node; },
-        translate() { return node; },
+        opacity() { return node; }, animation() { return node; }, translate() { return node; },
         onComplete(callback) { request.complete = callback; return node; },
         onError(callback) { request.failure = callback; return node; }
       };

@@ -25,6 +25,9 @@ export struct LibrarySelectionBar {
 
   private menuSpec(): MenuSpec {
     const items: MenuItemSpec[] = [];
+    items.push(new MenuItemSpec('invert', '反选', (): void => {
+      this.library.invertVisibleSelection();
+    }).withIcon('retry'));
     items.push(new MenuItemSpec('clear', '清空选择', (): void => {
       this.library.clearVisibleSelection();
     }).withIcon('xCircle'));
@@ -70,22 +73,30 @@ export struct LibrarySelectionBar {
   build() {
     Column() {
       Row({ space: Space.s2 }) {
-        Column({ space: 1 }) {
-          Text('已选 ' + this.library.visibleSelectedCount.toString())
+        Column() {
+          Text('已选 ' + this.library.visibleSelectedCount.toString() + '/'
+            + this.library.visibleItemCount.toString())
             .fontSize(Font.body)
             .fontWeight(FontWeight.Bold)
             .fontColor(Palette.fontPrimary)
-            .maxLines(1)
-          Text(this.library.isZips() ? '个压缩包' : '共 ' + this.library.images.length.toString() + ' 张')
-            .fontSize(Font.chip)
-            .fontColor(Palette.fontTertiary)
             .maxLines(1)
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
 
-        IconButton({ glyph: 'checkCircle', glyphSize: 20, diameter: 40, plain: true,
-          accessibilityLabel: '全选', onAction: (): void => { this.library.selectVisible(); } })
+        IconButton({
+          glyph: this.library.allVisibleSelected ? 'checkCircle' : 'circle',
+          glyphSize: 20, diameter: 40, plain: true,
+          tone: this.library.allVisibleSelected ? Palette.brand : Palette.fontPrimary,
+          accessibilityLabel: this.library.allVisibleSelected ? '反选' : '全选',
+          onAction: (): void => {
+            if (this.library.allVisibleSelected) {
+              this.library.invertVisibleSelection();
+            } else {
+              this.library.selectVisible();
+            }
+          }
+        })
         if (this.library.visibleSelectedCount > 0) {
           IconButton({ glyph: 'share', glyphSize: 20, diameter: 40, plain: true,
             accessibilityLabel: '分享', onAction: (): void => { this.library.shareSelected(); } })
