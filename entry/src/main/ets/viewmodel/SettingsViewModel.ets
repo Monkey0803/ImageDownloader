@@ -133,10 +133,11 @@ export class SettingsViewModel {
   }
 
   confirmClearAll(): void {
-    this.ui.confirm('清空下载记录', '将删除原始下载图片、压缩包与下载记录。编辑副本及已导出的文件不受影响。', '删除',
+    this.ui.confirm('永久删除全部图片与记录',
+      '将从图库与任务页永久删除原始下载图片、压缩包与记录，不进入最近删除。编辑副本及已导出的文件不受影响。', '永久删除',
       (): void => {
-        this.ui.say(DownloadStore.clearAll() ? '已清空下载记录，编辑副本已保留' :
-          '部分文件未能删除，记录已保留，可重试清理');
+        this.ui.say(DownloadStore.clearAll() ? '已永久删除图片与记录，编辑副本已保留' :
+          '部分文件未能删除，记录已保留，可重试删除');
       });
   }
 

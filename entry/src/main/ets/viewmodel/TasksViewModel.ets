@@ -444,6 +444,13 @@ export class TasksViewModel {
       (item.status === 'completed' || item.status === 'cancelled')).length;
   }
 
+  /** 「清空全部任务记录」能移出多少条：不按来源筛选，失败任务也算。 */
+  hideableCount(): number {
+    return this.downloads.filter((item: DownloadItem): boolean =>
+      !item.taskHidden && item.batchId.length === 0 &&
+      (item.status === 'completed' || item.status === 'cancelled' || item.status === 'failed')).length;
+  }
+
   clearFinished(): void {
     const count: number = this.cleanableCount();
     if (count === 0) { this.ui.say('没有可清理的已完成或已取消任务'); return; }
@@ -488,13 +495,14 @@ export class TasksViewModel {
     DownloadStore.setConcurrency(Math.round(value));
   }
 
-  /** 任务页清空菜单与设置页使用同一份下载数据和删除语义。 */
-  confirmClearAll(): void {
-    if (this.downloads.length === 0 && this.batches.length === 0) { return; }
-    this.ui.confirm('清空下载记录', '将永久删除原始下载图片、压缩包与下载记录，不进入最近删除。编辑副本及已导出的文件不受影响。', '永久删除',
-      (): void => {
-        this.ui.say(DownloadStore.clearAll() ? '已清空下载记录，编辑副本已保留' :
-          '部分文件未能删除，记录已保留，可重试清理');
+  /** 只把卡片移出任务页：记录与文件都保留，图片仍能在图库查看。 */
+  confirmClearTasks(): void {
+    const count: number = this.hideableCount();
+    if (count === 0) { this.ui.say('没有可清空的任务记录'); return; }
+    this.ui.confirm('清空全部任务记录', '将从任务页移出 ' + count.toString() +
+      ' 条记录，图片与压缩包仍保留在图库，可随时查看或删除。进行中的任务不受影响；' +
+      '失败任务也会一并移出，如需重试可在发现页重新下载。', '移出', (): void => {
+        this.ui.say('已移出 ' + DownloadStore.hideAllTasks().toString() + ' 条任务记录，素材仍在图库');
       });
   }
 

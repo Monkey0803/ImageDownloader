@@ -412,13 +412,13 @@ export struct SettingsScreen {
 
                 ListRow({
                   glyph: 'xCircle',
-                  heading: '清空全部下载记录',
-                  aux: '删除应用内的文件与记录，已导出的副本不受影响',
+                  heading: '永久删除全部图片与记录',
+                  aux: '连同图库一起清空，不进入最近删除；已导出的副本不受影响',
                   onAction: (): void => {
                     this.settings.confirmClearAll();
                   }
                 }) {
-                  Text('清空')
+                  Text('删除')
                     .fontSize(Font.aux)
                     .fontColor(Palette.warning)
                 }

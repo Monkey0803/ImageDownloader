@@ -860,6 +860,41 @@ caseTest('clearing finished task cards preserves files and keeps failures for re
   assert.equal(h.DownloadStore.downloads.some(item => item.id === h.original.id), true);
 });
 
+caseTest('clearing all task cards keeps every record and file for the library', async () => {
+  const h = await registrationHarness();
+  const { DownloadItem } = h.nativeLoad(ets('model/Models'));
+  const make = (id, status) => {
+    const item = new DownloadItem();
+    item.id = id; item.name = id + '.png'; item.status = status;
+    item.path = '/files/images/' + id + '.png';
+    h.memory.files.set(item.path, { data: Buffer.from(id), mtime: 1, ctime: 1 });
+    return item;
+  };
+  const completed = make('completed', 'completed');
+  const cancelled = make('cancelled', 'cancelled');
+  const failed = make('failed', 'failed');
+  const running = make('running', 'running');
+  const hidden = make('hidden', 'completed'); hidden.taskHidden = true;
+  const member = make('member', 'completed'); member.batchId = 'batch_1';
+  const edited = make('edited', 'completed'); edited.origin = 'edited';
+  h.DownloadStore.downloads.push(completed, cancelled, failed, running, hidden, member, edited);
+  const before = h.DownloadStore.downloads.length;
+  assert.equal(h.DownloadStore.hideAllTasks(), 4);
+  assert.equal(h.original.taskHidden, true);
+  assert.equal(completed.taskHidden, true);
+  assert.equal(cancelled.taskHidden, true);
+  assert.equal(failed.taskHidden, true);
+  assert.equal(running.taskHidden, false);
+  assert.equal(member.taskHidden, false);
+  assert.equal(edited.taskHidden, false);
+  for (const item of [h.original, completed, cancelled, failed]) {
+    assert.equal(h.memory.files.has(item.path), true);
+    assert.equal(h.DownloadStore.downloads.some(entry => entry.id === item.id), true);
+  }
+  assert.equal(h.DownloadStore.downloads.length, before);
+  assert.equal(JSON.parse(h.memory.fs.readTextSync('/files/download-state.json')).downloads.length, before);
+});
+
 caseTest('edited copy and original can be deleted independently', async () => {
   const first = await registrationHarness();
   const one = await first.prepareCopy('copy_13');

@@ -21,9 +21,9 @@ export struct TasksTitleBar {
       new MenuItemSpec('clean-finished', '清理已完成与已取消', (): void => {
         this.tasks.clearFinished();
       }).withIcon('xCircle').withEnabled(this.tasks.cleanableCount() > 0),
-      new MenuItemSpec('clear-all', '清空全部下载记录', (): void => {
-        this.tasks.confirmClearAll();
-      }).withIcon('trash').markDanger()
+      new MenuItemSpec('clear-all', '清空全部任务记录', (): void => {
+        this.tasks.confirmClearTasks();
+      }).withIcon('archive').withEnabled(this.tasks.hideableCount() > 0)
     ]);
   }
 
@@ -63,7 +63,7 @@ export struct TasksTitleBar {
         .accessibilityText(this.tasks.floatActive() ? '关闭后台进度浮窗' : '打开后台进度浮窗')
         .onClick((): void => { this.tasks.toggleFloat(); })
       }
-      if (this.tasks.downloads.length > 0 || this.tasks.batches.length > 0) {
+      if (!this.tasks.isEmpty()) {
         Row() {
           Text('清空').fontSize(Font.aux).fontColor(Palette.fontPrimary)
         }

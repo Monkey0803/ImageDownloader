@@ -2159,6 +2159,25 @@ export class DownloadStore {
     return changed;
   }
 
+  /**
+   * 把已结束的任务卡全部移出任务页，记录与文件都留着。
+   *
+   * 图库页直接读 `downloads`、不按 `taskHidden` 过滤，所以这里只翻标记就够了：
+   * 图片、压缩包、占用统计都还在，随时能在图库查看或删除。进行中的任务不动 ——
+   * 用户还在看进度，把它藏起来只会以为任务丢了。批次成员由批次卡代表，也不单独处理。
+   */
+  static hideAllTasks(): number {
+    let changed: number = 0;
+    for (const item of DownloadStore.downloads) {
+      if (item.origin !== 'download' || item.taskHidden || item.batchId.length > 0) { continue; }
+      if (item.status !== 'completed' && item.status !== 'cancelled' && item.status !== 'failed') { continue; }
+      item.taskHidden = true;
+      changed++;
+    }
+    if (changed > 0) { DownloadStore.notify(); }
+    return changed;
+  }
+
   static deleteZip(item: ZipItem): boolean {
     if (!DownloadStore.removeFileChecked(item.path)) { return false; }
     DownloadStore.removeEmptyCollectionDir(item.path, item.collectionFolder);
