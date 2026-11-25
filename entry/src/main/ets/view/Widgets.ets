@@ -788,9 +788,19 @@ export struct RenameDialog {
   };
 
   @Local private draft: string = '';
+  private controller: TextInputController = new TextInputController();
+  private selectOnFocus: boolean = true;
+  private readonly inputId: string = 'rename-dialog-input';
 
   aboutToAppear(): void {
     this.draft = this.initial;
+    this.selectOnFocus = true;
+  }
+
+  /** 默认保留最后一个扩展名；隐藏文件、无扩展名和点结尾名称按全名处理。 */
+  private selectionEnd(): number {
+    const dot: number = this.draft.lastIndexOf('.');
+    return dot > 0 && dot < this.draft.length - 1 ? dot : this.draft.length;
   }
 
   private submit(): void {
@@ -805,10 +815,18 @@ export struct RenameDialog {
       Text(this.heading)
         .fontSize(18).lineHeight(24).fontWeight(FontWeight.Bold)
         .fontColor(TransparentGlass.foreground()).width('100%')
-      TextInput({ text: this.draft })
+      TextInput({ text: this.draft, controller: this.controller })
+        .id(this.inputId)
         .fontSize(Font.body).fontColor(Palette.fontPrimary).caretColor(Palette.brand)
         .backgroundColor(Palette.cardSunken).borderRadius(Radius.r6).height(44)
         .padding({ left: Space.s14, right: Space.s14 })
+        .enableKeyboardOnFocus(true)
+        .onAppear((): void => { focusControl.requestFocus(this.inputId); })
+        .onFocus((): void => {
+          if (!this.selectOnFocus) { return; }
+          this.selectOnFocus = false;
+          this.controller.setTextSelection(0, this.selectionEnd());
+        })
         .onChange((value: string): void => { this.draft = value; })
       Row({ space: Space.s6 }) {
         Column() {
