@@ -49,12 +49,14 @@ test('viewer opens the requested image and keeps its order after store refresh',
   h.records.push(h.make('a'), h.make('b'), h.make('c'));
   h.existing.add('/a'); h.existing.add('/b'); h.existing.add('/c');
   const vm = new h.ViewerViewModel();
-  vm.start({ id: 'b', ids: ['a', 'b', 'c'], rename: true });
+  vm.start({ id: 'b', ids: ['a', 'b', 'c'], rename: true, transitionId: 'b' });
   assert.equal(vm.currentId(), 'b');
   assert.equal(vm.slides[1].src, 'file:///b');
   assert.equal(vm.local, true);
+  assert.equal(vm.transitionId, 'b');
   vm.setIndex(2);
   assert.equal(vm.currentId(), 'c');
+  assert.equal(vm.transitionId, 'c');
   vm.stop();
   assert.equal(h.listeners.size, 0);
 });

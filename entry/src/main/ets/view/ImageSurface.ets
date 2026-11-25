@@ -231,6 +231,7 @@ export struct AnimatedPreviewImage {
   @Require @Param src: string;
   @Event onTapImage: () => void = (): void => {};
   @Event onReady: () => void = (): void => {};
+  @Event onZoomChange: (zoomed: boolean) => void = (zoomed: boolean): void => {};
   @Param localPath: string = '';
   @Param posterUri: string = '';
   @Param name: string = '图片';
@@ -245,6 +246,19 @@ export struct AnimatedPreviewImage {
   @Event onDismiss: () => void = (): void => {};
   @Local private dockState: AnimationDockActions = new AnimationDockActions();
   @Local private pullDistance: number = 0;
+  @Local private zoomFactor: number = 1;
+  @Local private dragX: number = 0;
+  @Local private dragY: number = 0;
+  private pinchBase: number = 1;
+  private pinchX: number = 0;
+  private pinchY: number = 0;
+  private pinchAnchorX: number = 0;
+  private pinchAnchorY: number = 0;
+  private panBaseX: number = 0;
+  private panBaseY: number = 0;
+  private pinching: boolean = false;
+  private panning: boolean = false;
+  private tapSuppressed: boolean = false;
   private sourceIdentity: string = '';
   @Local private animationFrame: image.PixelMap | undefined = undefined;
   @Local private paused: boolean = false;
@@ -305,6 +319,7 @@ export struct AnimatedPreviewImage {
       this.frameSave.reset();
       this.paused = false;
       this.frameIndex = 0;
+      this.resetTransform();
     }
     if (!this.active || !this.alive) { return; }
     const token: number = this.generation;
@@ -343,8 +358,84 @@ export struct AnimatedPreviewImage {
   }
 
   private togglePlayback(): void {
+    if (this.paused && this.zoomFactor > 1.001) { this.resetTransform(); }
     this.paused = !this.paused;
     if (this.paused) { this.playback?.pause(); } else { this.playback?.resume(); }
+  }
+
+  private imageSize(): PreviewSize { return { width: this.imageWidth, height: this.imageHeight }; }
+  private viewport(): PreviewSize { return { width: this.viewportWidth, height: this.viewportHeight }; }
+
+  private pauseForInspection(): void {
+    if (!this.paused && this.localPath.length > 0) {
+      this.paused = true;
+      this.playback?.pause();
+    }
+  }
+
+  private applyTransform(zoom: number, position: PreviewPosition): void {
+    this.zoomFactor = Math.max(1, Math.min(3, zoom));
+    const bounded: PreviewPosition = PreviewGeometry.clamp(this.imageSize(), this.viewport(),
+      this.zoomFactor, position);
+    this.dragX = bounded.x;
+    this.dragY = bounded.y;
+    this.onZoomChange(this.zoomFactor > 1.001);
+  }
+
+  private resetTransform(): void {
+    this.zoomFactor = 1;
+    this.dragX = 0;
+    this.dragY = 0;
+    this.pullDistance = 0;
+    this.onZoomChange(false);
+  }
+
+  private doubleTap(event: GestureEvent): void {
+    if (!this.active || this.imageWidth <= 0 || this.imageHeight <= 0 || this.tapSuppressed) { return; }
+    if (this.zoomFactor > 1.001) {
+      this.getUIContext().animateTo({ duration: 180, curve: Curve.EaseOut }, (): void => {
+        this.resetTransform();
+      });
+      return;
+    }
+    this.pauseForInspection();
+    const finger: FingerInfo | undefined = event.fingerList[0];
+    const anchor: PreviewPosition = {
+      x: finger !== undefined ? finger.localX - this.viewportWidth / 2 : 0,
+      y: finger !== undefined ? finger.localY - this.viewportHeight / 2 : 0
+    };
+    const position: PreviewPosition = PreviewGeometry.anchor({ x: 0, y: 0 }, 1, 2, anchor, anchor);
+    this.getUIContext().animateTo({ duration: 180, curve: Curve.EaseOut }, (): void => {
+      this.applyTransform(2, position);
+    });
+  }
+
+  private beginPinch(event: GestureEvent): void {
+    if (!this.active || this.imageWidth <= 0 || this.imageHeight <= 0) { return; }
+    this.pauseForInspection();
+    this.pinching = true;
+    this.tapSuppressed = true;
+    this.pullDistance = 0;
+    this.pinchBase = this.zoomFactor;
+    this.pinchX = this.dragX;
+    this.pinchY = this.dragY;
+    this.pinchAnchorX = event.pinchCenterX - this.viewportWidth / 2;
+    this.pinchAnchorY = event.pinchCenterY - this.viewportHeight / 2;
+  }
+
+  private updatePinch(event: GestureEvent): void {
+    if (!this.pinching) { return; }
+    const zoom: number = Math.max(1, Math.min(3, this.pinchBase * event.scale));
+    const position: PreviewPosition = PreviewGeometry.anchor({ x: this.pinchX, y: this.pinchY },
+      this.pinchBase, zoom, { x: this.pinchAnchorX, y: this.pinchAnchorY },
+      { x: event.pinchCenterX - this.viewportWidth / 2,
+        y: event.pinchCenterY - this.viewportHeight / 2 });
+    this.applyTransform(zoom, position);
+  }
+
+  private endPinch(): void {
+    this.pinching = false;
+    this.applyTransform(this.zoomFactor, { x: this.dragX, y: this.dragY });
   }
 
   private saveFrame(): void {
@@ -377,6 +468,7 @@ export struct AnimatedPreviewImage {
     const reset: boolean = identity !== this.sourceIdentity;
     this.sourceIdentity = identity;
     this.pullDistance = 0;
+    if (!this.active) { this.resetTransform(); }
     this.start(reset);
   }
 
@@ -391,7 +483,8 @@ export struct AnimatedPreviewImage {
     Image(source, undefined, attempt.toString()).width('100%').height('100%').objectFit(ImageFit.Contain)
       .opacity(this.posterUri.length > 0 && !this.loaded ? 0 : 1)
       .animation({ duration: 180, curve: Curve.EaseOut })
-      .translate({ y: this.pullDistance * 0.65 })
+      .scale({ x: this.zoomFactor, y: this.zoomFactor })
+      .translate({ x: this.dragX, y: this.dragY + this.pullDistance * 0.65 })
       .onComplete((event): void => {
         if (!this.acceptsLoad(attempt) || source !== this.src) { return; }
         if (event !== undefined && event.loadingStatus === 1 && event.width > 0 && event.height > 0) {
@@ -412,14 +505,17 @@ export struct AnimatedPreviewImage {
     Stack({ alignContent: Alignment.Center }) {
       if (this.active && this.posterUri.length > 0) {
         Image(this.posterUri).width('100%').height('100%').objectFit(ImageFit.Contain)
+          .scale({ x: this.zoomFactor, y: this.zoomFactor }).translate({ x: this.dragX, y: this.dragY })
       }
       if (this.active && this.loaded
         && (this.backgroundMode === 'checker' || (this.backgroundMode === 'auto' && this.transparent))) {
         PreviewCheckerboard().width(this.fitted().width).height(this.fitted().height)
+          .scale({ x: this.zoomFactor, y: this.zoomFactor }).translate({ x: this.dragX, y: this.dragY })
       }
       if (this.active && this.animationFrame !== undefined) {
         Image(this.animationFrame).width('100%').height('100%').objectFit(ImageFit.Contain)
-          .translate({ y: this.pullDistance * 0.65 })
+          .scale({ x: this.zoomFactor, y: this.zoomFactor })
+          .translate({ x: this.dragX, y: this.dragY + this.pullDistance * 0.65 })
           .transition(PREVIEW_IMAGE_REVEAL)
       } else if (this.active && !this.failed && this.localPath.length === 0) {
         ForEach([this.loadAttempt], (attempt: number) => {
@@ -437,29 +533,76 @@ export struct AnimatedPreviewImage {
         }.padding(Space.s12).borderRadius(Radius.r8).backgroundColor('#CC222222')
       }
     }.width('100%').height('100%')
+    .clip(true)
     .backgroundColor(this.backgroundMode === 'white' ? '#FFFFFF' : '#000000')
     .onGestureJudgeBegin((info: GestureInfo, event: BaseGestureEvent): GestureJudgeResult => {
-      if (!this.active || (info.type === GestureControl.GestureType.PAN_GESTURE && !this.allowDismiss)) {
+      if (!this.active || (info.type === GestureControl.GestureType.PAN_GESTURE
+        && this.zoomFactor <= 1.001 && !this.allowDismiss)) {
         return GestureJudgeResult.REJECT;
       }
       return GestureJudgeResult.CONTINUE;
     })
-    .gesture(GestureGroup(GestureMode.Exclusive,
-      PanGesture({ fingers: 1, direction: PanDirection.Vertical })
-      .onActionUpdate((event: GestureEvent): void => { this.pullDistance = Math.max(0, event.offsetY); })
-      .onActionEnd((event: GestureEvent): void => {
-        const close: boolean = this.active && this.allowDismiss
-          && PreviewMotion.dismiss(this.pullDistance, event.velocityY, this.viewportHeight);
-        this.getUIContext().animateTo({ duration: 180, curve: Curve.EaseOut }, (): void => { this.pullDistance = 0; });
-        if (close) { this.onDismiss(); }
-      }).onActionCancel((): void => { this.pullDistance = 0; }),
-      TapGesture({ count: 1 }).onAction((): void => { if (this.active) { this.onTapImage(); } })
+    .onTouch((event: TouchEvent): void => {
+      if (event.type === TouchType.Down && event.touches.length === 1 && !this.pinching) {
+        this.tapSuppressed = false;
+      }
+      if (event.touches.length > 1) { this.tapSuppressed = true; }
+    })
+    .gesture(GestureGroup(GestureMode.Parallel,
+      GestureGroup(GestureMode.Exclusive,
+        PanGesture({ fingers: 1, direction: this.zoomFactor > 1.001 ? PanDirection.All : PanDirection.Vertical })
+          .onActionStart((): void => {
+            this.panning = true;
+            this.panBaseX = this.dragX;
+            this.panBaseY = this.dragY;
+          })
+          .onActionUpdate((event: GestureEvent): void => {
+            if (this.pinching || !this.active) { return; }
+            if (this.zoomFactor <= 1.001) { this.pullDistance = Math.max(0, event.offsetY); return; }
+            const position: PreviewPosition = PreviewMotion.rubber(this.imageSize(), this.viewport(),
+              this.zoomFactor, { x: this.panBaseX + event.offsetX, y: this.panBaseY + event.offsetY });
+            this.dragX = position.x;
+            this.dragY = position.y;
+          })
+          .onActionEnd((event: GestureEvent): void => {
+            this.panning = false;
+            if (this.zoomFactor > 1.001) {
+              this.applyTransform(this.zoomFactor, { x: this.dragX, y: this.dragY });
+              return;
+            }
+            const close: boolean = this.active && this.allowDismiss
+              && PreviewMotion.dismiss(this.pullDistance, event.velocityY, this.viewportHeight);
+            this.getUIContext().animateTo({ duration: 180, curve: Curve.EaseOut }, (): void => {
+              this.pullDistance = 0;
+            });
+            if (close) { this.onDismiss(); }
+          })
+          .onActionCancel((): void => {
+            this.panning = false;
+            this.applyTransform(this.zoomFactor, { x: this.dragX, y: this.dragY });
+          }),
+        GestureGroup(GestureMode.Exclusive,
+          TapGesture({ count: 2 }).onAction((event: GestureEvent): void => { this.doubleTap(event); }),
+          TapGesture({ count: 1 }).onAction((): void => {
+            if (this.active && !this.tapSuppressed) { this.onTapImage(); }
+          })
+        )
+      ),
+      PinchGesture().onActionStart((event: GestureEvent): void => { this.beginPinch(event); })
+        .onActionUpdate((event: GestureEvent): void => { this.updatePinch(event); })
+        .onActionEnd((): void => { this.endPinch(); })
+        .onActionCancel((): void => { this.endPinch(); })
     ))
   }
 
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       this.animationCanvas()
+      if (this.controlsVisible && this.active && this.zoomFactor > 1.001) {
+        PreviewButton({ label: '适合屏幕', small: true, variant: 'tonal',
+          onAction: (): void => { this.resetTransform(); } })
+          .margin({ bottom: this.controlsBottom + 8 })
+      }
       // Keep the dock outside the image's tap and dismiss gestures.
       if (this.dockedControls) {
         if (this.controlsVisible && this.active) {
@@ -476,9 +619,13 @@ export struct AnimatedPreviewImage {
     .onSizeChange((oldValue: SizeOptions, next: SizeOptions): void => {
       this.viewportWidth = Number(next.width);
       this.viewportHeight = Number(next.height);
+      if (this.zoomFactor > 1.001) {
+        this.applyTransform(this.zoomFactor, { x: this.dragX, y: this.dragY });
+      }
     })
   }
-  @Monitor('loaded', 'frameCount', 'paused', 'exporting', 'choosingDestination', 'notice', 'localPath')
+  @Monitor('loaded', 'frameCount', 'paused', 'frameSave.exporting', 'frameSave.choosingDestination',
+    'frameSave.notice', 'localPath')
   private updateDockActions(monitor: IMonitor): void {
     this.dockState.available = this.loaded && this.localPath.length > 0;
     this.dockState.canPause = this.frameCount > 1;

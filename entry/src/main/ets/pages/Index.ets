@@ -354,7 +354,7 @@ struct Index {
     // 用 UIContext 上的 Router，不用全局 router 模块：后者在 API 18 起已废弃。
     this.getUIContext().getRouter().pushUrl({
       url: 'pages/Viewer',
-      params: { id: item.id, rename: rename, ids: siblings }
+      params: { id: item.id, rename: rename, ids: siblings, transitionId: rename ? item.id : '' }
     }).catch((error: BusinessError): void => {
       this.pageVisible = true;
       this.say('无法打开预览：' + error.message);

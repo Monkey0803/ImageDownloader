@@ -24,6 +24,8 @@ import { Glyph } from './Icons';
 import { IconButton, PillButton, ProgressBar, StatusChip } from './Widgets';
 import { Thumb } from './Thumb';
 import { GalleryAspect } from '../util/GalleryAspect';
+import { PreviewGeometry, PreviewSize } from '../util/PreviewGeometry';
+import { PreviewTransition } from '../util/PreviewTransition';
 import { AnimatedPreviewImage, AnimationDockActions, AnimationToolbarAction, ZoomablePreviewImage } from './ImageSurface';
 import { ViewerSlide } from '../model/PreviewAsset';
 import { PreviewChrome } from './PreviewChrome';
@@ -242,6 +244,9 @@ export struct ShotTile {
       .aspectRatio(this.tileRatio())
       .borderRadius(Radius.r8)
       .clip(true)
+      .sharedTransition(PreviewTransition.sharedId(this.image.id), {
+        duration: 260, curve: Curve.EaseOut, type: SharedTransitionEffectType.Exchange
+      })
       // 只让至少 60% 可见的格子播放；WaterFlow 预加载区与半露出的格子保持首帧。
       .onVisibleAreaChange([0.0, 0.6], (isVisible: boolean, ratio: number): void => {
         this.tileVisible = isVisible && ratio >= 0.6;
@@ -881,10 +886,27 @@ export struct LivePhotoSlide {
   @Param stillFile: string = '';
   @Param motionFile: string = '';
   @Param posterUri: string = '';
+  /** 媒体（封面/视频）原始宽高；非 0 时用它给播放器一个不变形的居中框。 */
+  @Param mediaWidth: number = 0;
+  @Param mediaHeight: number = 0;
+  @Param active: boolean = true;
+  @Param backgroundMode: string = 'auto';
+  @Param controlsVisible: boolean = true;
+  @Param controlsBottom: number = 80;
+  @Param coverMode: boolean = false;
+  @Param allowDismiss: boolean = false;
+  @Event onDismiss: () => void = (): void => {};
+  @Event onTapImage: () => void = (): void => {};
+  @Event onZoomChange: (zoomed: boolean) => void = (zoomed: boolean): void => {};
+  @Event onCoverModeChange: (cover: boolean) => void = (cover: boolean): void => {};
   @Event onReady: () => void = (): void => {};
   @Local private movingPhoto: photoAccessHelper.MovingPhoto | undefined = undefined;
   /** 动态部分装不起来时的那句说明；空串不显示。 */
   @Local private problem: string = '';
+  @Local private boxWidth: number = 0;
+  @Local private boxHeight: number = 0;
+  private alive: boolean = false;
+  private loadGeneration: number = 0;
   /**
    * 播放控制器。
    *
@@ -895,6 +917,8 @@ export struct LivePhotoSlide {
   private controller: MovingPhotoViewController = new MovingPhotoViewController();
 
   aboutToAppear(): void {
+    this.alive = true;
+    const generation: number = ++this.loadGeneration;
     const still: string = this.stillFile;
     const motion: string = this.motionFile;
     if (still.length === 0 || motion.length === 0) {
@@ -905,6 +929,7 @@ export struct LivePhotoSlide {
       this.getUIContext().getHostContext() as common.UIAbilityContext;
     LivePhoto.load(context, still, motion)
       .then((moving: photoAccessHelper.MovingPhoto | undefined): void => {
+        if (!this.alive || generation !== this.loadGeneration) { return; }
         if (moving !== undefined) {
           this.movingPhoto = moving;
           return;
@@ -913,13 +938,64 @@ export struct LivePhotoSlide {
       });
   }
 
+  aboutToDisappear(): void {
+    this.alive = false;
+    this.loadGeneration++;
+    this.controller.stopPlayback();
+    this.onZoomChange(false);
+  }
+
+  private mediaKnown(): boolean { return this.mediaWidth > 0 && this.mediaHeight > 0; }
+
+  private enterCoverMode(): void {
+    if (!this.active || this.stillFile.length === 0) { return; }
+    this.controller.stopPlayback();
+    this.onCoverModeChange(true);
+    this.onZoomChange(false);
+  }
+
+  @Monitor('active')
+  private onActiveChanged(monitor: IMonitor): void {
+    if (!this.active) {
+      this.controller.stopPlayback();
+      this.onZoomChange(false);
+    }
+  }
+
+  @Monitor('coverMode')
+  private onCoverModeChanged(monitor: IMonitor): void {
+    if (this.coverMode) { this.controller.stopPlayback(); }
+  }
+
+  /** 媒体在可用区域内的等比尺寸；尺寸未知时退回整块区域。 */
+  private fitted(): PreviewSize {
+    const fitted: PreviewSize = PreviewGeometry.fit(
+      { width: this.mediaWidth, height: this.mediaHeight },
+      { width: this.boxWidth, height: this.boxHeight });
+    return fitted.width > 0 && fitted.height > 0 ? fitted : { width: this.boxWidth, height: this.boxHeight };
+  }
+
   build() {
     Stack({ alignContent: Alignment.Center }) {
-      if (this.movingPhoto !== undefined) {
+      if (this.active && this.coverMode) {
+        ZoomablePreviewImage({ imageId: 'live-cover:' + this.stillFile,
+          path: this.stillFile,
+          fallbackUri: this.posterUri.length > 0 ? this.posterUri : fileUri.getUriFromPath(this.stillFile),
+          label: '实况封面', active: this.active,
+          backgroundMode: this.backgroundMode,
+          controlsVisible: this.controlsVisible,
+          controlsBottom: this.controlsBottom,
+          showFitControls: false,
+          compactFitControls: true,
+          allowDismiss: this.allowDismiss,
+          onDismiss: this.onDismiss,
+          onTapImage: this.onTapImage,
+          onZoomChange: (zoomed: boolean): void => { this.onZoomChange(zoomed); } })
+      } else if (this.active && this.movingPhoto !== undefined) {
         MovingPhotoView({ movingPhoto: this.movingPhoto, controller: this.controller })
-          .width('100%')
-          .height('100%')
-          .objectFit(ImageFit.Contain)
+          .width(this.fitted().width > 0 ? this.fitted().width : '100%')
+          .height(this.fitted().height > 0 ? this.fitted().height : '100%')
+          .objectFit(this.mediaKnown() ? ImageFit.Fill : ImageFit.Contain)
           .transition(TransitionEffect.asymmetric(TransitionEffect.OPACITY, TransitionEffect.IDENTITY)
             .animation({ duration: 180, curve: Curve.EaseOut }))
           .muted(false)
@@ -937,7 +1013,10 @@ export struct LivePhotoSlide {
           })
       } else {
         if (this.posterUri.length > 0) {
-          Image(this.posterUri).width('100%').height('100%').objectFit(ImageFit.Contain)
+          Image(this.posterUri)
+            .width(this.fitted().width > 0 ? this.fitted().width : '100%')
+            .height(this.fitted().height > 0 ? this.fitted().height : '100%')
+            .objectFit(ImageFit.Contain)
         } else {
           Thumb({ src: fileUri.getUriFromPath(this.stillFile), fit: ImageFit.Contain })
         }
@@ -960,9 +1039,22 @@ export struct LivePhotoSlide {
         .justifyContent(FlexAlign.End)
         .padding({ left: Space.s16, right: Space.s16, bottom: Space.s16 })
       }
+
     }
     .width('100%')
     .height('100%')
+    .onSizeChange((oldSize: SizeOptions, newSize: SizeOptions): void => {
+      this.boxWidth = Number(newSize.width);
+      this.boxHeight = Number(newSize.height);
+    })
+    .parallelGesture(GestureGroup(GestureMode.Exclusive,
+      TapGesture({ count: 2 }).onAction((): void => {
+        if (!this.coverMode) { this.enterCoverMode(); }
+      }),
+      TapGesture({ count: 1 }).onAction((): void => {
+        if (this.active && !this.coverMode) { this.onTapImage(); }
+      })
+    ))
   }
 }
 
@@ -985,6 +1077,8 @@ export struct ImageViewer {
   @Require @Param slides: ViewerSlide[];
   /** 当前是第几张；滑动手势通过 `onIndexChange` 回写，这里只读。 */
   @Require @Param index: number;
+  /** 仅图库磁贴入口传入；任务页为空串，自动退回普通页面转场。 */
+  @Param transitionId: string = '';
   /** 改名只在图库里开放；从任务页进来的预览不显示这一项。 */
   @Param renameAllowed: boolean = true;
   /** 文件还没落盘（任务还在下载 / 已失败）时只放大图，不给文件操作。 */
@@ -1081,7 +1175,18 @@ export struct ImageViewer {
   private slideContent(slide: ViewerSlide, slideIndex: number, state: PreviewShellState) {
     Stack({ alignContent: Alignment.Center }) {
       if (slide.stillPath.length > 0 && slide.motionPath.length > 0) {
-        LivePhotoSlide({ stillFile: slide.stillPath, motionFile: slide.motionPath })
+        LivePhotoSlide({ stillFile: slide.stillPath, motionFile: slide.motionPath,
+          mediaWidth: slide.width, mediaHeight: slide.height,
+          active: this.foreground && slideIndex === this.index && !this.panels.comparison,
+          backgroundMode: state.backgroundMode,
+          controlsVisible: state.controlsVisible && !this.panels.tools,
+          controlsBottom: state.dockHeight,
+          coverMode: state.livePhotoCover,
+          allowDismiss: !this.panels.tools && !this.panels.navigation,
+          onDismiss: this.onClose,
+          onTapImage: (): void => { state.toggleControls(this.panels); },
+          onCoverModeChange: (cover: boolean): void => { state.setLivePhotoCover(cover); },
+          onZoomChange: (value: boolean): void => { state.zoomed = value; } })
       } else if (slide.localPath.length > 0 && !slide.animated) {
         ZoomablePreviewImage({ imageId: slide.id, path: slide.localPath, fallbackUri: slide.src,
           readingKey: 'local:' + slide.id, allowDismiss: !this.panels.tools && !this.panels.navigation,
@@ -1104,6 +1209,7 @@ export struct ImageViewer {
           controlsBottom: state.dockHeight,
           backgroundMode: state.backgroundMode,
           active: this.foreground && slideIndex === this.index && !this.panels.comparison,
+          onZoomChange: (value: boolean): void => { state.zoomed = value; },
           allowDismiss: !this.panels.tools && !this.panels.navigation, onDismiss: this.onClose,
           dockedControls: slide.animated,
           bottomActions: (actions: AnimationDockActions): void => { this.actionDock(actions, state); } })
@@ -1111,11 +1217,9 @@ export struct ImageViewer {
       }
     }
     .width('100%').height('100%')
-    .parallelGesture(TapGesture({ count: 1 }).onAction((): void => {
-      if (slide.stillPath.length > 0 && slide.motionPath.length > 0) {
-        state.toggleControls(this.panels);
-      }
-    }))
+    .sharedTransition(slide.id === this.transitionId ? PreviewTransition.sharedId(slide.id) : '', {
+      duration: 260, curve: Curve.EaseOut, type: SharedTransitionEffectType.Exchange
+    })
   }
 
   @Builder
@@ -1195,6 +1299,7 @@ export struct ImageViewer {
       emphasized: true,
       showCounter: this.slides.length > 1,
       livePhoto: (this.current()?.animated ?? false) || (this.current()?.motionPath.length ?? 0) > 0,
+      livePhotoToggleable: (this.current()?.motionPath.length ?? 0) > 0,
       detailsLabel: '图片详情与工具',
       detailsToggle: false,
       detailsMaterialAllowed: this.detailsMaterialAllowed(),

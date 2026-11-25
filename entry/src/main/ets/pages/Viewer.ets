@@ -211,6 +211,7 @@ struct Viewer {
           foreground: (this.visible || this.closing) && PREVIEW_LIFECYCLE.foreground,
           slides: this.vm.slides,
           index: this.vm.index,
+          transitionId: this.vm.transitionId,
           // V2 没有 @Link：滑动换图由子组件回传，这里改自己的状态再传下去（单向数据流）。
           onIndexChange: (next: number): void => {
             this.vm.setIndex(next);

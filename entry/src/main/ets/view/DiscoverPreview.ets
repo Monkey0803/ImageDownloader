@@ -296,7 +296,18 @@ export struct DiscoverPreview {
         if (this.discover.previewMotionPath.length > 0) {
           LivePhotoSlide({ stillFile: this.discover.previewLocalPath,
             motionFile: this.discover.previewMotionPath,
+            mediaWidth: slide.width, mediaHeight: slide.height,
             posterUri: this.posterUid === slide.id ? this.posterUri : '',
+            active: this.foreground && slideIndex === this.currentIndex && !this.panels.comparison,
+            backgroundMode: state.backgroundMode,
+            controlsVisible: state.controlsVisible && !this.panels.tools,
+            controlsBottom: state.dockHeight,
+            coverMode: state.livePhotoCover,
+            allowDismiss: !this.panels.tools && !this.panels.navigation,
+            onDismiss: this.onClose,
+            onTapImage: (): void => { state.toggleControls(this.panels); },
+            onCoverModeChange: (cover: boolean): void => { state.setLivePhotoCover(cover); },
+            onZoomChange: (value: boolean): void => { state.zoomed = value; },
             onReady: (): void => { this.hidePosterAfterReveal(slide.id); } })
         } else if (!this.discover.previewLocalAnimated) {
           ZoomablePreviewImage({ imageId: slide.id, path: this.discover.previewLocalPath,
@@ -325,6 +336,7 @@ export struct DiscoverPreview {
             controlsVisible: state.controlsVisible && !this.panels.tools,
             controlsBottom: state.dockHeight,
             active: this.foreground && !this.panels.comparison,
+            onZoomChange: (value: boolean): void => { state.zoomed = value; },
             backgroundMode: state.backgroundMode,
             allowDismiss: !this.panels.tools && !this.panels.navigation, onDismiss: this.onClose })
             .width('100%').height('100%')
@@ -388,6 +400,9 @@ export struct DiscoverPreview {
       showCounter: true,
       livePhoto: this.current()?.kind === 'livephoto'
         || (this.discover.inspectedPicture?.uid === this.current()?.uid && this.discover.previewLocalAnimated),
+      livePhotoToggleable: this.current()?.kind === 'livephoto'
+        && this.discover.inspectedPicture?.uid === this.current()?.uid
+        && this.discover.previewMotionPath.length > 0,
       detailsLabel: '图片详情',
       detailsToggle: true,
       detailsMaterialAllowed: this.detailsMaterialAllowed(),

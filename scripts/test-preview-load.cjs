@@ -45,12 +45,25 @@ function harness(options = {}) {
   const component = vm.runInNewContext(javascript, {
     AnimationDockActions: class {}, AnimationPlayback: Playback,
     FrameSaveViewModel: class { start() {} stop() {} reset() {} },
+    PreviewGeometry: {
+      anchor(position, oldZoom, nextZoom, oldAnchor, nextAnchor) {
+        const ratio = nextZoom / Math.max(0.000001, oldZoom);
+        return { x: nextAnchor.x - (oldAnchor.x - position.x) * ratio,
+          y: nextAnchor.y - (oldAnchor.y - position.y) * ratio };
+      },
+      clamp(image, viewport, zoom, position) {
+        const ratio = Math.min(viewport.width / image.width, viewport.height / image.height);
+        const x = Math.max(0, (image.width * ratio * zoom - viewport.width) / 2);
+        const y = Math.max(0, (image.height * ratio * zoom - viewport.height) / 2);
+        return { x: Math.max(-x, Math.min(x, position.x)), y: Math.max(-y, Math.min(y, position.y)) };
+      }
+    },
     ImageFit: { Contain: 'contain' }, Curve: { EaseOut: 'ease-out' },
     Image(source, aiOptions, reloadKey) {
       const request = { source, reloadKey };
       const node = {
         width() { return node; }, height() { return node; }, objectFit() { return node; },
-        opacity() { return node; }, animation() { return node; }, translate() { return node; },
+        opacity() { return node; }, animation() { return node; }, scale() { return node; }, translate() { return node; },
         onComplete(callback) { request.complete = callback; return node; },
         onError(callback) { request.failure = callback; return node; }
       };
@@ -61,6 +74,7 @@ function harness(options = {}) {
     clearTimeout(id) { timers.delete(id); }
   });
   Object.assign(component, { src: 'http://fixture.test/animation.gif', ...options });
+  component.getUIContext = () => ({ animateTo(options, action) { action(); } });
   component.aboutToAppear();
   return {
     component, timers, sessions, requests,
@@ -180,4 +194,33 @@ test('invalid local dimensions fail immediately and stop decoding', () => {
   h.sessions[0].frame({}, { ...frameInfo, width: 0 });
   assert.equal(h.component.failed, true); assert.equal(h.sessions[0].stopped, true);
   assert.equal(h.timers.size, 0);
+});
+
+test('double tap pauses an animated frame for zoom inspection and resume resets it', () => {
+  let zoomed = false;
+  const h = harness({ localPath: '/fixture/animation.gif', onZoomChange: (value) => { zoomed = value; } });
+  h.component.viewportWidth = 360; h.component.viewportHeight = 720;
+  h.sessions[0].frame({}, { ...frameInfo, width: 900, height: 700 });
+  h.component.doubleTap({ fingerList: [{ localX: 250, localY: 300 }] });
+  assert.equal(h.component.paused, true);
+  assert.equal(h.sessions[0].paused, true);
+  assert.equal(h.component.zoomFactor, 2);
+  assert.equal(zoomed, true);
+  h.component.togglePlayback();
+  assert.equal(h.component.paused, false);
+  assert.equal(h.sessions[0].paused, false);
+  assert.equal(h.component.zoomFactor, 1);
+  assert.equal(zoomed, false);
+});
+
+test('pinch inspection pauses playback and clamps animated zoom to its supported range', () => {
+  const h = harness({ localPath: '/fixture/animation.gif' });
+  h.component.viewportWidth = 360; h.component.viewportHeight = 720;
+  h.sessions[0].frame({}, { ...frameInfo, width: 900, height: 700 });
+  h.component.beginPinch({ pinchCenterX: 180, pinchCenterY: 360 });
+  h.component.updatePinch({ scale: 99, pinchCenterX: 180, pinchCenterY: 360 });
+  assert.equal(h.component.paused, true);
+  assert.equal(h.component.zoomFactor, 3);
+  h.component.endPinch();
+  assert.equal(h.component.zoomFactor, 3);
 });

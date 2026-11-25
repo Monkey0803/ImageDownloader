@@ -164,10 +164,10 @@ export struct PreviewTools {
               .fontSize(Font.caption).fontColor(TransparentGlass.secondary()).width('100%')
           }
           if (this.asset.animated) {
-            Text('动图播放时不支持缩放；暂停后可查看当前帧，或下载后编辑首帧副本。')
+            Text('双击或捏合可自动暂停并放大当前帧；继续播放时会恢复适合屏幕。')
               .fontSize(Font.caption).fontColor(TransparentGlass.secondary()).width('100%')
           } else if (this.vm.mediaKind() === 'livephoto') {
-            Text('实况照片播放时不支持双指缩放；封面可在图库中单独查看。')
+            Text('双击画面或点击顶部实况图标可查看并放大封面；再次点击顶部图标返回动态画面。')
               .fontSize(Font.caption).fontColor(TransparentGlass.secondary()).width('100%')
           }
         }.width('100%').alignItems(HorizontalAlign.Start)

@@ -10,6 +10,7 @@ export interface ViewerRequest {
   id?: string;
   rename?: boolean;
   ids?: string[];
+  transitionId?: string;
 }
 
 /** Downloaded-image viewer state and actions. Router, dialogs and rendering remain in the page. */
@@ -22,6 +23,7 @@ export class ViewerViewModel {
   @Trace missing: boolean = false;
   @Trace local: boolean = false;
   @Trace completed: boolean = false;
+  @Trace transitionId: string = '';
 
   /**
    * 当前这批图片的快速索引。
@@ -32,11 +34,15 @@ export class ViewerViewModel {
   private itemById: Map<string, DownloadItem> = new Map<string, DownloadItem>();
   /** slides 的内容签名；只有增删、改名、状态或落盘路径变化时才重建。 */
   private slideSignature: string = '';
+  /** 图库入口启用共享元素；滑图后关闭时应回到当前缩略图，而不是最初那张。 */
+  private transitionEnabled: boolean = false;
   private listener: () => void = (): void => { this.refresh(); };
 
   start(params: ViewerRequest | undefined): void {
     const startId: string = typeof params?.id === 'string' ? params.id : '';
     this.renameAllowed = params?.rename !== false;
+    this.transitionEnabled = typeof params?.transitionId === 'string' && params.transitionId === startId;
+    this.transitionId = this.transitionEnabled ? startId : '';
     const passed: string[] = params?.ids ?? [];
     this.order = passed.length > 0 ? passed : (startId.length > 0 ? [startId] : []);
     const at: number = this.order.indexOf(startId);
@@ -73,6 +79,9 @@ export class ViewerViewModel {
     slide.sourcePage = item.sourcePage;
     slide.bytes = item.size;
     slide.downloadedAt = item.finishedAt;
+    // 实况/长图的媒体比例；预览用它给 MovingPhotoView 一个不变形的居中框。
+    slide.width = Number.isFinite(item.imageWidth) ? item.imageWidth : 0;
+    slide.height = Number.isFinite(item.imageHeight) ? item.imageHeight : 0;
     slide.src = landed ? fileUri.getUriFromPath(still.length > 0 ? still : item.path) : item.url;
     slide.localPath = landed ? (live ? still : item.path) : '';
     slide.animated = landed && item.animated;
@@ -89,6 +98,8 @@ export class ViewerViewModel {
     for (const item of items) {
       signature += item.id + '|' + item.status + '|' + item.name + '|' + item.path + '|' + item.stillPath
         + '|' + item.motionPath + '|' + item.size.toString() + '|' + item.finishedAt.toString()
+        + '|' + (Number.isFinite(item.imageWidth) ? item.imageWidth : 0).toString() + 'x'
+        + (Number.isFinite(item.imageHeight) ? item.imageHeight : 0).toString()
         + '|' + item.url + '|' + item.sourcePage + '|' + item.kind + '|' + (item.animated ? '1' : '0') + ';';
     }
     return signature;
@@ -121,6 +132,7 @@ export class ViewerViewModel {
     }
     const at: number = order.indexOf(current);
     this.index = at >= 0 ? at : Math.min(Math.max(this.index, 0), this.slides.length - 1);
+    if (this.transitionEnabled) { this.transitionId = this.currentId(); }
     this.missing = false;
     this.syncCurrentFlags();
   }
@@ -135,6 +147,7 @@ export class ViewerViewModel {
   setIndex(next: number): void {
     if (next < 0 || next >= this.slides.length) { return; }
     this.index = next;
+    if (this.transitionEnabled) { this.transitionId = this.slides[next].id; }
     this.syncCurrentFlags();
   }
 

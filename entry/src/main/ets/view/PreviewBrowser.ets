@@ -22,6 +22,7 @@ export class PreviewShellState {
   @Trace backgroundMode: string = 'auto';
   @Trace fitCommand: string = '';
   @Trace dockHeight: number = 80;
+  @Trace livePhotoCover: boolean = false;
   private fitSequence: number = 0;
 
   requestFit(mode: string): void {
@@ -32,6 +33,11 @@ export class PreviewShellState {
   toggleControls(panels: PreviewOverlayState): void {
     this.controlsVisible = !this.controlsVisible;
     if (!this.controlsVisible) { panels.tools = false; }
+  }
+
+  setLivePhotoCover(cover: boolean): void {
+    this.livePhotoCover = cover;
+    this.zoomed = false;
   }
 }
 
@@ -79,6 +85,7 @@ export struct PreviewBrowser {
   @Param emphasized: boolean = false;
   @Param showCounter: boolean = true;
   @Param livePhoto: boolean = false;
+  @Param livePhotoToggleable: boolean = false;
   @Param detailsLabel: string = '图片详情';
   @Param detailsToggle: boolean = false;
   @Param detailsMaterialAllowed: boolean = false;
@@ -100,14 +107,23 @@ export struct PreviewBrowser {
   @BuilderParam centerOverlay: () => void = this.emptyCenterOverlay;
   @Local private shellState: PreviewShellState = new PreviewShellState();
   private slideSource: PreviewSlideSource = new PreviewSlideSource();
+  private shellSlideId: string = '';
 
   aboutToAppear(): void {
     this.slideSource.replace(this.slides);
+    this.shellSlideId = this.currentId();
+  }
+
+  aboutToDisappear(): void {
+    this.shellState.setLivePhotoCover(false);
   }
 
   @Monitor('slides')
   private onSlidesChanged(monitor: IMonitor): void {
     this.slideSource.replace(this.slides);
+    const nextId: string = this.currentId();
+    if (nextId !== this.shellSlideId) { this.shellState.setLivePhotoCover(false); }
+    this.shellSlideId = nextId;
   }
 
   @Builder
@@ -144,7 +160,8 @@ export struct PreviewBrowser {
 
   @Monitor('index')
   private onCurrentIndexChanged(monitor: IMonitor): void {
-    this.shellState.zoomed = false;
+    this.shellState.setLivePhotoCover(false);
+    this.shellSlideId = this.currentId();
   }
 
   private toggleDetails(): void {
@@ -160,10 +177,15 @@ export struct PreviewBrowser {
       showTitle: this.showTitle,
       emphasized: this.emphasized,
       showLivePhoto: this.livePhoto,
+      livePhotoToggleable: this.livePhotoToggleable,
+      livePhotoCover: this.shellState.livePhotoCover,
       counterActive: this.slides.length > 0,
       detailsLabel: this.detailsLabel,
       onNavigation: (): void => { this.panels.navigation = !this.panels.navigation; },
       onDetails: (): void => { this.toggleDetails(); },
+      onLivePhotoToggle: (): void => {
+        this.shellState.setLivePhotoCover(!this.shellState.livePhotoCover);
+      },
       onClose: (): void => { this.onClose(); }
     })
   }

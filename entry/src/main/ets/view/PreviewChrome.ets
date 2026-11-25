@@ -32,11 +32,14 @@ export struct PreviewHeader {
   @Param showCounter: boolean = true;
   @Param showTitle: boolean = true;
   @Param showLivePhoto: boolean = false;
+  @Param livePhotoToggleable: boolean = false;
+  @Param livePhotoCover: boolean = false;
   @Param counterActive: boolean = true;
   @Param emphasized: boolean = false;
   @Param detailsLabel: string = '图片详情';
   @Event onNavigation: () => void = (): void => {};
   @Event onDetails: () => void = (): void => {};
+  @Event onLivePhotoToggle: () => void = (): void => {};
   @Event onClose: () => void = (): void => {};
 
   build() {
@@ -51,11 +54,18 @@ export struct PreviewHeader {
         Blank()
       }
       if (this.showLivePhoto) {
-        Row() {
-          Glyph({ glyph: 'livephoto', glyphSize: 21, glyphTone: Palette.white })
+        if (this.livePhotoToggleable) {
+          IconButton({ glyph: this.livePhotoCover ? 'image' : 'livephoto', glyphSize: 21,
+            tone: Palette.white, plain: true, diameter: 40,
+            accessibilityLabel: this.livePhotoCover ? '播放实况' : '查看实况封面',
+            onAction: this.onLivePhotoToggle })
+        } else {
+          Row() {
+            Glyph({ glyph: 'livephoto', glyphSize: 21, glyphTone: Palette.white })
+          }
+          .width(40).height(40).alignItems(VerticalAlign.Center).justifyContent(FlexAlign.Center)
+          .accessibilityText('动态图片')
         }
-        .height(40).alignItems(VerticalAlign.Center)
-        .accessibilityText('动态图片')
       }
       if (this.showCounter) {
         Text(this.counter)
