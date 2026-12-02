@@ -11,6 +11,7 @@ export interface ViewerRequest {
   rename?: boolean;
   ids?: string[];
   transitionId?: string;
+  posterUri?: string;
 }
 
 /** Downloaded-image viewer state and actions. Router, dialogs and rendering remain in the page. */
@@ -24,6 +25,8 @@ export class ViewerViewModel {
   @Trace local: boolean = false;
   @Trace completed: boolean = false;
   @Trace transitionId: string = '';
+  @Trace posterId: string = '';
+  @Trace posterUri: string = '';
 
   /**
    * 当前这批图片的快速索引。
@@ -43,6 +46,8 @@ export class ViewerViewModel {
     this.renameAllowed = params?.rename !== false;
     this.transitionEnabled = typeof params?.transitionId === 'string' && params.transitionId === startId;
     this.transitionId = this.transitionEnabled ? startId : '';
+    this.posterId = startId;
+    this.posterUri = typeof params?.posterUri === 'string' ? params.posterUri : '';
     const passed: string[] = params?.ids ?? [];
     this.order = passed.length > 0 ? passed : (startId.length > 0 ? [startId] : []);
     const at: number = this.order.indexOf(startId);
@@ -151,13 +156,38 @@ export class ViewerViewModel {
     this.syncCurrentFlags();
   }
 
+  missingOriginal(): boolean {
+    return this.completed && !this.local;
+  }
+
+  recoveringMissing(): boolean {
+    const item: DownloadItem | undefined = this.item();
+    return item !== undefined && item.missingRecovery && !this.local;
+  }
+
+  canRecoverMissing(): boolean {
+    const item: DownloadItem | undefined = this.item();
+    return item !== undefined && this.missingOriginal()
+      && item.origin === 'download' && item.url.length > 0;
+  }
+
+  recoverCurrent(): string {
+    const item: DownloadItem | undefined = this.item();
+    return item === undefined ? 'unavailable' : DownloadStore.recoverMissing(item);
+  }
+
   localHint(): string {
     const item: DownloadItem | undefined = this.item();
     if (this.local && item !== undefined) {
       return [item.note, item.receipt.message].filter((text: string): boolean => text.length > 0).join('；');
     }
     if (this.local) { return ''; }
-    if (this.completed) { return '应用内文件已不存在，远程预览需要原地址仍可访问'; }
+    if (this.recoveringMissing()) { return '重新下载中，完成后会写回这条图库记录'; }
+    if (this.completed) {
+      const failure: string = item?.recoveryMessage ?? '';
+      return failure.length > 0 ? failure + '，可以再次重试' :
+        '应用内文件已不存在，远程预览需要原地址仍可访问';
+    }
     if (item !== undefined && (item.status === 'failed' || item.status === 'cancelled')) {
       return '这次下载没有成功，只能看远程原图；重新下载后才能分享、导出或存相册。';
     }

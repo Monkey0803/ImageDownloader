@@ -21,9 +21,9 @@ export class UiPort {
     throw new Error('UiPort.context 尚未注入');
   };
 
-  /** 推大图预览页；`rename` 决定那边给不给改名，`siblings` 是左右滑动的那一批。 */
-  openViewer: (item: DownloadItem, rename: boolean, siblings: string[]) => void =
-    (item: DownloadItem, rename: boolean, siblings: string[]): void => {
+  /** 推大图预览页；`posterUri` 是图库当前已经显示的缩略图，用于无闪烁地接入首帧。 */
+  openViewer: (item: DownloadItem, rename: boolean, siblings: string[], posterUri: string) => void =
+    (item: DownloadItem, rename: boolean, siblings: string[], posterUri: string): void => {
     };
 
   openImageEditor: (id: string) => void = (id: string): void => {};

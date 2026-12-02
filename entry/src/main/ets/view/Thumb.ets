@@ -1,8 +1,81 @@
 import { image } from '@kit.ImageKit';
+import { common } from '@kit.AbilityKit';
+import { MovingPhotoView, MovingPhotoViewController, photoAccessHelper } from '@kit.MediaLibraryKit';
+import { LivePhoto } from '../service/LivePhoto';
 import { StillFrames } from '../service/StillFrames';
 import { ThumbnailImages, ThumbnailRequest, ThumbnailResult } from '../service/ThumbnailImages';
 import { Palette, Radius, Space } from '../theme/Tokens';
 import { Glyph } from './Icons';
+import { PreviewGeometry, PreviewSize } from '../util/PreviewGeometry';
+
+/** 图库里的实况封面：视频就绪后覆盖在静图上，移除节点即停止播放。 */
+@ComponentV2
+struct LivePhotoThumb {
+  @Param stillFile: string = '';
+  @Param motionFile: string = '';
+  /** 封面/视频原始宽高；用于把视频按 Cover 放进方格，避免拉伸。 */
+  @Param mediaWidth: number = 0;
+  @Param mediaHeight: number = 0;
+  @Local private movingPhoto: photoAccessHelper.MovingPhoto | undefined = undefined;
+  @Local private boxWidth: number = 0;
+  @Local private boxHeight: number = 0;
+  private controller: MovingPhotoViewController = new MovingPhotoViewController();
+  private generation: number = 0;
+
+  aboutToAppear(): void { this.load(); }
+
+  aboutToDisappear(): void {
+    this.generation++;
+    this.movingPhoto = undefined;
+  }
+
+  @Monitor('stillFile', 'motionFile')
+  private onSourceChanged(monitor: IMonitor): void { this.load(); }
+
+  private mediaKnown(): boolean { return this.mediaWidth > 0 && this.mediaHeight > 0; }
+
+  /** 覆盖缩略图所需的最小尺寸；宽高都不小于卡片，由根 Stack 裁切。 */
+  private cover(): PreviewSize {
+    const covered: PreviewSize = PreviewGeometry.cover(
+      { width: this.mediaWidth, height: this.mediaHeight },
+      { width: this.boxWidth, height: this.boxHeight });
+    return covered.width > 0 && covered.height > 0 ? covered : { width: this.boxWidth, height: this.boxHeight };
+  }
+
+  private async load(): Promise<void> {
+    const generation: number = ++this.generation;
+    if (this.stillFile.length === 0 || this.motionFile.length === 0) { return; }
+    const context: common.UIAbilityContext =
+      this.getUIContext().getHostContext() as common.UIAbilityContext;
+    const moving: photoAccessHelper.MovingPhoto | undefined =
+      await LivePhoto.load(context, this.stillFile, this.motionFile);
+    if (generation !== this.generation || moving === undefined) { return; }
+    this.movingPhoto = moving;
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.Center }) {
+      if (this.movingPhoto !== undefined) {
+        MovingPhotoView({ movingPhoto: this.movingPhoto, controller: this.controller })
+          .width(this.cover().width > 0 ? this.cover().width : '100%')
+          .height(this.cover().height > 0 ? this.cover().height : '100%')
+          .objectFit(this.mediaKnown() ? ImageFit.Fill : ImageFit.Cover)
+          .muted(true)
+          .autoPlay(true)
+          .repeatPlay(true)
+          .hitTestBehavior(HitTestMode.None)
+          .onPrepared((): void => { this.controller.startPlayback(); })
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .clip(true)
+    .onSizeChange((oldSize: SizeOptions, newSize: SizeOptions): void => {
+      this.boxWidth = Number(newSize.width);
+      this.boxHeight = Number(newSize.height);
+    })
+  }
+}
 
 /** Image with a type-badge fallback, mirroring the prototype's <Img>. */
 @ComponentV2
@@ -33,6 +106,12 @@ export struct Thumb {
    * 条件渲染移除节点即停止。默认 false，任务页、预览条等仍只画首帧。
    */
   @Param motion: boolean = false;
+  /** 实况封面与动态视频的沙箱路径；两者都非空且 motion 为 true 时播放动态部分。 */
+  @Param liveStillPath: string = '';
+  @Param liveMotionPath: string = '';
+  /** 实况封面/视频原始宽高；用于缩略图按 Cover 裁切。 */
+  @Param liveMediaWidth: number = 0;
+  @Param liveMediaHeight: number = 0;
   /** 类型角标（「动图」「GIF」…）；空串不画。 */
   @Param badge: string = '';
   /** 实况照片等有 HMSymbol 的类型用图标角标，优先于 `badge` 文字。 */
@@ -159,8 +238,11 @@ export struct Thumb {
           .fontColor(Palette.fontTertiary)
       }
 
-      // 动图自动播放：首帧先画着占位，原生 Image 就绪后覆盖；移除节点即停止。
-      if (this.motion && this.firstFramePath.length > 0 && !this.motionFailed && this.src.startsWith('file://')) {
+      // 动图 / 实况自动播放：静态首帧先占位，动态层就绪后覆盖；移除节点即停止。
+      if (this.motion && this.liveStillPath.length > 0 && this.liveMotionPath.length > 0) {
+        LivePhotoThumb({ stillFile: this.liveStillPath, motionFile: this.liveMotionPath,
+          mediaWidth: this.liveMediaWidth, mediaHeight: this.liveMediaHeight })
+      } else if (this.motion && this.firstFramePath.length > 0 && !this.motionFailed && this.src.startsWith('file://')) {
         Image(this.src)
           .width('100%')
           .height('100%')

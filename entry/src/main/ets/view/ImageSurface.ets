@@ -39,12 +39,18 @@ export struct LocalPreviewImage {
   @Local private problem: string = '';
   @Local private loading: boolean = false;
   @Local private hdr: boolean = false;
+  @Local private placeholderVisible: boolean = true;
   private ownedFrame: image.PixelMap | undefined = undefined;
   private framedPath: string = '';
   private generation: number = 0;
   private disposed: boolean = false;
   private decoding: boolean = false;
   private pending: boolean = false;
+  private placeholderTimer: number = -1;
+  /** 折展让窗口尺寸显著变化时按新尺寸重解码；防抖避开折叠动画的连续尺寸回调。 */
+  private refitTimer: number = -1;
+  private lastWidth: number = 0;
+  private lastHeight: number = 0;
 
   private wanted(): boolean { return this.active || this.prefetch; }
 
@@ -57,6 +63,8 @@ export struct LocalPreviewImage {
     this.disposed = true;
     this.generation++;
     this.pending = false;
+    this.clearPlaceholderTimer();
+    if (this.refitTimer >= 0) { clearTimeout(this.refitTimer); this.refitTimer = -1; }
     this.clearFrame();
   }
 
@@ -72,9 +80,58 @@ export struct LocalPreviewImage {
     if (old !== undefined) { try { old.release(); } catch (error) {} }
   }
 
+  private clearPlaceholderTimer(): void {
+    if (this.placeholderTimer >= 0) {
+      clearTimeout(this.placeholderTimer);
+      this.placeholderTimer = -1;
+    }
+  }
+
+  private showPlaceholder(): void {
+    this.clearPlaceholderTimer();
+    this.placeholderVisible = true;
+  }
+
+  /** 高清帧有 180ms 渐显；占位图多保留一帧，避免两层交接时露出黑底。 */
+  private hidePlaceholderAfterReveal(): void {
+    this.clearPlaceholderTimer();
+    this.placeholderTimer = setTimeout((): void => {
+      this.placeholderTimer = -1;
+      if (!this.disposed && this.frame !== undefined) { this.placeholderVisible = false; }
+    }, 200);
+  }
+
+  @Monitor('posterUri', 'fallbackUri')
+  private onPlaceholderChanged(monitor: IMonitor): void {
+    if (this.frame === undefined) { this.showPlaceholder(); }
+  }
+
+  private scheduleRefit(): void {
+    if (this.refitTimer >= 0) { clearTimeout(this.refitTimer); }
+    this.refitTimer = setTimeout((): void => {
+      this.refitTimer = -1;
+      if (this.disposed || this.path.length === 0 || !this.wanted()) { return; }
+      if (this.decoding) { this.scheduleRefit(); return; }
+      // 保留当前帧：只递增 generation 重新解码，新画面到了再替换，避免折展时闪一下黑底。
+      this.generation++;
+      this.decoding = true;
+      this.decode(this.path, this.generation);
+    }, 200);
+  }
+
+  private onViewportChanged(width: number, height: number): void {
+    const significant: boolean = this.lastWidth > 0 && this.lastHeight > 0
+      && (Math.abs(width - this.lastWidth) > this.lastWidth * 0.1
+        || Math.abs(height - this.lastHeight) > this.lastHeight * 0.1);
+    this.lastWidth = width;
+    this.lastHeight = height;
+    if (significant) { this.scheduleRefit(); }
+  }
+
   private load(preserve: boolean): void {
     this.generation++;
     if (!preserve || !this.wanted()) { this.clearFrame(); }
+    if (this.frame === undefined || this.framedPath !== this.path) { this.showPlaceholder(); }
     this.problem = '';
     if (this.disposed || !this.wanted()) { this.pending = false; this.loading = false; return; }
     if (this.path.length === 0) { this.loading = false; return; }
@@ -115,6 +172,7 @@ export struct LocalPreviewImage {
       this.ownedFrame = decoded;
       this.frame = decoded;
       this.framedPath = path;
+      this.hidePlaceholderAfterReveal();
       decoded = undefined;
       if (old !== undefined) { try { old.release(); } catch (error) {} }
       // JPEG / HEIF 照片和 HDR 解码结果没有透明通道；即便 PixelMap 报告 PREMUL / UNPREMUL，也不应画棋盘格。
@@ -147,10 +205,10 @@ export struct LocalPreviewImage {
 
   build() {
     Stack({ alignContent: Alignment.Center }) {
-      if (this.active && this.posterUri.length > 0) {
+      if (this.active && this.placeholderVisible && this.posterUri.length > 0) {
         Image(this.posterUri).width('100%').height('100%').objectFit(ImageFit.Contain)
           .scale({ x: this.renderZoom, y: this.renderZoom }).translate({ x: this.renderX, y: this.renderY })
-      } else if (this.active && this.frame === undefined && this.fallbackUri.length > 0) {
+      } else if (this.active && this.placeholderVisible && this.fallbackUri.length > 0) {
         Thumb({ src: this.fallbackUri, label: this.label, fit: ImageFit.Contain, fallbackText: '预览不可用' })
           .width('100%').height('100%')
           .scale({ x: this.renderZoom, y: this.renderZoom }).translate({ x: this.renderX, y: this.renderY })
@@ -180,6 +238,9 @@ export struct LocalPreviewImage {
         }.padding(Space.s12).borderRadius(Radius.r8).backgroundColor('#CC222222')
       }
     }.width('100%').height('100%')
+    .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions): void => {
+      this.onViewportChanged(Number(newValue.width), Number(newValue.height));
+    })
   }
 }
 

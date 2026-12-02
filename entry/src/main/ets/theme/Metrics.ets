@@ -14,6 +14,8 @@ import { safeArea, SafeAreaController } from '../service/SafeAreaController';
 export class ScreenMetrics {
   /** 窗口尚未绑定时，默认屏幕高度（vp）只读取并缓存一次。 */
   private static cachedHeight: number = 0;
+  /** 窗口尚未绑定时，默认屏幕宽度（vp）只读取并缓存一次。 */
+  private static cachedWidth: number = 0;
 
   static height(): number {
     if (safeArea.windowHeightVp > 0) { return safeArea.windowHeightVp; }
@@ -22,6 +24,21 @@ export class ScreenMetrics {
       ScreenMetrics.cachedHeight = info.height / info.densityPixels;
     }
     return ScreenMetrics.cachedHeight;
+  }
+
+  /**
+   * 窗口当前宽度（vp）。
+   *
+   * 定宽浮层（例如顶部提示弹窗）要用它算宽度：弹窗容器在部分窗口形态下是「随内容宽」，
+   * 百分比会退化成 auto。
+   */
+  static width(): number {
+    if (safeArea.windowWidthVp > 0) { return safeArea.windowWidthVp; }
+    if (ScreenMetrics.cachedWidth <= 0) {
+      const info: display.Display = display.getDefaultDisplaySync();
+      ScreenMetrics.cachedWidth = info.width / info.densityPixels;
+    }
+    return ScreenMetrics.cachedWidth;
   }
 
   /**

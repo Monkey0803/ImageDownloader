@@ -24,6 +24,16 @@ function viewerHarness() {
       listeners.forEach((listener) => listener());
       return true;
     },
+    recoverMissing: (item) => {
+      const active = records.some((entry) => entry !== item && entry.url === item.url && entry.kind === item.kind
+        && ['queued', 'waiting', 'running', 'paused', 'starting'].includes(entry.status));
+      if (item.url.length === 0 || item.origin !== 'download') return 'missing_source';
+      if (active) return 'active_source';
+      item.missingRecovery = true;
+      item.status = 'queued';
+      listeners.forEach((listener) => listener());
+      return 'started';
+    },
     saveToGallery: () => {}
   };
   const load = loader({
@@ -38,9 +48,10 @@ function viewerHarness() {
     [modulePath('theme/Tokens')]: { kindOf: () => '图片' }
   });
   const { ViewerViewModel } = load(modulePath('viewmodel/ViewerViewModel'));
-  const make = (id) => ({ id, url: 'https://example.test/' + id, sourcePage: '', path: '/' + id,
+  const make = (id) => ({ id, origin: 'download', url: 'https://example.test/' + id, sourcePage: '', path: '/' + id,
     stillPath: '', motionPath: '', status: 'completed', kind: 'image', animated: false,
-    size: 10, finishedAt: 1, name: id + '.jpg', note: '', receipt: { status: '', message: '' } });
+    missingRecovery: false, size: 10, finishedAt: 1, name: id + '.jpg', note: '',
+    receipt: { status: '', message: '' } });
   return { ViewerViewModel, records, existing, listeners, make };
 }
 
@@ -49,11 +60,14 @@ test('viewer opens the requested image and keeps its order after store refresh',
   h.records.push(h.make('a'), h.make('b'), h.make('c'));
   h.existing.add('/a'); h.existing.add('/b'); h.existing.add('/c');
   const vm = new h.ViewerViewModel();
-  vm.start({ id: 'b', ids: ['a', 'b', 'c'], rename: true, transitionId: 'b' });
+  vm.start({ id: 'b', ids: ['a', 'b', 'c'], rename: true, transitionId: 'b',
+    posterUri: 'file://thumbnail.jpg' });
   assert.equal(vm.currentId(), 'b');
   assert.equal(vm.slides[1].src, 'file:///b');
   assert.equal(vm.local, true);
   assert.equal(vm.transitionId, 'b');
+  assert.equal(vm.posterId, 'b');
+  assert.equal(vm.posterUri, 'file://thumbnail.jpg');
   vm.setIndex(2);
   assert.equal(vm.currentId(), 'c');
   assert.equal(vm.transitionId, 'c');
@@ -85,6 +99,48 @@ test('viewer distinguishes a missing local file from an unfinished download', ()
   item.status = 'running';
   vm.refresh();
   assert.match(vm.localHint(), /还没下载完成/);
+  vm.stop();
+});
+
+test('viewer offers recovery only for a missing downloadable original', () => {
+  const h = viewerHarness();
+  const item = h.make('a');
+  h.records.push(item);
+  const vm = new h.ViewerViewModel();
+  vm.start({ id: 'a' });
+  assert.equal(vm.missingOriginal(), true);
+  assert.equal(vm.canRecoverMissing(), true);
+  assert.equal(vm.recoverCurrent(), 'started');
+  assert.equal(vm.recoveringMissing(), true);
+  assert.match(vm.localHint(), /重新下载中/);
+  vm.stop();
+});
+
+test('viewer keeps delete-only recovery for local records without a source URL', () => {
+  const h = viewerHarness();
+  const item = h.make('local');
+  item.origin = 'edited';
+  item.url = '';
+  h.records.push(item);
+  const vm = new h.ViewerViewModel();
+  vm.start({ id: 'local' });
+  assert.equal(vm.missingOriginal(), true);
+  assert.equal(vm.canRecoverMissing(), false);
+  assert.equal(vm.recoverCurrent(), 'missing_source');
+  vm.stop();
+});
+
+test('viewer refuses missing-file recovery while the same source is active', () => {
+  const h = viewerHarness();
+  const missing = h.make('missing');
+  const active = h.make('active');
+  active.url = missing.url;
+  active.status = 'running';
+  h.records.push(missing, active);
+  const vm = new h.ViewerViewModel();
+  vm.start({ id: 'missing', ids: ['missing', 'active'] });
+  assert.equal(vm.recoverCurrent(), 'active_source');
+  assert.equal(missing.status, 'completed');
   vm.stop();
 });
 

@@ -11,6 +11,12 @@ import { EmptyState, PillButton, SectionHead, SettingSelect } from '../Widgets';
 @ComponentV2
 export struct TasksScreen {
   @Require @Param tasks: TasksViewModel;
+  /** 图库与任务共用的「动图/实况自动播放」总开关。 */
+  @Param autoplay: boolean = true;
+  /** 当前是任务页签。 */
+  @Param active: boolean = true;
+  /** 页面可见且应用在前台。 */
+  @Param foreground: boolean = true;
 
   /** 已结束任务只在状态混合时显示胶囊；筛选到单一状态时整列同质，胶囊是重复信息。 */
   private showStatus(task: DownloadItem): boolean {
@@ -23,6 +29,7 @@ export struct TasksScreen {
       showStatus: this.showStatus(task),
       thumbnailSource: this.tasks.thumbnailSource(task),
       firstFramePath: this.tasks.firstFramePath(task),
+      motionEnabled: this.autoplay && this.active && this.foreground,
       onCancel: (item: DownloadItem): void => { this.tasks.cancel(item); },
       onPause: (item: DownloadItem): void => { this.tasks.pause(item); },
       onResume: (item: DownloadItem): void => { this.tasks.resume(item); },

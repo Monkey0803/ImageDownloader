@@ -28,6 +28,7 @@ import { UiPort } from '../service/UiPort';
 import { ScreenMetrics } from '../theme/Metrics';
 import { formatBytes } from '../theme/Tokens';
 import { ResponsiveLayout } from '../util/ResponsiveLayout';
+import { ScrollAnchor } from '../util/ScrollAnchor';
 import { DiscoverFlowRow, DiscoverFlowRows } from './DiscoverFlowRows';
 
 /**
@@ -51,6 +52,9 @@ export class DiscoverViewModel {
   @Trace flowSections: WaterFlowSections = new WaterFlowSections();
   private flowSectionSignature: string = '';
   private layoutWidth: number = 0;
+  /** 当前首个可见行的下标与「正在恢复」标记：断点重排后按 key 找回位置。 */
+  private firstVisibleFlowIndex: number = 0;
+  private restoringAnchor: boolean = false;
 
   /** Resolve a result into the local/remote asset shown by preview tools and comparison. */
   previewAsset(item: PictureItem): PreviewAsset {
@@ -391,7 +395,34 @@ export class DiscoverViewModel {
     const previous: number = ResponsiveLayout.discoverColumns(this.layoutWidth);
     const next: number = ResponsiveLayout.discoverColumns(width);
     this.layoutWidth = width;
-    if (previous !== next) { this.updateFlowRows(); }
+    if (previous === next) { return; }
+    const anchor: string = ScrollAnchor.keyAt(this.rowKeys(), this.firstVisibleFlowIndex);
+    this.updateFlowRows();
+    this.restoreAnchor(anchor);
+  }
+
+  /** 图库/发现共用：WaterFlow 的 `onScrollIndex` 只记下标，真正的锚点是行 key。 */
+  noteVisibleIndex(first: number): void {
+    if (this.restoringAnchor) { return; }
+    this.firstVisibleFlowIndex = first;
+  }
+
+  private rowKeys(): string[] {
+    const keys: string[] = [];
+    const count: number = this.flowRows.totalCount();
+    for (let index: number = 0; index < count; index++) { keys.push(this.flowRows.getData(index).key); }
+    return keys;
+  }
+
+  /** 跨断点重排后回到同一项；找不到（被筛选掉）时保持顶部。 */
+  private restoreAnchor(anchor: string): void {
+    const target: number = ScrollAnchor.indexOf(this.rowKeys(), anchor);
+    if (target <= 0) { return; }
+    this.restoringAnchor = true;
+    setTimeout((): void => {
+      try { this.scroller.scrollToIndex(target, false, ScrollAlign.START); } catch (error) {}
+      this.restoringAnchor = false;
+    }, 0);
   }
 
   namePreview(): string[] {

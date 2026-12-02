@@ -71,6 +71,8 @@ export class DownloadItem {
   @Trace batchId: string = '';
   @Trace taskId: string = '';
   @Trace status: string = 'queued';
+  /** Missing local original is being restored into this same library record. */
+  @Trace missingRecovery: boolean = false;
   /** Hide a settled download from Tasks while retaining its library asset and duplicate history. */
   @Trace taskHidden: boolean = false;
   @Trace processed: number = 0;

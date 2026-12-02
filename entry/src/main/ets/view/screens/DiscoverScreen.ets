@@ -422,6 +422,7 @@ export struct DiscoverScreen {
       })
       .focusable(true)
       .defaultFocus(true)
+      .onScrollIndex((first: number, last: number): void => { this.discover.noteVisibleIndex(first); })
       .onDidScroll((): void => {
         this.discover.markScrolled();
       })

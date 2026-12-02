@@ -14,7 +14,7 @@ export class LibraryQuery {
     const source: string = LibraryText.normalize(options.source);
     const tag: string = LibraryText.normalize(options.tag);
     const result: DownloadItem[] = items.filter((item: DownloadItem): boolean => {
-      if (item.status !== 'completed' || item.batchId.length > 0) { return false; }
+      if ((item.status !== 'completed' && !item.missingRecovery) || item.batchId.length > 0) { return false; }
       if (source.length > 0 && !LibraryText.normalize(item.sourcePage).includes(source)) { return false; }
       if (options.format.length > 0) {
         const ext: string = MediaFormat.extensionOf(item.name);
@@ -46,7 +46,7 @@ export class LibraryQuery {
     const nameNeedle: string = name.trim().toLowerCase();
     const sourceNeedle: string = source.trim().toLowerCase();
     const result: DownloadItem[] = items.filter((item: DownloadItem): boolean => {
-      if (item.status !== 'completed' || item.batchId.length > 0) { return false; }
+      if ((item.status !== 'completed' && !item.missingRecovery) || item.batchId.length > 0) { return false; }
       if (!item.name.toLowerCase().includes(nameNeedle)
         || !item.sourcePage.toLowerCase().includes(sourceNeedle)) { return false; }
       if (format.length === 0) { return true; }

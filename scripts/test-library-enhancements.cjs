@@ -417,6 +417,17 @@ caseTest('task visibility survives persistence and old records remain visible', 
     .downloads[0].taskHidden, false);
 });
 
+caseTest('missing-file recovery state survives persistence and old records default to idle', () => {
+  const { DownloadItem, SavedState } = load(ets('model/Models'));
+  const { StoreState } = load(ets('service/StoreState'));
+  const item = new DownloadItem(); item.id = 'missing'; item.missingRecovery = true;
+  const state = new SavedState(); state.downloads = [item];
+  const restored = StoreState.normalized(StoreState.parse(StoreState.serialize(state)));
+  assert.equal(restored.downloads[0].missingRecovery, true);
+  assert.equal(StoreState.normalized(StoreState.parse('{"downloads":[{"id":"old"}]}'))
+    .downloads[0].missingRecovery, false);
+});
+
 caseTest('origin rejects unknown wire values', () => {
   const { StoreState } = load(ets('service/StoreState'));
   const restored = StoreState.normalized(StoreState.parse('{"downloads":[{"id":"x","origin":"imported","originalId":"a"}]}'));
@@ -1343,7 +1354,9 @@ function libraryVmHarness(config = {}) {
     viewerCalls = [];
     say = value => { this.messages.push(value); };
     confirm = (title, message, label, action) => { this.confirmations.push({ title, message, label, action }); };
-    openViewer = (item, rename, ids) => { this.viewerCalls.push({ id: item.id, rename, ids }); };
+    openViewer = (item, rename, ids, posterUri) => {
+      this.viewerCalls.push({ id: item.id, rename, ids, posterUri });
+    };
   }
   const ocrCalls = [];
   const similarCalls = [];
@@ -1408,13 +1421,24 @@ caseTest('similar view model snapshots current scope and opens only the chosen g
   assert.deepEqual(v.similarCalls[0], ['a']);
   assert.equal(v.port.viewerCalls.length, 0);
   v.vm.openSimilarGroup({ representativeId: 'a', ids: ['a', 'b'] });
-  assert.deepEqual(v.port.viewerCalls[0], { id: 'a', rename: true, ids: ['a', 'b'] });
+  assert.deepEqual(v.port.viewerCalls[0], { id: 'a', rename: true, ids: ['a', 'b'], posterUri: '' });
   v.vm.similarGroups = [{ representativeId: 'a', ids: ['a', 'b'] }];
   v.vm.similarChecked = true;
   v.store.downloads = [completed('b', 'b.png')];
   v.vm.sync();
   assert.equal(v.vm.similarChecked, false);
   assert.deepEqual(v.vm.similarGroups, []);
+});
+
+caseTest('library preview forwards the visible thumbnail as its poster', () => {
+  const v = libraryVmHarness();
+  const item = completed('poster', 'poster.png');
+  v.store.downloads = [item];
+  v.vm.sync();
+  v.vm.openImage(item, 'file://thumbnail.jpg');
+  assert.deepEqual(v.port.viewerCalls[0], {
+    id: 'poster', rename: true, ids: ['poster'], posterUri: 'file://thumbnail.jpg'
+  });
 });
 
 caseTest('gallery groups time-sorted images by saved day and opens duplicate candidates', () => {

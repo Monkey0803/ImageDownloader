@@ -229,9 +229,9 @@ export struct LibraryScreen {
         selecting: this.library.selecting,
         selected: this.library.isSelected(row.image.id),
         motionEnabled: this.autoplay && this.foreground && this.active,
-        onOpen: (item: DownloadItem): void => {
+        onOpen: (item: DownloadItem, thumbnailUri: string): void => {
           if (this.library.selecting) { this.library.toggleSelection(item.id); }
-          else { this.library.openImage(item); }
+          else { this.library.openImage(item, thumbnailUri); }
         }
       })
     } else if (row.kind === 'archive' && row.archive !== undefined) {
@@ -296,7 +296,7 @@ export struct LibraryScreen {
         right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
       })
       .onDidScroll((): void => { this.library.markScrolled(); })
-      .onScrollIndex((first: number, last: number): void => { this.library.markScrolled(first); })
+      .onScrollIndex((first: number, last: number): void => { this.library.noteVisibleIndex(first); })
 
       if (this.active && !this.library.selecting && this.library.stickyGroup.length > 0) {
         Column() {

@@ -3,6 +3,7 @@ import { PreviewOverlayState } from '../model/PreviewOverlayState';
 import { PreviewAsset, ViewerSlide } from '../model/PreviewAsset';
 import { common } from '@kit.AbilityKit';
 import { PreviewOrientation } from '../service/PreviewOrientation';
+import { foldState } from '../service/FoldState';
 import { SystemBars } from '../service/SystemBars';
 import { PreviewNavigation } from '../util/PreviewNavigation';
 import { PictureItem } from '../model/Models';
@@ -17,6 +18,7 @@ import { PreviewBrowser, PreviewShellState } from './PreviewBrowser';
 @ComponentV2
 export struct DiscoverPreview {
   private orientation: PreviewOrientation = new PreviewOrientation();
+  private foldListener: () => void = (): void => { this.orientation.reapplyOnFoldChange(); };
   @Require @Param panels: PreviewOverlayState;
   @Param foreground: boolean = true;
   @Require @Param discover: DiscoverViewModel;
@@ -148,6 +150,7 @@ export struct DiscoverPreview {
   aboutToAppear(): void {
     const context: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
     this.orientation.enter(context);
+    foldState.subscribe(this.foldListener);
     SystemBars.enter('discover-preview', context);
     this.browseIds = this.ids.slice();
     this.discover.setPreviewOrder(this.browseIds);
@@ -160,6 +163,7 @@ export struct DiscoverPreview {
 
   aboutToDisappear(): void {
     this.showPoster('');
+    foldState.unsubscribe(this.foldListener);
     this.orientation.leave();
     SystemBars.leave('discover-preview', this.getUIContext().getHostContext() as common.UIAbilityContext);
   }

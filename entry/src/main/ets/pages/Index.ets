@@ -29,6 +29,7 @@ import { DiscoverTitleBar } from '../view/DiscoverTitleBar';
 import { LibraryTitleBar } from '../view/LibraryTitleBar';
 import { TasksTitleBar } from '../view/TasksTitleBar';
 import { ToastLatch } from '../util/Toast';
+import { NoticeDialogLatch } from '../util/NoticeDialog';
 import { DiscoverScreen } from '../view/screens/DiscoverScreen';
 import { BrowserLibrarySheet } from '../view/BrowserLibrarySheet';
 import { DiscoverPreview } from '../view/DiscoverPreview';
@@ -40,7 +41,8 @@ import { Glyph } from '../view/Icons';
 import { PersistentNotice, RenameDialog, TABS, TabItem } from '../view/Widgets';
 import { SCREEN_INSETS } from '../theme/Metrics';
 import { MaterialController } from '../service/MaterialController';
-import { appLock } from '../service/AppLockService';
+import { ThumbnailImages } from '../service/ThumbnailImages';
+import { appLock, AppLockService } from '../service/AppLockService';
 import { AppLockVeil } from '../view/AppLockVeil';
 import { HdsShellPlan, hdsShellPlan } from '../util/HdsShellPolicy';
 
@@ -77,10 +79,11 @@ struct Index {
   private shellScrollers: Scroller[] = [];
   /** 页面是否在前台：图库预览页盖在上面时不要把这边的提示取走。 */
   @Local private pageVisible: boolean = true;
-  /** 失败与降级结果保持可见，直到用户明确关闭。 */
-  @Local private persistentNotice: string = '';
-  /** 常驻提示的后续动作；目前只有 'library'。 */
-  @Local private persistentAction: string = '';
+  /**
+   * 失败与降级结果：系统 CustomDialog 承载，常驻到用户明确关闭。
+   * 自己没有可观察字段，所以不加装饰器（见 util/NoticeDialog.ets）。
+   */
+  private notice: NoticeDialogLatch = new NoticeDialogLatch();
   /** 页面销毁后不再弹提示，见 util/Toast.ets。 */
   private toast: ToastLatch = new ToastLatch();
   /**
@@ -93,6 +96,13 @@ struct Index {
   @Local private settings: SettingsViewModel = new SettingsViewModel();
   @Local private device: DeviceViewModel = new DeviceViewModel();
 
+  /**
+   * 应用锁单例的引用。
+   *
+   * `@Monitor` 只能监听组件自己的状态变量路径，所以借一个 `@Local` 挂靠（与 `device.peeking`
+   * 同一套路）：应用锁遮罩盖不住系统弹窗，锁定 / 未就绪时必须把提示收起来。
+   */
+  @Local private lockState: AppLockService = appLock;
   @Local private currentTab: number = TAB_DISCOVER;
   /** 浏览扫描是发现页首页；图片结果从“查看图片”进入。 */
   @Local private browserOpen: boolean = true;
@@ -113,6 +123,14 @@ struct Index {
   @Monitor('device.peeking')
   private peekingChanged(monitor: IMonitor): void {
     if (this.device.peeking) { this.toast.cancel(); }
+    // 系统弹窗层高过防窥遮罩，窥视时必须自己收起，否则提示文字会露在遮罩之上。
+    this.syncNoticeDialog();
+  }
+
+  /** 应用锁遮罩同理：它盖不住系统弹窗，锁定/未就绪时要把提示收起来。 */
+  @Monitor('lockState.locked')
+  private lockChanged(monitor: IMonitor): void {
+    this.syncNoticeDialog();
   }
 
   /**
@@ -141,6 +159,8 @@ struct Index {
     const context: common.UIAbilityContext = this.hostContext();
     appLock.attach(context);
     this.toast.bind(this.getUIContext());
+    this.notice.bind(this.getUIContext(), (): void => { this.noticeCard() },
+      (): number => this.noticeTopInset(), (text: string): void => { this.say(text); });
     const port: UiPort = this.buildPort();
     this.discover.attach(port);
     this.tasks.attach(port);
@@ -171,6 +191,7 @@ struct Index {
     if (this.currentTab === TAB_LIBRARY) {
       this.library.refreshCatalog().catch((): void => this.say('图库整理信息读取失败，请重试'));
     }
+    this.syncNoticeDialog();
     this.flushNotice();
     this.consumeSharedLink();
     this.consumeWidgetLaunch();
@@ -178,6 +199,7 @@ struct Index {
 
   onPageHide(): void {
     this.pageVisible = false;
+    this.syncNoticeDialog();
     this.toast.cancel();
     this.library.stopTapShare();
     this.discover.browserPanel = '';
@@ -240,6 +262,7 @@ struct Index {
     this.device.stop();
     this.discover.cancelScan();
     // 取消正在展示的提示，并挡住晚到的异步提示。
+    this.notice.release();
     this.toast.release();
   }
 
@@ -304,8 +327,8 @@ struct Index {
       this.selectTab(TAB_DISCOVER);
       this.discover.visit();
     };
-    port.openViewer = (item: DownloadItem, rename: boolean, siblings: string[]): void => {
-      this.openViewer(item, rename, siblings);
+    port.openViewer = (item: DownloadItem, rename: boolean, siblings: string[], posterUri: string): void => {
+      this.openViewer(item, rename, siblings, posterUri);
     };
     port.openImageEditor = (id: string): void => { this.openImageEditor(id); };
     port.confirm = (title: string, message: string, confirmText: string, onConfirm: () => void): void => {
@@ -344,18 +367,22 @@ struct Index {
    * 浮层时代按返回键直接退出应用（本需求的起因）。页面自己负责取记录、改名与文件操作，
    * 这里只把「看哪一条」「给不给改名」和**可以左右滑的那一批**传过去。
    */
-  private openViewer(item: DownloadItem, rename: boolean, siblings: string[]): void {
+  private openViewer(item: DownloadItem, rename: boolean, siblings: string[], posterUri: string): void {
     // 发现页预览（浮层）不应该盖在图库/任务预览下面：先收掉，避免返回时两套预览叠在一起。
     if (this.previewOpen) { this.closeDiscoverPreview(); }
     // 先把自己标成「不在前台」再推页：pushUrl 到对面 onPageShow 之间有几毫秒，
     // 这期间若有个投递失败触发了 notify，本页会先把商店里的提示取走、弹在一个马上被盖住的
     // Toast 上，预览页再取就是空串 —— 提示等于被吞了。回来时 onPageShow 会重新置 true。
     this.pageVisible = false;
+    this.syncNoticeDialog();
     // 用 UIContext 上的 Router，不用全局 router 模块：后者在 API 18 起已废弃。
+    const retainedPoster: string = posterUri.length > 0 && ThumbnailImages.retain(posterUri) ? posterUri : '';
     this.getUIContext().getRouter().pushUrl({
       url: 'pages/Viewer',
-      params: { id: item.id, rename: rename, ids: siblings, transitionId: rename ? item.id : '' }
+      params: { id: item.id, rename: rename, ids: siblings, transitionId: rename ? item.id : '',
+        posterUri: retainedPoster }
     }).catch((error: BusinessError): void => {
+      if (retainedPoster.length > 0) { ThumbnailImages.release(retainedPoster); }
       this.pageVisible = true;
       this.say('无法打开预览：' + error.message);
     });
@@ -365,6 +392,7 @@ struct Index {
     this.library.cancelAnalysis();
     this.library.cancelSimilar();
     this.pageVisible = false;
+    this.syncNoticeDialog();
     this.getUIContext().getRouter().pushUrl({ url: 'pages/ImageEditor', params: { id: id } })
       .catch((error: BusinessError): void => {
         this.pageVisible = true;
@@ -408,8 +436,7 @@ struct Index {
     const notice: StoreNotice = DownloadStore.takeNotice();
     if (notice.text.length > 0) {
       if (notice.persistent) {
-        this.persistentNotice = notice.text;
-        this.persistentAction = notice.action;
+        this.notice.present(notice.text, notice.action);
       } else { this.say(notice.text); }
     }
   }
@@ -419,6 +446,41 @@ struct Index {
     if (!this.device.peeking) { this.toast.show(text); }
   }
 
+  /** 「查看」= 收起提示并切到图库；其它提示没有后续动作。 */
+  private takeNoticeAction(): void {
+    const action: string = this.notice.action;
+    this.notice.dismiss();
+    if (action === 'library') { this.selectTab(TAB_LIBRARY); }
+  }
+
+  /**
+   * 常驻提示此刻该不该显示。
+   *
+   * 系统弹窗层比页面内的防窥遮罩 / 应用锁遮罩更高，所以这些状态只能靠自己收起。
+   */
+  private noticeHidden(): boolean {
+    return !this.pageVisible || this.device.peeking || !appLock.ready || appLock.locked;
+  }
+
+  /** 所有会影响可见性的入口都只调这一个方法，避免漏掉某条收起的路径。 */
+  private syncNoticeDialog(): void {
+    if (this.noticeHidden()) {
+      this.notice.suspend();
+    } else {
+      this.notice.resume();
+    }
+  }
+
+  /** 弹窗内容；表面（底色 / 圆角 / 阴影 / 沉浸光感材质）由弹窗容器渲染。 */
+  @Builder
+  private noticeCard() {
+    PersistentNotice({ text: this.notice.text, actionLabel: this.notice.label(),
+      cardWidth: this.notice.cardWidth,
+      onAction: (): void => { this.takeNoticeAction(); },
+      onDismiss: (): void => { this.notice.dismiss(); } })
+  }
+
+  /** 弹窗离屏幕顶部的距离：挂在标题栏下方，随当前页签的表头高度变。 */
   private noticeTopInset(): number {
     return this.currentTab === TAB_LIBRARY
       ? ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, Layout.tbLibraryHeader) + Space.s8
@@ -505,6 +567,8 @@ struct Index {
         this.tasks.endSearch();
       }
       this.currentTab = index;
+      // 图库页表头更高：弹窗顶部距离要跟着换，否则旧框会压在分段/搜索框上。
+      this.notice.relayout();
       if (index === TAB_LIBRARY) {
         this.library.refreshCatalog().catch((): void => this.say('图库整理信息读取失败，请重试'));
       }
@@ -731,7 +795,10 @@ struct Index {
           }.tabBar(this.tabLabel(TABS[TAB_DISCOVER], TAB_DISCOVER))
           TabContent() {
             Stack() {
-              TasksScreen({ tasks: this.tasks })
+              TasksScreen({ tasks: this.tasks,
+                autoplay: this.settings.galleryAutoplay,
+                active: this.currentTab === TAB_TASKS,
+                foreground: this.pageVisible && PREVIEW_LIFECYCLE.foreground })
               if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
             }.width('100%').height('100%')
           }
@@ -763,23 +830,6 @@ struct Index {
 
       // 图库预览使用独立页面；发现页预览留在 Index 中复用当前扫描状态，
       // onBackPress 会优先关闭它，避免系统返回直接退出应用。
-
-      if (!this.device.peeking && this.persistentNotice.length > 0) {
-        Column() {
-          PersistentNotice({ text: this.persistentNotice,
-            actionLabel: this.persistentAction === 'library' ? '查看' : '',
-            onAction: (): void => {
-              this.persistentNotice = '';
-              this.persistentAction = '';
-              this.selectTab(TAB_LIBRARY);
-            },
-            onDismiss: (): void => { this.persistentNotice = ''; this.persistentAction = ''; } })
-        }
-        .width('100%').height('100%')
-        .justifyContent(FlexAlign.Start)
-        .padding({ left: Layout.pagePad, right: Layout.pagePad, top: this.noticeTopInset() })
-        .hitTestBehavior(HitTestMode.Transparent)
-      }
 
       if (!this.device.peeking && this.topVisible()
         && !(this.currentTab === TAB_LIBRARY && this.library.selecting)) {

@@ -77,6 +77,9 @@ PixelMap、动画播放和屏幕效果服务。详细职责见 `docs/architectur
   解包失败只回一句 `message`，由商店记进 `DownloadItem.note`。
 - `util/Toast.ets` — 「弹一句、2.6 秒后自己消失」的提示闩，Index 与 Viewer 共用；
   `release()` 之后 `show()` 空操作，所以页面销毁后晚到的异步回调不会再写 `@Local`。
+- `util/NoticeDialog.ets` — 常驻提示的系统 CustomDialog 宿主（`openCustomDialog`，顶部非模态，Index 与 Viewer 共用）。
+  表面（底色 / 圆角 / 阴影 / **沉浸光感材质**）由弹窗容器渲染，卡片只排内容；`suspend()` 供防窥 / 应用锁 /
+  进预览页时收起 —— 系统弹窗层比页内遮罩更高，不收起会越过遮罩泄漏文案。
 - `service/GripSensor.ets` — 智感握姿：订阅 motion 的 `holdingHandChanged`，暴露 `hand` / `supported` / `problem`；
   开关（`DownloadStore.gripEnabled`）就是订阅的开关，界面只读状态，不直接碰 motion。
 - `service/AntiPeep.ets` — 防窥保护：订阅 Device Security Kit 的 `dlpAntiPeep`，暴露 `peeking` / `supported` /

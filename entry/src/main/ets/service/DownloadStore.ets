@@ -433,6 +433,7 @@ export class DownloadStore {
     state.materialLevel = DownloadStore.materialLevel;
     state.lightEffect = DownloadStore.lightEffect;
     state.hdrEnabled = DownloadStore.hdrEnabled;
+    state.galleryAutoplay = DownloadStore.galleryAutoplay;
     state.gripEnabled = DownloadStore.gripEnabled;
     state.appLockEnabled = DownloadStore.appLockEnabled;
     state.autoLockMinutes = DownloadStore.autoLockMinutes;
@@ -1014,7 +1015,15 @@ export class DownloadStore {
   private static removeEmptyCollectionDir(path: string, folder: string): void {
     if (folder.length === 0) { return; }
     const directory: string = path.substring(0, path.lastIndexOf('/'));
-    if (directory.endsWith('/' + folder)) { DownloadStore.removeDirectory(directory); }
+    if (!directory.endsWith('/' + folder)) { return; }
+    // rmdirSync 会递归删除目录内容：这里必须先确认目录真的空了，
+    // 否则从同一来源删掉一张图会把该来源目录里其它图片一起删掉。
+    try {
+      if (fs.listFileSync(directory).length > 0) { return; }
+    } catch (error) {
+      return;
+    }
+    DownloadStore.removeDirectory(directory);
   }
 
   private static pruneCollections(): void {
@@ -1241,6 +1250,7 @@ export class DownloadStore {
 
   static async complete(item: DownloadItem): Promise<void> {
     if (item.status === 'completed' || item.status === 'cancelled') { return; }
+    const restoringMissing: boolean = item.missingRecovery;
     try {
       if (item.error.length > 0) {
         DownloadStore.removeFile(item.path);
@@ -1256,8 +1266,11 @@ export class DownloadStore {
       const finalPath: string = dir + '/' + item.name;
       if (finalPath !== item.path) { fs.renameSync(item.path, finalPath); item.path = finalPath; }
       item.status = 'completed';
+      item.missingRecovery = false;
+      item.recoveryMessage = '';
+      item.error = '';
       item.waitReason = '';
-      item.finishedAt = Date.now();
+      if (!restoringMissing) { item.finishedAt = Date.now(); }
       try {
         item.size = fs.statSync(finalPath).size;
       } catch (error) {
@@ -1292,7 +1305,8 @@ export class DownloadStore {
       }
       DownloadStore.checkBatch(item.batchId);
       DownloadStore.pump();
-      DownloadStore.delivery.deliver(item);
+      // 缺失文件恢复只补回应用内原件，不能重复写入相册或用户选择的外部目录。
+      if (!restoringMissing) { DownloadStore.delivery.deliver(item); }
     } catch (error) {
       DownloadStore.fail(item, '保存下载文件失败：' + String(error));
     }
@@ -1619,7 +1633,13 @@ export class DownloadStore {
       DownloadStore.pump();
       return;
     }
-    item.status = 'failed';
+    if (item.missingRecovery) {
+      item.status = 'completed';
+      item.missingRecovery = false;
+      item.recoveryMessage = '重新下载失败：' + item.error;
+    } else {
+      item.status = 'failed';
+    }
     item.waitReason = '';
     DownloadStore.notify();
     DownloadStore.checkBatch(item.batchId);
@@ -1645,6 +1665,7 @@ export class DownloadStore {
   static async cancel(item: DownloadItem): Promise<void> {
     if (DownloadStore.cancelRequests.has(item.id) || item.status === 'cancelled'
       || item.status === 'completed') { return; }
+    const restoringMissing: boolean = item.missingRecovery;
     const task: request.agent.Task | undefined = DownloadStore.active.get(item.id);
     const taskId: string = item.taskId;
     DownloadStore.cancelRequests.add(item.id);
@@ -1665,6 +1686,11 @@ export class DownloadStore {
       if (item.status === 'cancelled' && item.taskId === taskId) {
         DownloadStore.removeFile(item.path);
         item.taskId = '';
+      }
+      if (restoringMissing && item.status === 'cancelled') {
+        item.status = 'completed';
+        item.missingRecovery = false;
+        item.recoveryMessage = '重新下载已取消';
       }
     } finally {
       DownloadStore.cancelRequests.delete(item.id);
@@ -1739,6 +1765,31 @@ export class DownloadStore {
     DownloadStore.notify();
     DownloadStore.pump();
     return true;
+  }
+
+  /** Restore a missing app-local original into its existing library record. */
+  static recoverMissing(item: DownloadItem): string {
+    if (!DownloadStore.downloads.includes(item) || item.status !== 'completed'
+      || DownloadStore.exists(item.path)) { return 'unavailable'; }
+    if (item.origin !== 'download' || item.url.length === 0) { return 'missing_source'; }
+    const active: boolean = DownloadStore.downloads.some((entry: DownloadItem): boolean =>
+      entry !== item && entry.origin === 'download' && entry.url === item.url && entry.kind === item.kind
+        && ['queued', 'waiting', 'running', 'paused', 'starting'].includes(entry.status));
+    if (active) { return 'active_source'; }
+    item.missingRecovery = true;
+    item.status = 'queued';
+    item.processed = 0;
+    item.total = 0;
+    item.speedBps = 0;
+    item.etaSeconds = 0;
+    item.attempts = 0;
+    item.error = '';
+    item.waitReason = '';
+    item.taskId = '';
+    item.recoveryMessage = '重新下载中';
+    DownloadStore.notify();
+    DownloadStore.pump();
+    return 'started';
   }
 
   /**
@@ -2189,8 +2240,23 @@ export class DownloadStore {
 
   /** Gallery deletion is reversible; the task-page clear action still uses clearAll(). */
   static trashDownload(item: DownloadItem): boolean {
-    if (item.status !== 'completed' || !DownloadStore.exists(item.path) ||
-      LIBRARY_CATALOG.loading || LIBRARY_CATALOG.loadError.length > 0) { return false; }
+    if (item.status !== 'completed') { return false; }
+    // 文件已经不在磁盘（外部清理、旧版本目录误删）：没有内容可恢复，直接移出记录，
+    // 否则图库里会留下永远删不掉的「文件缺失」条目。
+    if (!DownloadStore.exists(item.path)) {
+      const priorCollections: CollectionRecord[] = DownloadStore.collections.slice();
+      DownloadStore.downloads = DownloadStore.downloads.filter((value: DownloadItem): boolean => value.id !== item.id);
+      DownloadStore.pruneCollections();
+      StillFrames.forget(item.path); StillFrames.forget(item.stillPath);
+      if (!DownloadStore.notify()) {
+        DownloadStore.downloads.unshift(item);
+        DownloadStore.collections = priorCollections;
+        DownloadStore.notify();
+        return false;
+      }
+      return true;
+    }
+    if (LIBRARY_CATALOG.loading || LIBRARY_CATALOG.loadError.length > 0) { return false; }
     const state: SavedState = new SavedState(); state.downloads = [item];
     const entry: TrashEntry = new TrashEntry();
     entry.id = item.id; entry.kind = 'image'; entry.name = item.name;

@@ -25,6 +25,15 @@ export class PreviewGeometry {
     return { width: image.width * ratio, height: image.height * ratio };
   }
 
+  /** 铺满容器的最小尺寸：宽高都不小于 viewport，超出部分由调用方裁切。 */
+  static cover(image: PreviewSize, viewport: PreviewSize): PreviewSize {
+    if (image.width <= 0 || image.height <= 0 || viewport.width <= 0 || viewport.height <= 0) {
+      return { width: 0, height: 0 };
+    }
+    const ratio: number = Math.max(viewport.width / image.width, viewport.height / image.height);
+    return { width: image.width * ratio, height: image.height * ratio };
+  }
+
   static widthScale(image: PreviewSize, viewport: PreviewSize): number {
     const fitted: PreviewSize = PreviewGeometry.fit(image, viewport);
     return fitted.width > 0 ? Math.max(1, viewport.width / fitted.width) : 1;

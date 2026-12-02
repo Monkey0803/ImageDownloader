@@ -155,7 +155,10 @@ export struct ShotTile {
   /** 图库动图自动播放的总开关（页签 + 页面可见 + 应用前台 + 用户设置）。 */
   @Param motionEnabled: boolean = true;
   @Local private tileVisible: boolean = false;
-  @Event onOpen: (image: DownloadItem) => void = () => {
+  /** Thumb 真正画在卡片上的缓存缩略图；打开预览时作为共享转场的首帧。 */
+  @Local private thumbnailUri: string = '';
+  private thumbnailSource: string = '';
+  @Event onOpen: (image: DownloadItem, thumbnailUri: string) => void = () => {
   };
 
   /**
@@ -181,6 +184,10 @@ export struct ShotTile {
 
   private missingOriginal(): boolean {
     return this.image.status === 'completed' && !DownloadStore.exists(this.image.path);
+  }
+
+  private recoveringMissing(): boolean {
+    return this.image.missingRecovery && !DownloadStore.exists(this.image.path);
   }
 
   private isLiveBadge(): boolean {
@@ -209,17 +216,28 @@ export struct ShotTile {
   build() {
     Column() {
       Stack() {
-        if (this.missingOriginal()) {
-          Text('文件缺失').fontSize(Font.aux).fontColor(Palette.fontSecondary)
+        if (this.recoveringMissing() || this.missingOriginal()) {
+          Text(this.recoveringMissing() ? '重新下载中' : '文件缺失')
+            .fontSize(Font.aux).fontColor(Palette.fontSecondary)
             .width('100%').height('100%').textAlign(TextAlign.Center)
             .backgroundColor(Palette.cardSunken)
         } else {
           Thumb({
             src: fileUri.getUriFromPath(this.coverPath()),
             label: kindOf(this.image.name),
+            onReady: (src: string, uri: string): void => {
+              this.thumbnailSource = src;
+              this.thumbnailUri = uri;
+            },
             firstFramePath: this.firstFramePath(),
             motion: this.motionEnabled && this.tileVisible
-              && this.image.animated && this.image.kind !== 'livephoto',
+              && (this.image.kind === 'livephoto'
+                ? this.image.stillPath.length > 0 && this.image.motionPath.length > 0
+                : this.image.animated),
+            liveStillPath: this.image.kind === 'livephoto' ? this.image.stillPath : '',
+            liveMotionPath: this.image.kind === 'livephoto' ? this.image.motionPath : '',
+            liveMediaWidth: this.image.kind === 'livephoto' ? this.image.imageWidth : 0,
+            liveMediaHeight: this.image.kind === 'livephoto' ? this.image.imageHeight : 0,
             badge: this.badge(),
             badgeGlyph: this.badgeGlyph(),
             badgeTopLeft: true,
@@ -254,7 +272,8 @@ export struct ShotTile {
       .accessibilityText(this.image.name)
       .accessibilitySelected(this.selecting && this.selected)
       .onClick(() => {
-        this.onOpen(this.image);
+        const source: string = fileUri.getUriFromPath(this.coverPath());
+        this.onOpen(this.image, this.thumbnailSource === source ? this.thumbnailUri : '');
       })
 
     }
@@ -269,6 +288,9 @@ export struct TaskCard {
   @Require @Param task: DownloadItem;
   @Param thumbnailSource: string = '';
   @Param firstFramePath: string = '';
+  /** 任务页的动图/实况自动播放（页签 + 页面/前后台 + 用户设置）。 */
+  @Param motionEnabled: boolean = true;
+  @Local private thumbVisible: boolean = false;
   /** 同质列表（筛选到单一状态）不显示重复的状态胶囊。 */
   @Param showStatus: boolean = true;
   @Event onRetryDelivery: (task: DownloadItem) => void = () => {};
@@ -411,6 +433,14 @@ export struct TaskCard {
       Row({ space: Space.s12 }) {
         Stack({ alignContent: Alignment.BottomEnd }) {
           Thumb({ src: this.thumbnailSource, firstFramePath: this.firstFramePath,
+            motion: this.motionEnabled && this.thumbVisible && this.task.status === 'completed'
+              && (this.task.kind === 'livephoto'
+                ? this.task.stillPath.length > 0 && this.task.motionPath.length > 0
+                : this.task.animated),
+            liveStillPath: this.task.kind === 'livephoto' ? this.task.stillPath : '',
+            liveMotionPath: this.task.kind === 'livephoto' ? this.task.motionPath : '',
+            liveMediaWidth: this.task.kind === 'livephoto' ? this.task.imageWidth : 0,
+            liveMediaHeight: this.task.kind === 'livephoto' ? this.task.imageHeight : 0,
             label: kindOf(this.task.name) })
 
           if (this.task.kind === 'livephoto') {
@@ -439,6 +469,9 @@ export struct TaskCard {
         .height(52)
         .borderRadius(Radius.r6)
         .clip(true)
+        .onVisibleAreaChange([0.0, 0.6], (isVisible: boolean, ratio: number): void => {
+          this.thumbVisible = isVisible && ratio >= 0.6;
+        })
         .onClick(() => {
           this.onOpen(this.task);
         })
@@ -1079,10 +1112,16 @@ export struct ImageViewer {
   @Require @Param index: number;
   /** 仅图库磁贴入口传入；任务页为空串，自动退回普通页面转场。 */
   @Param transitionId: string = '';
+  /** 图库入口当前显示的缩略图，只给最初打开的那一页作为首帧占位。 */
+  @Param posterId: string = '';
+  @Param posterUri: string = '';
   /** 改名只在图库里开放；从任务页进来的预览不显示这一项。 */
   @Param renameAllowed: boolean = true;
   /** 文件还没落盘（任务还在下载 / 已失败）时只放大图，不给文件操作。 */
   @Param actionable: boolean = true;
+  /** 已完成记录的应用内原件丢失时，显示恢复与删记录操作。 */
+  @Param missingFile: boolean = false;
+  @Param canRecoverMissing: boolean = false;
   /** 操作区被收起时的解释文案；空则不显示。 */
   @Param hint: string = '';
   @Local private dockWidth: number = 360;
@@ -1101,6 +1140,10 @@ export struct ImageViewer {
   @Event onExport: () => void = () => {
   };
   @Event onDelete: () => void = () => {
+  };
+  @Event onRecoverMissing: () => void = () => {
+  };
+  @Event onDeleteMissing: () => void = () => {
   };
   @Event onEdit: (id: string) => void = (id: string): void => {};
 
@@ -1176,6 +1219,7 @@ export struct ImageViewer {
     Stack({ alignContent: Alignment.Center }) {
       if (slide.stillPath.length > 0 && slide.motionPath.length > 0) {
         LivePhotoSlide({ stillFile: slide.stillPath, motionFile: slide.motionPath,
+          posterUri: slide.id === this.posterId ? this.posterUri : '',
           mediaWidth: slide.width, mediaHeight: slide.height,
           active: this.foreground && slideIndex === this.index && !this.panels.comparison,
           backgroundMode: state.backgroundMode,
@@ -1189,6 +1233,7 @@ export struct ImageViewer {
           onZoomChange: (value: boolean): void => { state.zoomed = value; } })
       } else if (slide.localPath.length > 0 && !slide.animated) {
         ZoomablePreviewImage({ imageId: slide.id, path: slide.localPath, fallbackUri: slide.src,
+          posterUri: slide.id === this.posterId ? this.posterUri : '',
           readingKey: 'local:' + slide.id, allowDismiss: !this.panels.tools && !this.panels.navigation,
           onDismiss: this.onClose,
           label: slide.label,
@@ -1205,6 +1250,7 @@ export struct ImageViewer {
       } else {
         AnimatedPreviewImage({ onTapImage: (): void => { state.toggleControls(this.panels); }, src: slide.src,
           localPath: slide.localPath, name: slide.name,
+          posterUri: slide.id === this.posterId ? this.posterUri : '',
           controlsVisible: state.controlsVisible && !this.panels.tools,
           controlsBottom: state.dockHeight,
           backgroundMode: state.backgroundMode,
@@ -1268,6 +1314,16 @@ export struct ImageViewer {
           this.action('download', '存相册', false, this.onSaveToGallery)
           this.action('share', '分享', false, this.onShare)
           this.moreAction(state)
+        }
+        .width('100%')
+        .justifyContent(FlexAlign.SpaceAround)
+        .padding({ top: Space.s10, bottom: Space.s24 })
+      } else if (this.missingFile) {
+        Row() {
+          if (this.canRecoverMissing) {
+            this.action('download', '重新下载', false, this.onRecoverMissing)
+          }
+          this.action('trash', '删除记录', true, this.onDeleteMissing)
         }
         .width('100%')
         .justifyContent(FlexAlign.SpaceAround)

@@ -14,9 +14,17 @@ export class SafeAreaController {
   @Trace contentTopInsetVp: number = 0;
   @Trace contentBottomInsetVp: number = 0;
   @Trace windowHeightVp: number = 0;
+  /**
+   * 窗口当前宽度（vp）。
+   *
+   * 弹窗之类的**定宽**浮层不能用百分比：部分设备 / 窗口形态下弹窗容器是「随内容宽」，
+   * 百分比会退化成 auto，卡片于是缩成内容宽、还贴着左边（真机实测：927×2064，卡片偏左）。
+   */
+  @Trace windowWidthVp: number = 0;
 
   private mainWindow: window.Window | undefined = undefined;
   private avoidAreaWatch: ((data: window.AvoidAreaOptions) => void) | undefined = undefined;
+  private sizeWatch: ((data: window.Size) => void) | undefined = undefined;
 
   /** For content that intentionally extends beneath the HDS mini title bar. */
   static contentTop(top: number): number {
@@ -44,6 +52,11 @@ export class SafeAreaController {
     };
     try { main.on('avoidAreaChange', this.avoidAreaWatch); }
     catch (error) { hilog.error(0x0000, 'SafeAreaController', 'avoidAreaChange listen failed'); }
+    this.sizeWatch = (data: window.Size): void => {
+      this.refresh();
+    };
+    try { main.on('windowSizeChange', this.sizeWatch); }
+    catch (error) { hilog.error(0x0000, 'SafeAreaController', 'windowSizeChange listen failed'); }
   }
 
   detach(): void {
@@ -51,8 +64,13 @@ export class SafeAreaController {
       try { this.mainWindow.off('avoidAreaChange', this.avoidAreaWatch); }
       catch (error) { hilog.error(0x0000, 'SafeAreaController', 'avoidAreaChange off failed'); }
     }
+    if (this.mainWindow !== undefined && this.sizeWatch !== undefined) {
+      try { this.mainWindow.off('windowSizeChange', this.sizeWatch); }
+      catch (error) { hilog.error(0x0000, 'SafeAreaController', 'windowSizeChange off failed'); }
+    }
     this.mainWindow = undefined;
     this.avoidAreaWatch = undefined;
+    this.sizeWatch = undefined;
     this.keyboardHeight = 0;
   }
 
@@ -96,6 +114,7 @@ export class SafeAreaController {
       this.contentBottomInsetVp = SafeAreaController.contentBottom(
         Layout.tabBarHeight + Layout.tabBarTopPad, this.safeBottom);
       this.windowHeightVp = px2vp(rect.height);
+      this.windowWidthVp = px2vp(rect.width);
     } catch (error) {
       // Keep the last valid geometry while the window is being rotated or resized.
       hilog.error(0x0000, 'SafeAreaController', 'refresh window insets failed');

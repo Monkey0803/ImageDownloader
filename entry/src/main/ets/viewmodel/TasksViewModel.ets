@@ -587,7 +587,7 @@ export class TasksViewModel {
       }
       return;
     }
-    this.ui.openViewer(task, false, [task.id]);
+    this.ui.openViewer(task, false, [task.id], '');
   }
 
   /**
@@ -601,7 +601,7 @@ export class TasksViewModel {
       this.ui.say('这个批次里还没有可以预览的图片');
       return;
     }
-    this.ui.openViewer(member, false, [member.id]);
+    this.ui.openViewer(member, false, [member.id], '');
   }
 
   /** 跳到图库并在搜索框里定位这条任务对应的文件名（去掉扩展名）。 */

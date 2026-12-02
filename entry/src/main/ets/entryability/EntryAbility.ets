@@ -18,6 +18,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { webview } from '@kit.ArkWeb';
 import { safeArea } from '../service/SafeAreaController';
+import { foldState } from '../service/FoldState';
 import { DownloadStore } from '../service/DownloadStore';
 import { ShareInbox } from '../service/ShareInbox';
 import { WidgetLaunch } from '../service/WidgetLaunch';
@@ -105,6 +106,10 @@ export default class EntryAbility extends UIAbility {
     } catch (err) {
       hilog.error(DOMAIN, 'testTag', 'Failed to read the main window. Cause: %{public}s', JSON.stringify(err));
     }
+    // 折展信号只用来选悬停分支；窗口尺寸仍以 onSizeChange / windowSizeChange 为准。
+    foldState.attach(this.context).catch((error: Object): void => {
+      hilog.error(DOMAIN, 'testTag', 'Failed to watch fold state. Cause: %{public}s', JSON.stringify(error));
+    });
   }
 
   private static async applyFullScreen(main: window.Window): Promise<void> {
@@ -118,6 +123,7 @@ export default class EntryAbility extends UIAbility {
 
   onWindowStageDestroy(): void {
     // Main window is destroyed, release UI related resources
+    foldState.detach();
     if (this.mainWindow !== undefined) {
       try {
         safeArea.detach();

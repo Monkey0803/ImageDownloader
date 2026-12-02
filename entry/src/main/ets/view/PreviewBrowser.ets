@@ -6,6 +6,7 @@ import { PreviewCompare } from './PreviewCompare';
 import { PreviewStrip, PreviewThumbnail } from './PreviewStrip';
 import { PreviewTools } from './PreviewTools';
 import { Space } from '../theme/Tokens';
+import { foldState } from '../service/FoldState';
 
 /**
  * 预览外壳共享的交互状态。
@@ -267,7 +268,7 @@ export struct PreviewBrowser {
             this.header()
           }
           .width('100%')
-          .padding({ bottom: this.emphasized ? Space.s24 : Space.s12 })
+          .padding({ bottom: (this.emphasized ? Space.s24 : Space.s12) + foldState.upperGuard() })
           .linearGradient(PreviewChrome.topGradient())
           .hitTestBehavior(HitTestMode.None)
 
@@ -284,7 +285,12 @@ export struct PreviewBrowser {
           .padding({ left: Space.s24, right: Space.s24 })
           .hitTestBehavior(HitTestMode.None)
 
-          this.bottomDock(this.shellState)
+          Column() {
+            this.bottomDock(this.shellState)
+          }
+          .width('100%')
+          // 悬停态把底部操作区压到折痕下方，并留出 40vp 安全间距。
+          .padding({ top: foldState.lowerGuard() })
         }
         .width('100%')
         .height('100%')

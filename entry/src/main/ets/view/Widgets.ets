@@ -160,12 +160,25 @@ export struct IconButton {
   }
 }
 
-/** Recoverable failure or degraded result that stays visible until the user acknowledges it. */
+/**
+ * 常驻提示的内容行：图标 + 文案 + 可选动作 + 关闭。
+ *
+ * 表面（底色 / 圆角 / 阴影 / 沉浸光感材质）由承载它的系统 CustomDialog 容器渲染，
+ * 这里**不能**再画底色或描边 —— 卡片自己涂一层白底会把弹窗容器上的 `systemMaterial`
+ * 整块盖住（见 AGENT.md 坑 10）。成功语气用品牌蓝，红色只留给真正的失败。
+ */
 @ComponentV2
 export struct PersistentNotice {
   @Param text: string = '';
   /** 可选的主动作（例如「查看」刚保存的图片）；空串表示只有关闭。 */
   @Param actionLabel: string = '';
+  /**
+   * 卡片宽度（vp）；0 表示撑满父容器。
+   *
+   * 弹窗容器在部分设备上「随内容宽」，百分比宽度会退化成 auto（卡片缩成内容宽并贴左），
+   * 所以承载它的 `NoticeDialogLatch` 会按窗口宽度算一个定值传进来。
+   */
+  @Param cardWidth: number = 0;
   @Event onAction: () => void = (): void => {};
   @Event onDismiss: () => void = (): void => {};
 
@@ -173,34 +186,39 @@ export struct PersistentNotice {
 
   build() {
     Row({ space: Space.s10 }) {
-      Glyph({ glyph: this.hasAction() ? 'checkCircle' : 'alert', glyphSize: 20,
-        glyphTone: this.hasAction() ? Palette.confirm : Palette.warning, glyphWeight: 1.8 })
+      Stack() {
+        Glyph({ glyph: this.hasAction() ? 'checkCircle' : 'alert', glyphSize: 20,
+          glyphTone: this.hasAction() ? Palette.brand : Palette.warning, glyphWeight: 1.8 })
+      }
+      .width(28)
+      .height(28)
+      .borderRadius(Radius.full)
+      .backgroundColor(this.hasAction() ? Palette.brandFaint : Palette.chipWarnBg)
+
       Text(this.text)
         .fontSize(Font.aux)
         .lineHeight(Font.auxLine)
-        .fontColor(Palette.fontPrimary)
+        .fontColor(TransparentGlass.foreground())
         .layoutWeight(1)
-        .maxLines(4)
+        .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       if (this.hasAction()) {
         Text(this.actionLabel)
           .fontSize(Font.aux)
+          .fontWeight(FontWeight.Medium)
           .fontColor(Palette.brand)
-          .padding({ left: Space.s8, right: Space.s8 })
+          .maxLines(1)
+          .padding({ left: Space.s8, right: Space.s8, top: Space.s6, bottom: Space.s6 })
+          .borderRadius(Radius.r6)
           .accessibilityText(this.actionLabel)
           .onClick((): void => { this.onAction(); })
       }
-      IconButton({ glyph: 'close', glyphSize: 16, diameter: 36, plain: true,
-        accessibilityLabel: '关闭提示', onAction: this.onDismiss })
+      IconButton({ glyph: 'close', glyphSize: 16, diameter: 32, plain: true,
+        tone: TransparentGlass.foreground(), accessibilityLabel: '关闭提示', onAction: this.onDismiss })
     }
-    .width('100%')
-    .constraintSize({ minHeight: 52 })
-    .padding({ left: Space.s12, right: Space.s8, top: Space.s8, bottom: Space.s8 })
-    .borderRadius(Radius.r8)
-    .backgroundColor(Palette.card)
-    .borderWidth(1)
-    .borderColor(this.hasAction() ? Palette.confirm : Palette.warning)
-    .shadow(Shadow.card())
+    .width(this.cardWidth > 0 ? this.cardWidth : '100%')
+    .constraintSize({ minHeight: 56 })
+    .padding({ left: Space.s12, right: Space.s6, top: Space.s10, bottom: Space.s10 })
   }
 }
 

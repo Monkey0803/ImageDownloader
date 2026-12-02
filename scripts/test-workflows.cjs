@@ -237,6 +237,20 @@ const geometry = loader()(path.join(source, 'util/PreviewGeometry.ets')).Preview
 const motion = loader()(path.join(source, 'util/PreviewMotion.ets')).PreviewMotion;
 const reading = loader()(path.join(source, 'model/PreviewReadingState.ets'));
 
+test('fit contains and cover fills while preserving the media aspect ratio', () => {
+  const landscape = { width: 640, height: 480 }, portrait = { width: 480, height: 640 };
+  assert.deepEqual(geometry.fit(landscape, { width: 500, height: 500 }), { width: 500, height: 375 });
+  const covered = geometry.cover(landscape, { width: 500, height: 500 });
+  assert.ok(Math.abs(covered.width / covered.height - 4 / 3) < 0.0001);
+  assert.ok(covered.width >= 500 && covered.height >= 500);
+  const tall = geometry.cover(portrait, { width: 500, height: 500 });
+  assert.ok(Math.abs(tall.width / tall.height - 3 / 4) < 0.0001);
+  assert.deepEqual(geometry.cover({ width: 0, height: 0 }, { width: 500, height: 500 }),
+    { width: 0, height: 0 });
+  assert.deepEqual(geometry.fit({ width: 640, height: 480 }, { width: 0, height: 0 }),
+    { width: 0, height: 0 });
+});
+
 test('fling advances after release, settles in bounds, and is frame-delay bounded', () => {
   const image = { width: 2000, height: 3000 }, viewport = { width: 400, height: 800 };
   let state = { x: 0, y: 0, vx: 1200, vy: -1800 };
@@ -802,11 +816,11 @@ test('external save failure becomes an acknowledged persistent notice', () => {
   assert.equal(store.takeNotice().text, '');
 });
 
-function recoveryHarness(show) {
+function recoveryHarness(show, fileIo = {}) {
   const states = { RUNNING: 1, WAITING: 2, PAUSED: 3, COMPLETED: 4, FAILED: 5, STOPPED: 6, RETRYING: 7 };
   const mocks = {
     '@kit.BasicServicesKit': { request: { agent: { State: states, show } } },
-    '@kit.CoreFileKit': { fileIo: {} },
+    '@kit.CoreFileKit': { fileIo },
     '@kit.ArkWeb': { webview: {} },
     '@kit.ArkTS': { util: {} },
     '@kit.ImageKit': { image: {} },
@@ -879,6 +893,67 @@ test('resume succeeds when a running callback arrives before resume resolves', a
   assert.equal(await store.resume(item), true);
   assert.equal(item.status, 'running');
   assert.equal(item.recoveryMessage, '正在确认继续位置');
+});
+
+test('missing-file recovery reuses the original record and rejects an active same source', () => {
+  const { store, item } = recoveryHarness(async () => ({}));
+  item.status = 'completed';
+  item.origin = 'download';
+  item.url = 'https://image.test/original.jpg';
+  item.kind = 'image';
+  item.path = '/missing.jpg';
+  const peer = { id: 'peer', origin: 'download', url: item.url, kind: item.kind, status: 'running' };
+  store.downloads.push(peer);
+  store.exists = () => false;
+  store.pump = () => {};
+  assert.equal(store.recoverMissing(item), 'active_source');
+  peer.status = 'failed';
+  assert.equal(store.recoverMissing(item), 'started');
+  assert.equal(store.downloads[0], item);
+  assert.equal(item.status, 'queued');
+  assert.equal(item.missingRecovery, true);
+});
+
+test('failed missing-file recovery returns to a retryable gallery placeholder', () => {
+  const { store, item } = recoveryHarness(async () => ({}));
+  item.status = 'running';
+  item.missingRecovery = true;
+  item.url = 'https://image.test/original.jpg';
+  item.path = '/missing.jpg';
+  item.attempts = 1;
+  store.pump = () => {};
+  store.discard = async () => {};
+  store.fail(item, 'HTTP 404');
+  assert.equal(item.status, 'completed');
+  assert.equal(item.missingRecovery, false);
+  assert.match(item.recoveryMessage, /重新下载失败/);
+});
+
+test('successful missing-file recovery preserves gallery time and skips external delivery', async () => {
+  const files = new Set(['/original.jpg']);
+  const fileIo = {
+    accessSync: (file) => files.has(file),
+    statSync: () => ({ size: 55 }),
+    renameSync: (from, to) => { files.delete(from); files.add(to); }
+  };
+  const { store, item } = recoveryHarness(async () => ({}), fileIo);
+  let delivered = 0;
+  item.status = 'running';
+  item.missingRecovery = true;
+  item.path = '/original.jpg';
+  item.name = 'original.jpg';
+  item.finishedAt = 123;
+  store.finishContent = async () => {};
+  store.delivery = { deliver: () => { delivered++; } };
+  store.noteCompleted = () => {};
+  store.checkBatch = () => {};
+  store.pump = () => {};
+  await store.complete(item);
+  assert.equal(item.status, 'completed');
+  assert.equal(item.missingRecovery, false);
+  assert.equal(item.finishedAt, 123);
+  assert.equal(item.size, 55);
+  assert.equal(delivered, 0);
 });
 
 

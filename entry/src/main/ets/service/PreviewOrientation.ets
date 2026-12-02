@@ -24,4 +24,22 @@ export class PreviewOrientation {
       if (target !== undefined) { await target.setPreferredOrientation(this.previous); }
     }).catch((): void => {});
   }
+
+  /**
+   * 折展后重新选一次方向。
+   *
+   * 同一折叠状态内只锁一次：折展时先解锁，让系统按新的窗口比例给方向，再把预览页的
+   * 「允许跟随系统旋转」重新挂上。只切 `UNSPECIFIED` / `AUTO_ROTATION_RESTRICTED`，
+   * 不显式指定横竖屏，用户开着旋转锁时行为不变。
+   */
+  reapplyOnFoldChange(): void {
+    PreviewOrientation.pending = PreviewOrientation.pending.then(async (): Promise<void> => {
+      const target: window.Window | undefined = this.target;
+      if (target === undefined) { return; }
+      await target.setPreferredOrientation(window.Orientation.UNSPECIFIED);
+      await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 0); });
+      if (this.target !== target) { return; }
+      await target.setPreferredOrientation(window.Orientation.AUTO_ROTATION_RESTRICTED);
+    }).catch((): void => {});
+  }
 }

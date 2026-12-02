@@ -17,6 +17,7 @@ import { TRASH_STORE, TrashEntry } from '../service/TrashStore';
 import { TapShare } from '../service/TapShare';
 import { LibraryFlowRow, LibraryFlowRows } from './LibraryFlowRows';
 import { ResponsiveLayout } from '../util/ResponsiveLayout';
+import { ScrollAnchor } from '../util/ScrollAnchor';
 
 export class LibraryDateGroup {
   /** 分组键（YYYY-MM-DD），只用于稳定标识，不直接显示。 */
@@ -41,6 +42,7 @@ export class LibraryViewModel {
   private ui: UiPort = new UiPort();
   private scroller: Scroller = new Scroller();
   private firstVisibleFlowIndex: number = 0;
+  private restoringAnchor: boolean = false;
   readonly flowRows: LibraryFlowRows = new LibraryFlowRows();
   @Trace flowSections: WaterFlowSections = new WaterFlowSections();
   private flowSectionSignature: string = '';
@@ -180,7 +182,33 @@ export class LibraryViewModel {
     const previous: number = ResponsiveLayout.libraryColumns(this.layoutWidth, this.squareTiles());
     const next: number = ResponsiveLayout.libraryColumns(width, this.squareTiles());
     this.layoutWidth = width;
-    if (previous !== next) { this.updateFlowRows(); }
+    if (previous === next) { return; }
+    const anchor: string = ScrollAnchor.keyAt(this.rowKeys(), this.firstVisibleFlowIndex);
+    this.updateFlowRows();
+    this.restoreAnchor(anchor);
+  }
+
+  private rowKeys(): string[] {
+    const keys: string[] = [];
+    const count: number = this.flowRows.totalCount();
+    for (let index: number = 0; index < count; index++) { keys.push(this.flowRows.getData(index).key); }
+    return keys;
+  }
+
+  /** 断点重排后回到同一行；被筛掉的项找不到时保持当前位置。 */
+  private restoreAnchor(anchor: string): void {
+    const target: number = ScrollAnchor.indexOf(this.rowKeys(), anchor);
+    if (target <= 0) { return; }
+    this.restoringAnchor = true;
+    setTimeout((): void => {
+      try { this.scroller.scrollToIndex(target, false, ScrollAlign.START); } catch (error) {}
+      this.restoringAnchor = false;
+    }, 0);
+  }
+
+  noteVisibleIndex(first: number): void {
+    if (this.restoringAnchor) { return; }
+    this.markScrolled(first);
   }
 
   startSimilar(scope: string = 'current'): void {
@@ -242,7 +270,7 @@ export class LibraryViewModel {
     const first: DownloadItem = valid.find((item: DownloadItem): boolean =>
       item.id === group.representativeId) ?? valid[0];
     this.ui.openViewer(first, true, group.ids.filter((id: string): boolean =>
-      valid.some((item: DownloadItem): boolean => item.id === id)));
+      valid.some((item: DownloadItem): boolean => item.id === id)), '');
   }
 
   similarItem(id: string): DownloadItem | undefined {
@@ -545,7 +573,7 @@ export class LibraryViewModel {
   @Computed
   get collections(): CollectionSummary[] {
     return CollectionGroups.summaries(this.downloads.filter((item: DownloadItem): boolean =>
-      item.status === 'completed' && item.batchId.length === 0), this.zips, [], []);
+      (item.status === 'completed' || item.missingRecovery) && item.batchId.length === 0), this.zips, [], []);
   }
 
   @Computed
@@ -571,7 +599,7 @@ export class LibraryViewModel {
    */
   @Computed
   get imageCount(): number {
-    return this.downloads.filter((item: DownloadItem): boolean => item.status === 'completed'
+    return this.downloads.filter((item: DownloadItem): boolean => (item.status === 'completed' || item.missingRecovery)
       && item.batchId.length === 0).length;
   }
 
@@ -579,7 +607,7 @@ export class LibraryViewModel {
   get imageBytes(): number {
     let bytes: number = 0;
     for (const item of this.downloads) {
-      if (item.status === 'completed' && item.batchId.length === 0) {
+      if ((item.status === 'completed' || item.missingRecovery) && item.batchId.length === 0) {
         bytes += item.size + item.auxSize;
       }
     }
@@ -1024,10 +1052,10 @@ export class LibraryViewModel {
     });
   }
 
-  openImage(item: DownloadItem): void {
+  openImage(item: DownloadItem, thumbnailUri: string = ''): void {
     // 图库进预览可以改名，并带上当前显示的整批图片：预览页左右滑动就是在这批图之间换
     // （搜索后只在结果里滑）。
-    this.ui.openViewer(item, true, this.images.map((entry: DownloadItem): string => entry.id));
+    this.ui.openViewer(item, true, this.images.map((entry: DownloadItem): string => entry.id), thumbnailUri);
   }
 
   /** 文件操作的返回值本身就是给用户看的话；空串表示不用吭声（如分享面板被划掉）。 */

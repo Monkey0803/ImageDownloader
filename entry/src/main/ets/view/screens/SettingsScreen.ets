@@ -138,8 +138,8 @@ export struct SettingsScreen {
 
                 ListRow({
                   glyph: 'image',
-                  heading: '图库动图自动播放',
-                  aux: '仅图库中可见的动图会播放；关闭后只显示首帧'
+                  heading: '图片动图自动播放',
+                  aux: '图库与任务中可见的动图/实况会播放；关闭后只显示首帧'
                 }) {
                   Toggle({ type: ToggleType.Switch, isOn: this.settings.galleryAutoplay })
                     .selectedColor(Palette.brand)
