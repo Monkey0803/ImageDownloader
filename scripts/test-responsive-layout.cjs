@@ -7,7 +7,6 @@ const { loader } = require('./lib/arkts-test-loader.cjs');
 const source = path.resolve(__dirname, '../entry/src/main/ets');
 const { ResponsiveLayout } = loader()(path.join(source, 'util/ResponsiveLayout.ets'));
 const { FoldGeometry, FoldRect, FoldRegion } = loader()(path.join(source, 'util/FoldGeometry.ets'));
-const { ScrollAnchor } = loader()(path.join(source, 'util/ScrollAnchor.ets'));
 
 test('discover grid adapts at narrow and wide breakpoints', () => {
   assert.equal(ResponsiveLayout.discoverColumns(320), 2);
@@ -84,16 +83,4 @@ test('vertical crease does not split the page into upper and lower halves', () =
   const split = FoldGeometry.split(region, 1000);
   assert.equal(split.upperBottom, 1000);
   assert.equal(split.lowerTop, 0);
-});
-
-test('scroll anchor restores the row key after a grid rebuild', () => {
-  const before = ['image|a', 'image|b', 'image|c'];
-  assert.equal(ScrollAnchor.keyAt(before, 1), 'image|b');
-  assert.equal(ScrollAnchor.keyAt(before, -1), '');
-  assert.equal(ScrollAnchor.keyAt(before, 9), '');
-  // 列数变化后行顺序可能不同，按 key 找回新下标。
-  const after = ['image|c', 'image|a', 'image|b', 'image|d'];
-  assert.equal(ScrollAnchor.indexOf(after, 'image|b'), 2);
-  assert.equal(ScrollAnchor.indexOf(after, ''), -1);
-  assert.equal(ScrollAnchor.indexOf(after, 'image|missing'), -1);
 });

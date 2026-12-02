@@ -69,16 +69,13 @@ export class NoticeDialogLatch {
     if (this.released || text.length === 0) {
       return;
     }
-    const replacing: boolean = this.dialogId >= 0;
     this.text = text;
     this.action = action;
     if (this.suspended) {
       return;
     }
     // 内容变了只能换一个框：openCustomDialog 不支持原地改 builder 的内容。
-    if (replacing) {
-      this.close();
-    }
+    this.close();
     this.open();
   }
 
@@ -159,15 +156,21 @@ export class NoticeDialogLatch {
     };
     ui.getPromptAction().openCustomDialog(options).then((id: number): void => {
       this.opening = false;
-      if (this.released || this.suspended || this.text.length === 0) {
+      if (generation !== this.generation || this.released || this.suspended || this.text.length === 0) {
         this.closeId(id);
+        // 在途请求已经过期；串行打开最新内容，避免多个系统弹窗同时在途。
+        this.open();
         return;
       }
       this.dialogId = id;
     }).catch((error: BusinessError): void => {
       this.opening = false;
+      if (generation !== this.generation) {
+        this.open();
+        return;
+      }
       const fallback: ((text: string) => void) | undefined = this.fallback;
-      if (fallback !== undefined && this.text.length > 0) {
+      if (fallback !== undefined && this.text.length > 0 && !this.suspended && !this.released) {
         fallback(this.text);
       }
       console.error('open notice dialog failed: ' + error.code.toString());
@@ -175,6 +178,8 @@ export class NoticeDialogLatch {
   }
 
   private close(): void {
+    // suspend / dismiss / relayout 也必须使尚未返回 id 的请求失效。
+    this.generation++;
     const id: number = this.dialogId;
     this.dialogId = -1;
     if (id >= 0) {

@@ -5,39 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const ts = require(process.env.ARKTS_TEST_TYPESCRIPT ||
-  '/Applications/DevEco-Studio.app/Contents/tools/ohpm/node_modules/typescript');
+const { loader } = require('./lib/arkts-test-loader.cjs');
 const root = path.resolve(__dirname, '..');
 const source = path.join(root, 'entry/src/main/ets');
-
-function loader(mocks = {}) {
-  const modules = new Map();
-  class MockWaterFlowSections {
-    constructor() { this.sections = []; }
-    splice(start, deleteCount, sections) { this.sections.splice(start, deleteCount, ...sections); }
-  }
-  function load(filename) {
-    if (Object.hasOwn(mocks, filename)) return mocks[filename];
-    if (modules.has(filename)) return modules.get(filename).exports;
-    const module = { exports: {} };
-    modules.set(filename, module);
-    const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-      compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS,
-        experimentalDecorators: true }
-    }).outputText;
-    const localRequire = (id) => {
-      if (Object.hasOwn(mocks, id)) return mocks[id];
-      if (!id.startsWith('.')) throw new Error('Unmocked native import: ' + id);
-      return load(path.resolve(path.dirname(filename), id + '.ets'));
-    };
-    new Function('require', 'exports', 'module', 'ObservedV2', 'Trace', 'Computed', 'Monitor',
-      'Scroller', 'WaterFlowSections', 'canIUse', output)(localRequire, module.exports, module,
-      (value) => value, () => {}, () => {}, () => {}, class {}, MockWaterFlowSections,
-      mocks.canIUse || (() => true));
-    return module.exports;
-  }
-  return load;
-}
 
 const fixtureLoad = loader({
   '@ohos/hypium': {
@@ -529,6 +499,7 @@ function discoveryPreviewHarness() {
   }
   mocks['@kit.ArkWeb'] = { webview: { WebviewController: class {} } };
   mocks['@kit.CoreFileKit'] = { fileUri: { getUriFromPath: (value) => 'file://' + value } };
+  mocks[path.join(source, 'util/ScrollAnchor.ets')] = loader()(path.join(source, 'util/ScrollAnchor.ets'));
   const queued = [];
   const { DownloadAdmission } = loader()(path.join(source, 'service/DownloadAdmission.ets'));
   mocks[path.join(source, 'service/DownloadAdmission.ets')] = { DownloadAdmission };

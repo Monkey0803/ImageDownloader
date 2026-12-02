@@ -1,5 +1,6 @@
 import { DownloadItem, ZipItem } from '../model/Models';
 import { LIBRARY_IMAGES, LIBRARY_ZIPS } from '../model/Navigation';
+import { DownloadAvailability, DownloadAvailabilityCache } from '../service/DownloadAvailability';
 import { DownloadStore } from '../service/DownloadStore';
 import { ActionOutcome, ExportEntry, exportFile, exportFiles, shareFile, shareFiles } from '../service/FileActions';
 import { UiPort } from '../service/UiPort';
@@ -17,7 +18,7 @@ import { TRASH_STORE, TrashEntry } from '../service/TrashStore';
 import { TapShare } from '../service/TapShare';
 import { LibraryFlowRow, LibraryFlowRows } from './LibraryFlowRows';
 import { ResponsiveLayout } from '../util/ResponsiveLayout';
-import { ScrollAnchor } from '../util/ScrollAnchor';
+import { ScrollAnchorRestorer } from '../util/ScrollAnchor';
 
 export class LibraryDateGroup {
   /** 分组键（YYYY-MM-DD），只用于稳定标识，不直接显示。 */
@@ -42,11 +43,13 @@ export class LibraryViewModel {
   private ui: UiPort = new UiPort();
   private scroller: Scroller = new Scroller();
   private firstVisibleFlowIndex: number = 0;
-  private restoringAnchor: boolean = false;
+  private readonly anchor: ScrollAnchorRestorer = new ScrollAnchorRestorer();
   readonly flowRows: LibraryFlowRows = new LibraryFlowRows();
   @Trace flowSections: WaterFlowSections = new WaterFlowSections();
   private flowSectionSignature: string = '';
   private layoutWidth: number = 0;
+  private readonly availabilityCache: DownloadAvailabilityCache = new DownloadAvailabilityCache(false);
+  private fileAvailability: Map<string, DownloadAvailability> = new Map<string, DownloadAvailability>();
 
   @Trace downloads: DownloadItem[] = [];
   @Trace zips: ZipItem[] = [];
@@ -156,9 +159,12 @@ export class LibraryViewModel {
         for (const image of group.items) {
           const row: LibraryFlowRow = new LibraryFlowRow();
           row.key = 'image|' + image.id; row.kind = 'image'; row.image = image;
+          const available: DownloadAvailability = this.fileAvailability.get(image.id) ?? new DownloadAvailability();
+          row.missingOriginal = available.missing; row.recoveringMissing = available.recovering;
           row.state = image.path + '|' + image.stillPath + '|' + image.imageWidth.toString()
             + '|' + image.imageHeight.toString() + '|' + this.selecting.toString()
-            + '|' + this.isSelected(image.id).toString(); rows.push(row);
+            + '|' + this.isSelected(image.id).toString() + '|' + row.missingOriginal.toString()
+            + '|' + row.recoveringMissing.toString(); rows.push(row);
         }
         sections.push({ itemsCount: group.items.length, crossCount: crossCount,
           columnsGap: gridGap, rowsGap: gridGap,
@@ -183,31 +189,15 @@ export class LibraryViewModel {
     const next: number = ResponsiveLayout.libraryColumns(width, this.squareTiles());
     this.layoutWidth = width;
     if (previous === next) { return; }
-    const anchor: string = ScrollAnchor.keyAt(this.rowKeys(), this.firstVisibleFlowIndex);
+    const anchor: string = this.anchor.capture(this.flowRows, this.firstVisibleFlowIndex);
     this.updateFlowRows();
-    this.restoreAnchor(anchor);
-  }
-
-  private rowKeys(): string[] {
-    const keys: string[] = [];
-    const count: number = this.flowRows.totalCount();
-    for (let index: number = 0; index < count; index++) { keys.push(this.flowRows.getData(index).key); }
-    return keys;
-  }
-
-  /** 断点重排后回到同一行；被筛掉的项找不到时保持当前位置。 */
-  private restoreAnchor(anchor: string): void {
-    const target: number = ScrollAnchor.indexOf(this.rowKeys(), anchor);
-    if (target <= 0) { return; }
-    this.restoringAnchor = true;
-    setTimeout((): void => {
-      try { this.scroller.scrollToIndex(target, false, ScrollAlign.START); } catch (error) {}
-      this.restoringAnchor = false;
-    }, 0);
+    this.anchor.restore(this.flowRows, anchor, (index: number): void => {
+      try { this.scroller.scrollToIndex(index, false, ScrollAlign.START); } catch (error) {}
+    });
   }
 
   noteVisibleIndex(first: number): void {
-    if (this.restoringAnchor) { return; }
+    if (this.anchor.restoring()) { return; }
     this.markScrolled(first);
   }
 
@@ -383,6 +373,8 @@ export class LibraryViewModel {
   }
 
   async refreshCatalog(): Promise<void> {
+    this.refreshFileAvailability(true);
+    this.updateFlowRows();
     await LIBRARY_CATALOG.reconcile(this.downloads.slice());
     this.catalogChanged();
     if (this.similarChecked && this.similarGroups.some((group: SimilarGroup): boolean =>
@@ -622,6 +614,8 @@ export class LibraryViewModel {
     this.ui = ui;
   }
 
+  cancelScrollRestore(): void { this.anchor.cancel(); }
+
   scrollController(): Scroller {
     return this.scroller;
   }
@@ -651,9 +645,15 @@ export class LibraryViewModel {
     this.scroller.scrollEdge(Edge.Top);
   }
 
+  /** 文件检查只在数据同步或重返图库时执行，筛选、选中和重排复用快照。 */
+  private refreshFileAvailability(force: boolean = false): void {
+    this.fileAvailability = this.availabilityCache.refresh(this.downloads, DownloadStore.exists, force);
+  }
+
   sync(): void {
     const before: string = this.duplicateSignature(this.downloads);
     this.downloads = DownloadStore.downloads.slice();
+    this.refreshFileAvailability();
     this.zips = DownloadStore.zips.slice();
     this.trashEntries = TRASH_STORE.list();
     if (this.collectionFilter !== '*' && !this.collections.some((group: CollectionSummary): boolean =>

@@ -1,3 +1,4 @@
+import { ScrollAnchorSource } from '../util/ScrollAnchor';
 import { PictureItem } from '../model/Models';
 
 export class DiscoverFlowRow {
@@ -8,10 +9,11 @@ export class DiscoverFlowRow {
 }
 
 /** Stable source for the lazy discover result flow. */
-export class DiscoverFlowRows implements IDataSource {
+export class DiscoverFlowRows implements IDataSource, ScrollAnchorSource {
   private items: DiscoverFlowRow[] = [];
   private listeners: DataChangeListener[] = [];
 
+  getKey(index: number): string { return this.items[index].key; }
   totalCount(): number { return this.items.length; }
   getData(index: number): DiscoverFlowRow { return this.items[index]; }
 

@@ -11,9 +11,10 @@ function viewerHarness() {
   const listeners = new Set();
   const records = [];
   const existing = new Set();
+  const fileChecks = [];
   const store = {
     downloads: records,
-    exists: (file) => existing.has(file),
+    exists: (file) => { fileChecks.push(file); return existing.has(file); },
     subscribe: (listener) => listeners.add(listener),
     unsubscribe: (listener) => listeners.delete(listener),
     renameDownload: (item, name) => { item.name = name; listeners.forEach((listener) => listener()); return true; },
@@ -52,7 +53,7 @@ function viewerHarness() {
     stillPath: '', motionPath: '', status: 'completed', kind: 'image', animated: false,
     missingRecovery: false, size: 10, finishedAt: 1, name: id + '.jpg', note: '',
     receipt: { status: '', message: '' } });
-  return { ViewerViewModel, records, existing, listeners, make };
+  return { ViewerViewModel, records, existing, listeners, make, fileChecks };
 }
 
 test('viewer opens the requested image and keeps its order after store refresh', () => {
@@ -142,6 +143,60 @@ test('viewer refuses missing-file recovery while the same source is active', () 
   assert.equal(vm.recoverCurrent(), 'active_source');
   assert.equal(missing.status, 'completed');
   vm.stop();
+});
+
+test('viewer invalidates cached local sources when files disappear or return', () => {
+  const h = viewerHarness();
+  const item = h.make('a');
+  h.records.push(item); h.existing.add('/a');
+  const vm = new h.ViewerViewModel(); vm.start({ id: 'a' });
+  const initial = vm.slides;
+  item.processed = 5; vm.refresh();
+  assert.equal(vm.slides, initial, 'progress keeps stable slides');
+  h.existing.delete('/a'); vm.refresh();
+  assert.equal(vm.local, false);
+  assert.equal(vm.slides[0].downloaded, false);
+  assert.equal(vm.slides[0].src, item.url);
+  assert.equal(vm.slides[0].localPath, '');
+  assert.equal(vm.missingOriginal(), true);
+  h.existing.add('/a'); vm.refresh();
+  assert.equal(vm.local, true);
+  assert.equal(vm.slides[0].downloaded, true);
+  assert.equal(vm.slides[0].src, 'file:///a');
+  vm.stop();
+});
+
+test('viewer progress notifications reuse files while explicit refresh checks external changes', () => {
+  const h = viewerHarness(); const a = h.make('a'), b = h.make('b');
+  h.records.push(a, b); h.existing.add('/a'); h.existing.add('/b');
+  const vm = new h.ViewerViewModel(); vm.start({ id: 'a', ids: ['a', 'b'] });
+  h.fileChecks.length = 0; a.processed = 8;
+  h.listeners.forEach(listener => listener());
+  assert.deepEqual(h.fileChecks, [], 'progress must not scan the gallery');
+  b.path = '/renamed'; h.listeners.forEach(listener => listener());
+  assert.deepEqual(h.fileChecks, ['/renamed'], 'only changed paths are rechecked');
+  assert.equal(vm.slides[1].downloaded, false);
+  h.fileChecks.length = 0; vm.setIndex(1);
+  assert.deepEqual(h.fileChecks, ['/renamed'], 'swiping rechecks only the selected image');
+  h.existing.delete('/a'); vm.setIndex(0);
+  assert.equal(vm.local, false); assert.equal(vm.slides[0].src, a.url);
+  vm.stop();
+});
+
+test('viewer refreshes live-photo components independently of the archive record', () => {
+  const h = viewerHarness(); const item = h.make('live');
+  Object.assign(item, { kind: 'livephoto', stillPath: '/still', motionPath: '/motion' });
+  h.records.push(item); ['/live', '/still', '/motion'].forEach(p => h.existing.add(p));
+  const vm = new h.ViewerViewModel(); vm.start({ id: 'live' });
+  h.existing.delete('/motion'); vm.refresh();
+  assert.equal(vm.slides[0].motionPath, '');
+  assert.equal(vm.slides[0].stillPath, '/still');
+  h.existing.delete('/still'); vm.refresh();
+  assert.equal(vm.slides[0].stillPath, '');
+  assert.equal(vm.slides[0].localPath, '');
+  h.existing.add('/still'); h.existing.add('/motion'); vm.refresh();
+  assert.equal(vm.slides[0].src, 'file:///still');
+  assert.equal(vm.slides[0].motionPath, '/motion'); vm.stop();
 });
 
 test('preview tools ignore metadata from a previously selected image', async () => {

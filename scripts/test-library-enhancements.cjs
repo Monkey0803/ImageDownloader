@@ -1347,6 +1347,7 @@ function libraryVmHarness(config = {}) {
   class FakeStore {
     static downloads = [];
     static zips = [];
+    static exists = path => config.exists ? config.exists(path) : true;
   }
   class FakePort {
     messages = [];
@@ -1405,6 +1406,31 @@ function libraryVmHarness(config = {}) {
   vm.attach(port);
   return { h, vm, port, store: FakeStore, ocrCalls, similarCalls };
 }
+
+caseTest('library rows expose file availability and notify when missing files return', () => {
+  const existing = new Set();
+  let reads = 0;
+  const v = libraryVmHarness({ exists: path => { reads++; return existing.has(path); } });
+  const item = completed('a', 'a.png');
+  v.store.downloads = [item]; v.vm.sync();
+  const find = () => Array.from({ length: v.vm.flowRows.totalCount() },
+    (_, i) => v.vm.flowRows.getData(i)).find(row => row.kind === 'image');
+  assert.equal(find().missingOriginal, true);
+  assert.equal(find().recoveringMissing, false);
+  const baselineReads = reads;
+  item.processed = 5; v.vm.sync();
+  assert.equal(reads, baselineReads, 'download progress reuses file snapshots');
+  v.vm.setLayoutWidth(840); v.vm.updateFlowRows(); v.vm.cancelScrollRestore();
+  assert.equal(reads, baselineReads, 'layout and selection rendering reuse the file snapshot');
+  const changed = [];
+  v.vm.flowRows.registerDataChangeListener({ onDataReloaded() {}, onDataChange: i => changed.push(i) });
+  existing.add(item.path); v.vm.refreshFileAvailability(true); v.vm.updateFlowRows();
+  assert.equal(find().missingOriginal, false);
+  assert.ok(changed.some(i => v.vm.flowRows.getData(i).kind === 'image'));
+  existing.delete(item.path); item.missingRecovery = true; item.status = 'queued'; v.vm.sync();
+  assert.equal(find().missingOriginal, false);
+  assert.equal(find().recoveringMissing, true);
+});
 
 caseTest('similar view model snapshots current scope and opens only the chosen group', async () => {
   const v = libraryVmHarness();

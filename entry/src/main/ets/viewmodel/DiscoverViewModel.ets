@@ -28,7 +28,7 @@ import { UiPort } from '../service/UiPort';
 import { ScreenMetrics } from '../theme/Metrics';
 import { formatBytes } from '../theme/Tokens';
 import { ResponsiveLayout } from '../util/ResponsiveLayout';
-import { ScrollAnchor } from '../util/ScrollAnchor';
+import { ScrollAnchorRestorer } from '../util/ScrollAnchor';
 import { DiscoverFlowRow, DiscoverFlowRows } from './DiscoverFlowRows';
 
 /**
@@ -54,7 +54,7 @@ export class DiscoverViewModel {
   private layoutWidth: number = 0;
   /** 当前首个可见行的下标与「正在恢复」标记：断点重排后按 key 找回位置。 */
   private firstVisibleFlowIndex: number = 0;
-  private restoringAnchor: boolean = false;
+  private readonly anchor: ScrollAnchorRestorer = new ScrollAnchorRestorer();
 
   /** Resolve a result into the local/remote asset shown by preview tools and comparison. */
   previewAsset(item: PictureItem): PreviewAsset {
@@ -396,33 +396,17 @@ export class DiscoverViewModel {
     const next: number = ResponsiveLayout.discoverColumns(width);
     this.layoutWidth = width;
     if (previous === next) { return; }
-    const anchor: string = ScrollAnchor.keyAt(this.rowKeys(), this.firstVisibleFlowIndex);
+    const anchor: string = this.anchor.capture(this.flowRows, this.firstVisibleFlowIndex);
     this.updateFlowRows();
-    this.restoreAnchor(anchor);
+    this.anchor.restore(this.flowRows, anchor, (index: number): void => {
+      try { this.scroller.scrollToIndex(index, false, ScrollAlign.START); } catch (error) {}
+    });
   }
 
   /** 图库/发现共用：WaterFlow 的 `onScrollIndex` 只记下标，真正的锚点是行 key。 */
   noteVisibleIndex(first: number): void {
-    if (this.restoringAnchor) { return; }
+    if (this.anchor.restoring()) { return; }
     this.firstVisibleFlowIndex = first;
-  }
-
-  private rowKeys(): string[] {
-    const keys: string[] = [];
-    const count: number = this.flowRows.totalCount();
-    for (let index: number = 0; index < count; index++) { keys.push(this.flowRows.getData(index).key); }
-    return keys;
-  }
-
-  /** 跨断点重排后回到同一项；找不到（被筛选掉）时保持顶部。 */
-  private restoreAnchor(anchor: string): void {
-    const target: number = ScrollAnchor.indexOf(this.rowKeys(), anchor);
-    if (target <= 0) { return; }
-    this.restoringAnchor = true;
-    setTimeout((): void => {
-      try { this.scroller.scrollToIndex(target, false, ScrollAlign.START); } catch (error) {}
-      this.restoringAnchor = false;
-    }, 0);
   }
 
   namePreview(): string[] {
@@ -669,6 +653,8 @@ export class DiscoverViewModel {
   }
 
   /** 交给 `Scroll(scroller)`。 */
+  cancelScrollRestore(): void { this.anchor.cancel(); }
+
   scrollController(): Scroller {
     return this.scroller;
   }
@@ -1370,6 +1356,7 @@ export class DiscoverViewModel {
 
   /** 页面销毁 / 换页时停掉排队中的重扫（页面没了还继续注入脚本是白跑）。 */
   cancelScan(preserveInspection: boolean = false): void {
+    this.cancelScrollRestore();
     if (this.batchResolving || this.batchHandling) { this.cancelBatchPages(); }
     this.scanner.invalidate();
     this.scanning = false;

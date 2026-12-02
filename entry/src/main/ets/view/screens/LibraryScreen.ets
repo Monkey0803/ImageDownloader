@@ -225,6 +225,8 @@ export struct LibraryScreen {
     } else if (row.kind === 'image' && row.image !== undefined) {
       ShotTile({
         image: row.image,
+        missingOriginal: row.missingOriginal,
+        recoveringMissing: row.recoveringMissing,
         square: this.library.squareTiles(),
         selecting: this.library.selecting,
         selected: this.library.isSelected(row.image.id),

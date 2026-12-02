@@ -202,6 +202,7 @@ struct Index {
     this.syncNoticeDialog();
     this.toast.cancel();
     this.library.stopTapShare();
+    this.library.cancelScrollRestore();
     this.discover.browserPanel = '';
     this.discover.cancelScan(this.previewOpen);
     this.library.cancelAnalysis();
@@ -250,6 +251,7 @@ struct Index {
    */
   aboutToDisappear(): void {
     this.library.stopTapShare();
+    this.library.cancelScrollRestore();
     this.discover.stopBatchPages();
     this.library.cancelAnalysis();
     this.library.cancelSimilar();
@@ -562,6 +564,7 @@ struct Index {
         this.library.cancelAnalysis();
         this.library.cancelSimilar();
         this.library.stopTapShare();
+        this.library.cancelScrollRestore();
       }
       if (index !== TAB_TASKS) {
         this.tasks.endSearch();

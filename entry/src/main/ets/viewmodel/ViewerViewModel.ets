@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { fileUri } from '@kit.CoreFileKit';
+import { DownloadAvailability, DownloadAvailabilityCache } from '../service/DownloadAvailability';
 import { DownloadItem } from '../model/Models';
 import { ViewerSlide } from '../model/PreviewAsset';
 import { DownloadStore, StoreNotice } from '../service/DownloadStore';
@@ -36,10 +37,11 @@ export class ViewerViewModel {
    */
   private itemById: Map<string, DownloadItem> = new Map<string, DownloadItem>();
   /** slides 的内容签名；只有增删、改名、状态或落盘路径变化时才重建。 */
+  private readonly availabilityCache: DownloadAvailabilityCache = new DownloadAvailabilityCache();
   private slideSignature: string = '';
   /** 图库入口启用共享元素；滑图后关闭时应回到当前缩略图，而不是最初那张。 */
   private transitionEnabled: boolean = false;
-  private listener: () => void = (): void => { this.refresh(); };
+  private listener: () => void = (): void => { this.refresh(false); };
 
   start(params: ViewerRequest | undefined): void {
     const startId: string = typeof params?.id === 'string' ? params.id : '';
@@ -69,13 +71,11 @@ export class ViewerViewModel {
     return id.length > 0 ? this.itemById.get(id) : undefined;
   }
 
-  private slideOf(item: DownloadItem): ViewerSlide {
-    const landed: boolean = item.status === 'completed' && DownloadStore.exists(item.path);
+  private slideOf(item: DownloadItem, available: DownloadAvailability): ViewerSlide {
+    const landed: boolean = available.original;
     const live: boolean = item.kind === 'livephoto';
-    const still: string = live && item.stillPath.length > 0 && DownloadStore.exists(item.stillPath)
-      ? item.stillPath : '';
-    const motion: string = live && item.motionPath.length > 0 && DownloadStore.exists(item.motionPath)
-      ? item.motionPath : '';
+    const still: string = available.stillPath;
+    const motion: string = available.motionPath;
     const slide: ViewerSlide = new ViewerSlide();
     slide.id = item.id;
     slide.libraryId = landed ? item.id : '';
@@ -98,19 +98,22 @@ export class ViewerViewModel {
   }
 
   /** 一页 slides 的内容签名；进度类的 `processed` 不参与，避免下载通知触发整批重建。 */
-  private signatureOf(items: DownloadItem[]): string {
+  private signatureOf(items: DownloadItem[], availability: DownloadAvailability[]): string {
     let signature: string = '';
-    for (const item of items) {
+    for (let index: number = 0; index < items.length; index++) {
+      const item: DownloadItem = items[index];
       signature += item.id + '|' + item.status + '|' + item.name + '|' + item.path + '|' + item.stillPath
         + '|' + item.motionPath + '|' + item.size.toString() + '|' + item.finishedAt.toString()
         + '|' + (Number.isFinite(item.imageWidth) ? item.imageWidth : 0).toString() + 'x'
         + (Number.isFinite(item.imageHeight) ? item.imageHeight : 0).toString()
-        + '|' + item.url + '|' + item.sourcePage + '|' + item.kind + '|' + (item.animated ? '1' : '0') + ';';
+        + '|' + item.url + '|' + item.sourcePage + '|' + item.kind + '|' + (item.animated ? '1' : '0')
+        + '|' + availability[index].signature() + ';';
     }
     return signature;
   }
 
-  refresh(): void {
+  /** 显式刷新重查文件；商店的高频进度通知仅使元数据已变化的记录失效。 */
+  refresh(checkFiles: boolean = true): void {
     const current: string = this.currentId();
     // 先建一次 id → 记录的索引，避免逐个 id 全表扫描。
     const byId: Map<string, DownloadItem> = new Map<string, DownloadItem>();
@@ -122,11 +125,15 @@ export class ViewerViewModel {
       const item: DownloadItem | undefined = byId.get(id);
       if (item !== undefined) { order.push(id); found.push(item); }
     }
-    const signature: string = this.signatureOf(found);
+    const snapshots: Map<string, DownloadAvailability> = this.availabilityCache.refresh(
+      found, DownloadStore.exists, checkFiles);
+    const availability: DownloadAvailability[] = found.map((item: DownloadItem): DownloadAvailability =>
+      snapshots.get(item.id) ?? new DownloadAvailability());
+    const signature: string = this.signatureOf(found, availability);
     const slidesStale: boolean = signature !== this.slideSignature || this.slides.length !== order.length;
     this.order = order;
     if (slidesStale) {
-      this.slides = found.map((item: DownloadItem): ViewerSlide => this.slideOf(item));
+      this.slides = found.map((item: DownloadItem, index: number): ViewerSlide => this.slideOf(item, availability[index]));
       this.slideSignature = signature;
     }
     if (this.slides.length === 0) {
@@ -146,14 +153,15 @@ export class ViewerViewModel {
   private syncCurrentFlags(): void {
     const item: DownloadItem | undefined = this.item();
     this.completed = item?.status === 'completed';
-    this.local = item !== undefined && this.completed && DownloadStore.exists(item.path);
+    this.local = this.completed && this.slides[this.index]?.downloaded === true;
   }
 
   setIndex(next: number): void {
     if (next < 0 || next >= this.slides.length) { return; }
     this.index = next;
-    if (this.transitionEnabled) { this.transitionId = this.slides[next].id; }
-    this.syncCurrentFlags();
+    // 换页时重新确认这一张，其他图片沿用快照，避免整批同步文件检查。
+    this.availabilityCache.invalidate(this.slides[next].id);
+    this.refresh(false);
   }
 
   missingOriginal(): boolean {
@@ -228,8 +236,9 @@ export class ViewerViewModel {
   }
 
   private livePair(item: DownloadItem): boolean {
-    return item.kind === 'livephoto' && item.stillPath.length > 0 && item.motionPath.length > 0
-      && DownloadStore.exists(item.stillPath) && DownloadStore.exists(item.motionPath);
+    if (item.kind !== 'livephoto') { return false; }
+    const available: DownloadAvailability = DownloadAvailability.read(item, DownloadStore.exists);
+    return available.stillPath.length > 0 && available.motionPath.length > 0;
   }
 
   async share(context: common.UIAbilityContext): Promise<ActionOutcome> {

@@ -58,6 +58,8 @@ PixelMap、动画播放和屏幕效果服务。详细职责见 `docs/architectur
 - `service/StoreState.ets` — 落盘状态的 `parse`（坏 JSON → `undefined`）与 `normalized`
   （补默认值 + 把裸对象变成 `@ObservedV2` 实例 + 取值归一）。`DownloadStore.adopt` 只负责赋值。
   写盘则走 `StoreState.serialize()` 的显式线格式 —— **不能直接 stringify 模型实例**，见坑 19。
+- `service/DownloadAvailability.ets` — 图库与预览共用的文件可用性快照；由 ViewModel 同步并提供给界面，避免卡片渲染时同步检查文件。
+- `util/ScrollAnchor.ets` — 发现与图库共用的滚动恢复控制器，按稳定 key 合并重排并取消过期回调；调度可注入测试。
 - `service/FileActions.ets` — 单个已落盘文件的系统操作：导出 / 存相册 / 分享 / 拷进用户目录，
   以及目录选择与授权。**ViewerViewModel 与各 ViewModel 都从这里调**，不要各自再写一份。
   「存相册」对动图有兜底（首帧转 JPEG 再存）与实况照片的成对投递，都在这一个文件里。

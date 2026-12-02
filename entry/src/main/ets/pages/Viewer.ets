@@ -105,6 +105,7 @@ struct Viewer {
   }
 
   onPageShow(): void {
+    this.vm.refresh();
     this.visible = true;
     this.closing = false;
     SystemBars.enter('viewer', this.context());

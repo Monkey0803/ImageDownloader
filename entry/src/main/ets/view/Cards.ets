@@ -14,7 +14,6 @@ import { DownloadItem, failureKindOf, PictureItem, ZipItem } from '../model/Mode
 import { BatchView } from '../model/BatchView';
 import { LivePhoto } from '../service/LivePhoto';
 import { MediaFormat } from '../service/MediaFormat';
-import { DownloadStore } from '../service/DownloadStore';
 import { AppMenu } from './AppMenu';
 import { MenuItemSpec, MenuSpec } from './MenuSpec';
 import {
@@ -147,6 +146,8 @@ export struct SelectTile {
 /** One completed download in the gallery grid. */
 @ComponentV2
 export struct ShotTile {
+  @Require @Param missingOriginal: boolean;
+  @Require @Param recoveringMissing: boolean;
   @Require @Param image: DownloadItem;
   @Param selecting: boolean = false;
   @Param selected: boolean = false;
@@ -182,14 +183,6 @@ export struct ShotTile {
     return this.image.path;
   }
 
-  private missingOriginal(): boolean {
-    return this.image.status === 'completed' && !DownloadStore.exists(this.image.path);
-  }
-
-  private recoveringMissing(): boolean {
-    return this.image.missingRecovery && !DownloadStore.exists(this.image.path);
-  }
-
   private isLiveBadge(): boolean {
     return this.image.kind === 'livephoto' || MediaFormat.isLivepicStill(this.image.url);
   }
@@ -216,8 +209,8 @@ export struct ShotTile {
   build() {
     Column() {
       Stack() {
-        if (this.recoveringMissing() || this.missingOriginal()) {
-          Text(this.recoveringMissing() ? '重新下载中' : '文件缺失')
+        if (this.recoveringMissing || this.missingOriginal) {
+          Text(this.recoveringMissing ? '重新下载中' : '文件缺失')
             .fontSize(Font.aux).fontColor(Palette.fontSecondary)
             .width('100%').height('100%').textAlign(TextAlign.Center)
             .backgroundColor(Palette.cardSunken)
