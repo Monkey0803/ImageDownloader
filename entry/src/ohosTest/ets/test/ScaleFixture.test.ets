@@ -4,19 +4,9 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { DownloadItem, SavedState } from '../../../main/ets/model/Models';
 import { StoreState } from '../../../main/ets/service/StoreState';
 import { StatePersistence } from '../../../main/ets/service/StatePersistence';
+import { QaFixtureFiles } from '../util/FixtureFiles';
 
 const SCALE_PREFIX: string = 'p0-p2-scale-';
-
-function scaleStateRoot(commonRoot: string, moduleRoot: string): string {
-  // This public image reports a common filesDir even for createModuleContext.
-  // Select an existing state only; never fabricate/copy it into another namespace.
-  const parent: string = commonRoot.substring(0, commonRoot.lastIndexOf('/'));
-  const candidates: string[] = [moduleRoot, parent + '/haps/entry/files', commonRoot];
-  for (const root of candidates) {
-    try { if (fs.statSync(root + '/download-state.json').isFile()) { return root; } } catch (error) {}
-  }
-  throw new Error('Production state not found in ' + candidates.join(', '));
-}
 
 /** Opt-in test tooling only, never part of the normal suite or production package. */
 export default function scaleFixtureTest() {
@@ -24,7 +14,7 @@ export default function scaleFixtureTest() {
     it('prepare_or_restore_isolated_scale_images', 0, async (): Promise<void> => {
       const application = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().getApplicationContext();
       const context = application.createModuleContext('entry');
-      const root: string = scaleStateRoot(application.filesDir, context.filesDir);
+      const root: string = QaFixtureFiles.stateRoot(application.filesDir, context.filesDir);
       console.info('ScaleFixture production root: ' + root);
       const mode = abilityDelegatorRegistry.getArguments().parameters['-s scaleFixture'];
       const path: string = root + '/download-state.json';

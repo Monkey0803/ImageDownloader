@@ -1,0 +1,626 @@
+{
+  "date": "2026-12-02",
+  "device": "HUAWEI Mate 70 Pro / PLR-AL00 / API 26",
+  "measured_production_hap_sha256": "397d1d09842800882e668722877195016ad498fce6aa240da2473ae6bc2e3d78",
+  "scope": "Frame intervals from SmartPerf fpsJitters; battery estimates describe whole-device power, not app-exclusive consumption.",
+  "continuous_preview": [
+    {
+      "label": "frames1",
+      "raw_csv_sha256": "ab28cac90baf5965ec44a663f09a8345f95f539c0aa41d27d12459c5c88a05d1",
+      "gesture_count": 52,
+      "metrics": {
+        "package": "com.example.imagedownloader",
+        "rows": 60,
+        "process_ids": [
+          "48059"
+        ],
+        "frame_intervals_ms": {
+          "count": 6724,
+          "min": 2.284532,
+          "p50": 8.333333,
+          "p95": 9.06089,
+          "p99": 9.246254,
+          "max": 243.223855,
+          "invalid": 0,
+          "above_16_667_ms": 61,
+          "above_33_333_ms": 9,
+          "definition": "nearest-rank percentiles of all reported positive frame intervals; no large intervals trimmed"
+        },
+        "battery_power": {
+          "unit": "mW; mWh",
+          "scope": "whole-device |battery current|*voltage; discharge interpretation requires verified unplugged state",
+          "sample_count": 60,
+          "invalid_samples": 0,
+          "gaps": 0,
+          "valid_sample_fraction": 1,
+          "invalid_timestamp_rows": 0,
+          "duration_s": 59.085,
+          "integrated_s": 59.085,
+          "coverage": 1,
+          "energy_mwh": 47.332208381472086,
+          "time_weighted_mean_mw": 2883.912163379868
+        },
+        "current_ma": {
+          "count": 60,
+          "min": -1883,
+          "p50": -670,
+          "p95": -558,
+          "p99": -538,
+          "max": -538
+        },
+        "battery_temperature_c": {
+          "count": 60,
+          "min": 32,
+          "p50": 33,
+          "p95": 33,
+          "p99": 33,
+          "max": 33
+        },
+        "process_pss_kb": {
+          "count": 60,
+          "min": 193203,
+          "p50": 204150,
+          "p95": 219280,
+          "p99": 219280,
+          "max": 219280
+        },
+        "refresh_hz": {
+          "count": 60,
+          "min": 120,
+          "p50": 120,
+          "p95": 120,
+          "p99": 120,
+          "max": 120
+        }
+      }
+    },
+    {
+      "label": "frames2",
+      "raw_csv_sha256": "37e383c9a5c2790117f27c23a091ac09a1783811a95b4bcb862a71db39910cb2",
+      "gesture_count": 53,
+      "metrics": {
+        "package": "com.example.imagedownloader",
+        "rows": 60,
+        "process_ids": [
+          "48059"
+        ],
+        "frame_intervals_ms": {
+          "count": 6819,
+          "min": 2.596875,
+          "p50": 8.333333,
+          "p95": 9.065577,
+          "p99": 9.172608,
+          "max": 259.999167,
+          "invalid": 0,
+          "above_16_667_ms": 54,
+          "above_33_333_ms": 9,
+          "definition": "nearest-rank percentiles of all reported positive frame intervals; no large intervals trimmed"
+        },
+        "battery_power": {
+          "unit": "mW; mWh",
+          "scope": "whole-device |battery current|*voltage; discharge interpretation requires verified unplugged state",
+          "sample_count": 60,
+          "invalid_samples": 0,
+          "gaps": 0,
+          "valid_sample_fraction": 1,
+          "invalid_timestamp_rows": 0,
+          "duration_s": 59.003,
+          "integrated_s": 59.003,
+          "coverage": 1,
+          "energy_mwh": 47.196566520107204,
+          "time_weighted_mean_mw": 2879.6440769517812
+        },
+        "current_ma": {
+          "count": 60,
+          "min": -1788,
+          "p50": -707,
+          "p95": -550,
+          "p99": -539,
+          "max": -539
+        },
+        "battery_temperature_c": {
+          "count": 60,
+          "min": 33,
+          "p50": 33,
+          "p95": 33,
+          "p99": 34,
+          "max": 34
+        },
+        "process_pss_kb": {
+          "count": 60,
+          "min": 213004,
+          "p50": 241029,
+          "p95": 269278,
+          "p99": 269278,
+          "max": 269278
+        },
+        "refresh_hz": {
+          "count": 60,
+          "min": 120,
+          "p50": 120,
+          "p95": 120,
+          "p99": 120,
+          "max": 120
+        }
+      }
+    },
+    {
+      "label": "frames3",
+      "raw_csv_sha256": "e6f426758d0f02f1fa3a9460b9cedc4829bb1e79766d414a908e5d8697d09aaa",
+      "gesture_count": 53,
+      "metrics": {
+        "package": "com.example.imagedownloader",
+        "rows": 60,
+        "process_ids": [
+          "48059"
+        ],
+        "frame_intervals_ms": {
+          "count": 6758,
+          "min": 7.085781,
+          "p50": 8.333333,
+          "p95": 9.064328,
+          "p99": 9.233024,
+          "max": 176.082187,
+          "invalid": 0,
+          "above_16_667_ms": 56,
+          "above_33_333_ms": 12,
+          "definition": "nearest-rank percentiles of all reported positive frame intervals; no large intervals trimmed"
+        },
+        "battery_power": {
+          "unit": "mW; mWh",
+          "scope": "whole-device |battery current|*voltage; discharge interpretation requires verified unplugged state",
+          "sample_count": 60,
+          "invalid_samples": 0,
+          "gaps": 0,
+          "valid_sample_fraction": 1,
+          "invalid_timestamp_rows": 0,
+          "duration_s": 59.049,
+          "integrated_s": 59.049,
+          "coverage": 1,
+          "energy_mwh": 48.30224135363319,
+          "time_weighted_mean_mw": 2944.8097152039745
+        },
+        "current_ma": {
+          "count": 60,
+          "min": -1564,
+          "p50": -695,
+          "p95": -563,
+          "p99": -546,
+          "max": -546
+        },
+        "battery_temperature_c": {
+          "count": 60,
+          "min": 34,
+          "p50": 34,
+          "p95": 34,
+          "p99": 34,
+          "max": 34
+        },
+        "process_pss_kb": {
+          "count": 60,
+          "min": 188811,
+          "p50": 210793,
+          "p95": 229868,
+          "p99": 229868,
+          "max": 229868
+        },
+        "refresh_hz": {
+          "count": 60,
+          "min": 120,
+          "p50": 120,
+          "p95": 120,
+          "p99": 120,
+          "max": 120
+        }
+      }
+    }
+  ],
+  "power_abba": [
+    {
+      "label": "powerA1",
+      "acquisition_completed": true,
+      "run": {
+        "label": "powerA1",
+        "mode": "gallery",
+        "requested_seconds": 180,
+        "start_utc": "2026-12-02T08:59:17.164926+00:00",
+        "pid": 48059,
+        "autoplay": "off",
+        "cadence_seconds": 2,
+        "target_actions": 90,
+        "start_down": true,
+        "smartperf_command": "SP_daemon -N 180 -PKG com.example.imagedownloader -f -p -t -c -g -r -OUT /data/local/tmp/idrealpowerA1.csv",
+        "end_utc": "2026-12-02T09:02:18.767807+00:00",
+        "elapsed_s": 181.30093862500001,
+        "actions": 90,
+        "error": null,
+        "late_actions_over_50ms": 0,
+        "overrun_actions": 0,
+        "max_lateness_ms": 5.1665839999994745
+      },
+      "raw_csv_sha256": "e70fc39e6751f9c35c676c0dadc9a45118cd883d40726f3bb41560d71e35b5cc",
+      "metrics": {
+        "package": "com.example.imagedownloader",
+        "rows": 180,
+        "process_ids": [
+          "48059"
+        ],
+        "frame_intervals_ms": {
+          "count": 17643,
+          "min": 7.592031,
+          "p50": 8.333333,
+          "p95": 9.072296,
+          "p99": 25.205157,
+          "max": 721.137656,
+          "invalid": 0,
+          "above_16_667_ms": 326,
+          "above_33_333_ms": 133,
+          "definition": "nearest-rank percentiles of all reported positive frame intervals; no large intervals trimmed"
+        },
+        "battery_power": {
+          "unit": "mW; mWh",
+          "scope": "whole-device |battery current|*voltage; discharge interpretation requires verified unplugged state",
+          "sample_count": 180,
+          "invalid_samples": 0,
+          "gaps": 0,
+          "valid_sample_fraction": 1,
+          "invalid_timestamp_rows": 0,
+          "duration_s": 179.053,
+          "integrated_s": 179.053,
+          "coverage": 1,
+          "energy_mwh": 219.17319455363045,
+          "time_weighted_mean_mw": 4406.647754536755
+        },
+        "current_ma": {
+          "count": 180,
+          "min": -2152,
+          "p50": -1189,
+          "p95": -826,
+          "p99": -732,
+          "max": -719
+        },
+        "battery_temperature_c": {
+          "count": 180,
+          "min": 34,
+          "p50": 35,
+          "p95": 36,
+          "p99": 36,
+          "max": 36
+        },
+        "process_pss_kb": {
+          "count": 180,
+          "min": 195961,
+          "p50": 202707,
+          "p95": 209696,
+          "p99": 210432,
+          "max": 210432
+        },
+        "refresh_hz": {
+          "count": 180,
+          "min": 120,
+          "p50": 120,
+          "p95": 120,
+          "p99": 120,
+          "max": 120
+        }
+      }
+    },
+    {
+      "label": "powerB1",
+      "acquisition_completed": true,
+      "run": {
+        "label": "powerB1",
+        "mode": "gallery",
+        "requested_seconds": 180,
+        "start_utc": "2026-12-02T09:03:18.897884+00:00",
+        "pid": 48059,
+        "autoplay": "on",
+        "cadence_seconds": 2,
+        "target_actions": 90,
+        "start_down": true,
+        "smartperf_command": "SP_daemon -N 180 -PKG com.example.imagedownloader -f -p -t -c -g -r -OUT /data/local/tmp/idrealpowerB1.csv",
+        "end_utc": "2026-12-02T09:06:20.355613+00:00",
+        "elapsed_s": 181.19385470900002,
+        "actions": 90,
+        "error": null,
+        "late_actions_over_50ms": 0,
+        "overrun_actions": 0,
+        "max_lateness_ms": 5.929500000000143
+      },
+      "raw_csv_sha256": "4ba51d36de63411ca7a075045381c1ae1d3f806897d9cf5d28428efe381ebc9d",
+      "metrics": {
+        "package": "com.example.imagedownloader",
+        "rows": 180,
+        "process_ids": [
+          "48059"
+        ],
+        "frame_intervals_ms": {
+          "count": 18891,
+          "min": 3.351875,
+          "p50": 8.333333,
+          "p95": 9.094171,
+          "p99": 41.985886,
+          "max": 134.22573,
+          "invalid": 0,
+          "above_16_667_ms": 781,
+          "above_33_333_ms": 337,
+          "definition": "nearest-rank percentiles of all reported positive frame intervals; no large intervals trimmed"
+        },
+        "battery_power": {
+          "unit": "mW; mWh",
+          "scope": "whole-device |battery current|*voltage; discharge interpretation requires verified unplugged state",
+          "sample_count": 180,
+          "invalid_samples": 0,
+          "gaps": 0,
+          "valid_sample_fraction": 1,
+          "invalid_timestamp_rows": 0,
+          "duration_s": 179.007,
+          "integrated_s": 179.007,
+          "coverage": 1,
+          "energy_mwh": 391.8653414790426,
+          "time_weighted_mean_mw": 7880.782479593276
+        },
+        "current_ma": {
+          "count": 180,
+          "min": -2612,
+          "p50": -2214,
+          "p95": -1508,
+          "p99": -1276,
+          "max": -1180
+        },
+        "battery_temperature_c": {
+          "count": 180,
+          "min": 37,
+          "p50": 40,
+          "p95": 42,
+          "p99": 42,
+          "max": 42
+        },
+        "process_pss_kb": {
+          "count": 180,
+          "min": 303387,
+          "p50": 336421,
+          "p95": 368837,
+          "p99": 369897,
+          "max": 369897
+        },
+        "refresh_hz": {
+          "count": 180,
+          "min": 120,
+          "p50": 120,
+          "p95": 120,
+          "p99": 120,
+          "max": 120
+        }
+      }
+    },
+    {
+      "label": "powerB2retry",
+      "acquisition_completed": true,
+      "run": {
+        "label": "powerB2retry",
+        "mode": "gallery",
+        "requested_seconds": 180,
+        "start_utc": "2026-12-02T09:11:42.040288+00:00",
+        "pid": 48059,
+        "autoplay": "on",
+        "cadence_seconds": 2,
+        "target_actions": 90,
+        "start_down": true,
+        "smartperf_command": "SP_daemon -N 180 -PKG com.example.imagedownloader -f -p -t -c -g -r -OUT /data/local/tmp/idrealpowerB2retry.csv",
+        "end_utc": "2026-12-02T09:14:43.448126+00:00",
+        "elapsed_s": 181.214033583,
+        "actions": 90,
+        "error": null,
+        "late_actions_over_50ms": 2,
+        "overrun_actions": 1,
+        "max_lateness_ms": 205.80983299999644
+      },
+      "raw_csv_sha256": "2e86a17565fa2a6201e0ec8792118e978cbdd2e0dc4381197977978ee746eff0",
+      "metrics": {
+        "package": "com.example.imagedownloader",
+        "rows": 180,
+        "process_ids": [
+          "48059"
+        ],
+        "frame_intervals_ms": {
+          "count": 9830,
+          "min": 8.333333,
+          "p50": 16.666666,
+          "p95": 17.456723,
+          "p99": 50.544325,
+          "max": 151.310002,
+          "invalid": 0,
+          "above_16_667_ms": 1632,
+          "above_33_333_ms": 318,
+          "definition": "nearest-rank percentiles of all reported positive frame intervals; no large intervals trimmed"
+        },
+        "battery_power": {
+          "unit": "mW; mWh",
+          "scope": "whole-device |battery current|*voltage; discharge interpretation requires verified unplugged state",
+          "sample_count": 180,
+          "invalid_samples": 0,
+          "gaps": 0,
+          "valid_sample_fraction": 1,
+          "invalid_timestamp_rows": 0,
+          "duration_s": 179.024,
+          "integrated_s": 179.024,
+          "coverage": 1,
+          "energy_mwh": 204.79712406826985,
+          "time_weighted_mean_mw": 4118.2726709590415
+        },
+        "current_ma": {
+          "count": 180,
+          "min": -1991,
+          "p50": -1102,
+          "p95": -890,
+          "p99": -827,
+          "max": -812
+        },
+        "battery_temperature_c": {
+          "count": 180,
+          "min": 43,
+          "p50": 43,
+          "p95": 43,
+          "p99": 43,
+          "max": 43
+        },
+        "process_pss_kb": {
+          "count": 180,
+          "min": 286152,
+          "p50": 321512,
+          "p95": 341913,
+          "p99": 351563,
+          "max": 351563
+        },
+        "refresh_hz": {
+          "count": 180,
+          "min": 60,
+          "p50": 60,
+          "p95": 60,
+          "p99": 60,
+          "max": 60
+        }
+      }
+    },
+    {
+      "label": "powerA2",
+      "acquisition_completed": true,
+      "run": {
+        "label": "powerA2",
+        "mode": "gallery",
+        "requested_seconds": 180,
+        "start_utc": "2026-12-02T09:15:45.448824+00:00",
+        "pid": 48059,
+        "autoplay": "off",
+        "cadence_seconds": 2,
+        "target_actions": 90,
+        "start_down": true,
+        "smartperf_command": "SP_daemon -N 180 -PKG com.example.imagedownloader -f -p -t -c -g -r -OUT /data/local/tmp/idrealpowerA2.csv",
+        "end_utc": "2026-12-02T09:18:47.021834+00:00",
+        "elapsed_s": 181.21064008300002,
+        "actions": 90,
+        "error": null,
+        "late_actions_over_50ms": 0,
+        "overrun_actions": 0,
+        "max_lateness_ms": 11.292582999999468
+      },
+      "raw_csv_sha256": "7fe8d3b67514012b3637f2665e37edfd8f178069570b8c20549fcea102abf339",
+      "metrics": {
+        "package": "com.example.imagedownloader",
+        "rows": 180,
+        "process_ids": [
+          "48059"
+        ],
+        "frame_intervals_ms": {
+          "count": 15340,
+          "min": 4.220468,
+          "p50": 8.333333,
+          "p95": 16.666666,
+          "p99": 34.098597,
+          "max": 469.635625,
+          "invalid": 0,
+          "above_16_667_ms": 662,
+          "above_33_333_ms": 194,
+          "definition": "nearest-rank percentiles of all reported positive frame intervals; no large intervals trimmed"
+        },
+        "battery_power": {
+          "unit": "mW; mWh",
+          "scope": "whole-device |battery current|*voltage; discharge interpretation requires verified unplugged state",
+          "sample_count": 180,
+          "invalid_samples": 0,
+          "gaps": 0,
+          "valid_sample_fraction": 1,
+          "invalid_timestamp_rows": 0,
+          "duration_s": 179.001,
+          "integrated_s": 179.001,
+          "coverage": 1,
+          "energy_mwh": 225.14372935630686,
+          "time_weighted_mean_mw": 4528.005014959161
+        },
+        "current_ma": {
+          "count": 180,
+          "min": -2869,
+          "p50": -1323,
+          "p95": -656,
+          "p99": -606,
+          "max": -606
+        },
+        "battery_temperature_c": {
+          "count": 180,
+          "min": 43,
+          "p50": 44,
+          "p95": 44,
+          "p99": 44,
+          "max": 44
+        },
+        "process_pss_kb": {
+          "count": 180,
+          "min": 236020,
+          "p50": 245173,
+          "p95": 264321,
+          "p99": 264321,
+          "max": 264321
+        },
+        "refresh_hz": {
+          "count": 180,
+          "min": 60,
+          "p50": 120,
+          "p95": 120,
+          "p99": 120,
+          "max": 120
+        }
+      }
+    }
+  ],
+  "excluded_runs": [
+    {
+      "label": "powerB2",
+      "valid": false,
+      "reason": "Foreground changed to another application around 131.8 seconds; gestures stopped; not used in power comparison.",
+      "run": {
+        "label": "powerB2",
+        "mode": "gallery",
+        "requested_seconds": 180,
+        "start_utc": "2026-12-02T09:07:14.047792+00:00",
+        "pid": 48059,
+        "autoplay": "on",
+        "cadence_seconds": 2,
+        "target_actions": 90,
+        "start_down": true,
+        "smartperf_command": "SP_daemon -N 180 -PKG com.example.imagedownloader -f -p -t -c -g -r -OUT /data/local/tmp/idrealpowerB2.csv",
+        "end_utc": "2026-12-02T09:09:26.566098+00:00",
+        "elapsed_s": 132.275887083,
+        "actions": 66,
+        "error": "RuntimeError(\"sampling guard changed: {'plugged': 0.0, 'brightness': 47.0, 'screen_state': 2.0, 'focus_pid': 9161}\")",
+        "late_actions_over_50ms": 0,
+        "overrun_actions": 1,
+        "max_lateness_ms": 7.866082999996138
+      },
+      "raw_csv_sha256": "e5747727c6e958a308baaab16c499183e35f76b5f0f9045c4591b381931216a0"
+    }
+  ],
+  "status": "Acquisition completed; condition drift prevents a controlled causal power comparison. QA cleanup and original-data verification completed.",
+  "comparability": "Descriptive observations only: A1/B1 ran at 120 Hz, replacement B2 at 60 Hz and 43 C after a foreground interruption, and A2 at 60-120 Hz and 43-44 C. Temperature, refresh rate and elapsed session differ; do not average into a causal autoplay energy-savings claim. B2retry also includes 2 gesture starts delayed over 50 ms and 1 overrun, with all 90 actions retained.",
+  "recovery": {
+    "original_record_count": 6,
+    "qa_records_remaining": 0,
+    "original_files_sha256_matched": 21,
+    "metadata_bytes_equal": [
+      "library-catalog.json",
+      "recently-deleted/manifest.json",
+      "browser-collection.json",
+      "preview-reading.json"
+    ],
+    "original_setting_fields_unchanged": true,
+    "theme": "system",
+    "autoplay_effective": true,
+    "test_module_uninstalled": true,
+    "automatic_brightness_restored": true,
+    "brightness_after_auto_restore": 39,
+    "temporary_screen_timeout_override_removed": true,
+    "screen_timeout_after_restore_ms": 600000,
+    "screen_timeout_original_value_independently_recorded": false,
+    "final_production_hap_sha256": "1a1f21d52757ac1cca891722ca9743a52fab94a235f2de6a43a35918b511798e"
+  }
+}

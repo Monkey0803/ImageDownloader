@@ -1,6 +1,7 @@
 import downloadStoreTest from './DownloadStore.test';
 import statePersistenceTest from './StatePersistence.test';
 import scaleFixtureTest from './ScaleFixture.test';
+import realDeviceFixtureTest from './RealDeviceFixture.test';
 import mediaFormatTest from './MediaFormat.test';
 import imageCandidatesTest from './ImageCandidates.test';
 import pictureFiltersTest from './PictureFilters.test';
@@ -38,6 +39,8 @@ import hdsShellPolicyTest from './HdsShellPolicy.test';
 import windowAvoidPolicyTest from './WindowAvoidPolicy.test';
 
 export default function testsuite() {
+  const realMode = abilityDelegatorRegistry.getArguments().parameters['-s realFixture'];
+  if (realMode === 'prepare' || realMode === 'cleanup') { realDeviceFixtureTest(); return; }
   const scaleMode = abilityDelegatorRegistry.getArguments().parameters['-s scaleFixture'];
   if (scaleMode === 'prepare' || scaleMode === 'restore') { scaleFixtureTest(); return; }
   if (abilityDelegatorRegistry.getArguments().parameters['-s batchPagesUi'] === 'true') {
