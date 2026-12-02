@@ -3,6 +3,7 @@ import { common } from '@kit.AbilityKit';
 import { MovingPhotoView, MovingPhotoViewController, photoAccessHelper } from '@kit.MediaLibraryKit';
 import { LivePhoto } from '../service/LivePhoto';
 import { StillFrames } from '../service/StillFrames';
+import { THUMBNAIL_MOTION, ThumbnailMotionLease } from '../service/ThumbnailMotionBudget';
 import { ThumbnailImages, ThumbnailRequest, ThumbnailResult } from '../service/ThumbnailImages';
 import { Palette, Radius, Space } from '../theme/Tokens';
 import { Glyph } from './Icons';
@@ -102,8 +103,8 @@ export struct Thumb {
   /**
    * 图库可见动图自动播放。
    *
-   * true 时在首帧之上再叠一层原始文件的 `Image`：ArkUI 对 GIF/WebP 默认自动播放，
-   * 条件渲染移除节点即停止。默认 false，任务页、预览条等仍只画首帧。
+   * true 时申请共享播放位，停稳后最多两个可见格子轮换播放；首帧始终保留。
+   * 条件渲染移除节点即停止。默认 false，未申请播放的缩略图只画首帧。
    */
   @Param motion: boolean = false;
   /** 实况封面与动态视频的沙箱路径；两者都非空且 motion 为 true 时播放动态部分。 */
@@ -136,16 +137,20 @@ export struct Thumb {
   @Local private frame: image.PixelMap | undefined = undefined;
   /** 动图叠层解码失败时只保留首帧，避免反复重试。 */
   @Local private motionFailed: boolean = false;
+  @Local private motionPlaying: boolean = false;
+  private motionLease: ThumbnailMotionLease | undefined = undefined;
 
   aboutToAppear(): void {
     this.alive = true;
     this.aspect = this.preferredAspect > 0 ? this.preferredAspect : 1;
     this.loadFrame();
     this.loadThumbnail();
+    this.refreshMotion();
   }
 
   aboutToDisappear(): void {
     this.alive = false; this.generation++; this.request?.cancel();
+    this.stopMotion();
     this.frame = undefined;
     if (this.framePath.length > 0) { StillFrames.release(this.framePath); this.framePath = ''; }
   }
@@ -155,10 +160,30 @@ export struct Thumb {
     this.aspect = this.preferredAspect > 0 ? this.preferredAspect : 1;
     this.motionFailed = false;
     this.loadThumbnail();
+    this.refreshMotion();
   }
 
-  @Monitor('motion')
-  private onMotionChanged(monitor: IMonitor): void { this.motionFailed = false; }
+  @Monitor('motion', 'liveStillPath', 'liveMotionPath')
+  private onMotionChanged(monitor: IMonitor): void {
+    this.motionFailed = false;
+    this.refreshMotion();
+  }
+
+  private stopMotion(): void {
+    if (this.motionLease !== undefined) { THUMBNAIL_MOTION.release(this.motionLease); }
+    this.motionLease = undefined;
+    this.motionPlaying = false;
+  }
+
+  private refreshMotion(): void {
+    this.stopMotion();
+    if (!this.alive || !this.motion || this.motionFailed) { return; }
+    const live: boolean = this.liveStillPath.length > 0 && this.liveMotionPath.length > 0;
+    if (!live && (this.firstFramePath.length === 0 || !this.src.startsWith('file://'))) { return; }
+    this.motionLease = THUMBNAIL_MOTION.request((playing: boolean): void => {
+      if (this.alive) { this.motionPlaying = playing; }
+    });
+  }
 
   private async loadThumbnail(): Promise<void> {
     this.request?.cancel();
@@ -186,6 +211,7 @@ export struct Thumb {
   private onFirstFrameChanged(monitor: IMonitor): void {
     this.loadFrame();
     this.loadThumbnail();
+    this.refreshMotion();
   }
 
   /**
@@ -251,17 +277,17 @@ export struct Thumb {
       }
 
       // 动图 / 实况自动播放：静态首帧先占位，动态层就绪后覆盖；移除节点即停止。
-      if (this.motion && this.liveStillPath.length > 0 && this.liveMotionPath.length > 0) {
+      if (this.motionPlaying && this.liveStillPath.length > 0 && this.liveMotionPath.length > 0) {
         LivePhotoThumb({ stillFile: this.liveStillPath, motionFile: this.liveMotionPath,
           mediaWidth: this.liveMediaWidth, mediaHeight: this.liveMediaHeight })
-      } else if (this.motion && this.firstFramePath.length > 0 && !this.motionFailed && this.src.startsWith('file://')) {
+      } else if (this.motionPlaying && this.firstFramePath.length > 0 && !this.motionFailed && this.src.startsWith('file://')) {
         Image(this.src)
           .width('100%')
           .height('100%')
           .objectFit(this.fit)
           .sourceSize({ width: 512, height: 512 })
           .hitTestBehavior(HitTestMode.None)
-          .onError((): void => { this.motionFailed = true; })
+          .onError((): void => { this.motionFailed = true; this.stopMotion(); })
       }
 
       if (this.badge.length > 0 || this.badgeGlyph.length > 0) {

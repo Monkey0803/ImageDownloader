@@ -1,0 +1,144 @@
+{
+  "date": "2026-12-02",
+  "device": "HUAWEI Mate 70 Pro / PLR-AL00 / API 26",
+  "before_hap_sha256": "1a1f21d52757ac1cca891722ca9743a52fab94a235f2de6a43a35918b511798e",
+  "after_hap_sha256": "c0e5b5b8f0394a48d4ce0056a4cf9014e4178edde46ee4fb1cd0ec7121f65fda",
+  "scope": "Whole-device battery-side power with 1 Hz SmartPerf and identical guard overhead. Frame intervals include intentional idle gaps; do not treat them as isolated CPU/GPU render times.",
+  "status": "Candidate implemented; controlled before/after performance and power comparison paused at user request while the device charges.",
+  "runs": [
+    {
+      "label": "beforeON",
+      "raw_csv_sha256": "8a88e9a6051f0fdecdb38678d7a420f1fdf0f0dc0f4625b4448e196da0148e99",
+      "run": {
+        "label": "beforeON",
+        "mode": "gallery",
+        "requested_seconds": 180,
+        "start_utc": "2026-12-02T09:40:44.124894+00:00",
+        "pid": 49481,
+        "autoplay": "on",
+        "cadence_seconds": 2,
+        "target_actions": 90,
+        "idle": false,
+        "start_down": true,
+        "smartperf_command": "SP_daemon -N 180 -PKG com.example.imagedownloader -f -p -t -c -g -r -OUT /data/local/tmp/idrealbeforeON.csv",
+        "end_utc": "2026-12-02T09:43:45.515889+00:00",
+        "elapsed_s": 181.10899125,
+        "actions": 90,
+        "error": null,
+        "late_actions_over_50ms": 0,
+        "overrun_actions": 0,
+        "max_lateness_ms": 10.577166999993892,
+        "refresh_rates": [
+          "60"
+        ],
+        "refresh_all_60hz": true,
+        "initial_temperature_c": 37,
+        "final_temperature_c": 39
+      },
+      "metrics": {
+        "package": "com.example.imagedownloader",
+        "rows": 180,
+        "process_ids": [
+          "49481"
+        ],
+        "frame_intervals_ms": {
+          "count": 9678,
+          "min": 11.211094,
+          "p50": 16.666666,
+          "p95": 17.462973,
+          "p99": 50.547293,
+          "max": 150.950468,
+          "invalid": 0,
+          "above_16_667_ms": 1633,
+          "above_33_333_ms": 366,
+          "definition": "nearest-rank percentiles of all reported positive frame intervals; no large intervals trimmed"
+        },
+        "battery_power": {
+          "unit": "mW; mWh",
+          "scope": "whole-device |battery current|*voltage; discharge interpretation requires verified unplugged state",
+          "sample_count": 180,
+          "invalid_samples": 0,
+          "gaps": 0,
+          "valid_sample_fraction": 1,
+          "invalid_timestamp_rows": 0,
+          "duration_s": 179.001,
+          "integrated_s": 179.001,
+          "coverage": 1,
+          "energy_mwh": 225.37716805155276,
+          "time_weighted_mean_mw": 4532.699845171759
+        },
+        "current_ma": {
+          "count": 180,
+          "min": -2506,
+          "p50": -1213,
+          "p95": -921,
+          "p99": -827,
+          "max": -819
+        },
+        "battery_temperature_c": {
+          "count": 180,
+          "min": 37,
+          "p50": 38,
+          "p95": 39,
+          "p99": 39,
+          "max": 39
+        },
+        "process_pss_kb": {
+          "count": 180,
+          "min": 315513,
+          "p50": 331124,
+          "p95": 344831,
+          "p99": 358627,
+          "max": 358627
+        },
+        "refresh_hz": {
+          "count": 180,
+          "min": 60,
+          "p50": 60,
+          "p95": 60,
+          "p99": 60,
+          "max": 60
+        }
+      }
+    }
+  ],
+  "comparison": {
+    "completed": false,
+    "reason": "The device started charging before candidate controlled acquisition; user chose to charge first and retest power later. The single beforeON reference must not be presented as evidence of candidate energy savings or lower temperature."
+  },
+  "candidate_functional": {
+    "conditions": "Charging; functional observations only, not a controlled performance/power acquisition.",
+    "scrolling_static_first_frame": true,
+    "scrolling_blank_tiles_observed": false,
+    "idle_screenshot_count": 28,
+    "idle_observation_seconds": 19.86,
+    "fully_visible_tiles_observed": 6,
+    "max_tiles_observed_away_from_first_frame": 2,
+    "all_fully_visible_tiles_took_a_playback_turn": true,
+    "background_and_tab_return": true,
+    "filter_counts_20_1000_20": true,
+    "full_size_preview_plays_pauses_and_resumes": true
+  },
+  "recovery": {
+    "metadata_bytes_equal": {
+      "library-catalog.json": true,
+      "recently-deleted/manifest.json": true,
+      "browser-collection.json": true,
+      "preview-reading.json": true
+    },
+    "original_setting_fields_unchanged": true,
+    "theme": "system",
+    "autoplay_effective": true,
+    "test_module_absent": true,
+    "qa_directory_absent": true,
+    "original_files_checked": 21,
+    "original_file_sha256_matches": 21,
+    "original_record_count": 6,
+    "qa_records_remaining": 0,
+    "refresh_mode_restored": "Smart",
+    "automatic_brightness_restored": true,
+    "screen_timeout_restored_ms": 600000,
+    "temporary_screen_timeout_override_present": false,
+    "charging_left_as_requested": true
+  }
+}

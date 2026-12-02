@@ -74,7 +74,8 @@ PixelMap、动画播放和屏幕效果服务。详细职责见 `docs/architectur
 - `service/BatchLinkProbe.ets` — 批量直链的按需 HEAD 探测：并发 4、单请求 2.5s、整轮 8s、最多 60 条，
   **不带 Cookie**；只缓存确定的 image/page 结论，超时/405/403 等一律返回未知由界面保留“仍可导入”。
 - `service/StillFrames.ets` — 动图的「静止首帧」：读文件头判动图（带缓存）、解码第 0 帧成 `PixelMap`
-  （长边封顶、LRU 缓存 64 条 / 16 MiB；在用句柄离屏后才释放）。只给 `view/Thumb.ets` 的 `Thumb` 用，见下面坑 17。
+  （长边封顶、LRU 缓存 64 条 / 16 MiB；在用句柄卸载后才释放）。最多2路并发，最后一个持有者卸载后取消待办，避免快速滚动留下解码积压。只给 `view/Thumb.ets` 的 `Thumb` 用，见下面坑 17。
+- `service/ThumbnailMotionBudget.ets` — 缩略图共享播放配额：稳定350ms后最多2个播放位，每4秒公平轮换；Thumb随离屏、来源变化和后台释放租约。图库滚动期间只画首帧，ScrollState.Idle及停止事件均须恢复播放资格。全屏预览不使用这个配额。
 - `service/ThumbnailImages.ets` — `Thumb` 的静态缩略图渲染管线：读取真实尺寸、中心裁剪后缩放、PNG临时缓存。
   与 `StillFrames` 一样仅由图片展示组件使用；网格请求不携带网页身份信息，最多2并发，并按组件生命周期取消。
 - `service/LivePhoto.ets` — Apple 实况照片包（`.livp` / `.livephoto`）的解包与播放：解成静图 + 视频

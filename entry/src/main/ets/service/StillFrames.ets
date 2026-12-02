@@ -38,6 +38,8 @@ export class StillFrames {
   private static retired: Map<string, image.PixelMap[]> = new Map<string, image.PixelMap[]>();
   private static pending: Map<string, StillFrameJob> = new Map<string, StillFrameJob>();
   private static bytes: number = 0;
+  private static running: number = 0;
+  private static queue: (() => void)[] = [];
   /** LRU 顺序；可见组件持有的句柄不淘汰，离屏后回到预算内。 */
   private static order: string[] = [];
 
@@ -96,8 +98,7 @@ export class StillFrames {
   /**
    * 解码第 0 帧并缓存。
    *
-   * 失败返回 undefined：调用方回落成直接画原文件（动图就是会动，静态图没有区别），
-   * 不影响任何一条主流程。
+   * 失败返回 undefined，由 Thumb 显示占位；不把原动图当成静态回退而意外开播。
    */
   static retain(path: string): void {
     StillFrames.retained.set(path, (StillFrames.retained.get(path) ?? 0) + 1);
@@ -108,6 +109,9 @@ export class StillFrames {
     if (count > 1) { StillFrames.retained.set(path, count - 1); }
     else {
       StillFrames.retained.delete(path);
+      // No mounted thumbnail needs this work. Queued jobs must not open a decoder later.
+      const job: StillFrameJob | undefined = StillFrames.pending.get(path);
+      if (job !== undefined) { job.valid = false; StillFrames.pending.delete(path); }
       for (const frame of StillFrames.retired.get(path) ?? []) { StillFrames.releaseQuietly(frame); }
       StillFrames.retired.delete(path);
     }
@@ -126,10 +130,13 @@ export class StillFrames {
   }
 
   private static async decode(path: string, job: StillFrameJob): Promise<image.PixelMap | undefined> {
+    await StillFrames.slot();
     let source: image.ImageSource | undefined = undefined;
     try {
+      if (!job.valid) { return undefined; }
       source = image.createImageSource(path);
       const info: image.ImageInfo = await source.getImageInfo();
+      if (!job.valid) { return undefined; }
       const options: image.DecodingOptions = {
         index: 0,
         desiredSize: StillFrames.frameSize(info.size)
@@ -148,7 +155,18 @@ export class StillFrames {
         } catch (error) {
         }
       }
+      StillFrames.done();
     }
+  }
+
+  private static async slot(): Promise<void> {
+    if (StillFrames.running < 2) { StillFrames.running++; }
+    else { await new Promise<void>((resolve: () => void): void => { StillFrames.queue.push(resolve); }); }
+  }
+
+  private static done(): void {
+    const next: (() => void) | undefined = StillFrames.queue.shift();
+    if (next !== undefined) { next(); } else { StillFrames.running--; }
   }
 
   /** 清空两份缓存：删除、清空图库后调用，免得缓存里留着已删文件的 PixelMap。 */

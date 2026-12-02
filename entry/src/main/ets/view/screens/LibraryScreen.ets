@@ -37,6 +37,12 @@ export struct LibraryScreen {
   @Local private tagDialogOpen: boolean = false;
   @Local private albumDraft: string = '';
   @Local private albumRenameId: string = '';
+  @Local private motionScrolling: boolean = false;
+
+  @Monitor('active', 'foreground')
+  private onVisibilityChanged(): void {
+    if (!this.active || !this.foreground) { this.motionScrolling = false; }
+  }
 
   // 安全区改读 V2 单例：@StorageProp 在 @ComponentV2 里非法（报 10905339）。
 
@@ -230,7 +236,7 @@ export struct LibraryScreen {
         square: this.library.squareTiles(),
         selecting: this.library.selecting,
         selected: this.library.isSelected(row.image.id),
-        motionEnabled: this.autoplay && this.foreground && this.active,
+        motionEnabled: this.autoplay && this.foreground && this.active && !this.motionScrolling,
         onOpen: (item: DownloadItem, thumbnailUri: string): void => {
           if (this.library.selecting) { this.library.toggleSelection(item.id); }
           else { this.library.openImage(item, thumbnailUri); }
@@ -297,7 +303,12 @@ export struct LibraryScreen {
         left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
         right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
       })
-      .onDidScroll((): void => { this.library.markScrolled(); })
+      .onScrollStart((): void => { this.motionScrolling = true; })
+      .onDidScroll((scrollOffset: number, state: ScrollState): void => {
+        this.motionScrolling = state !== ScrollState.Idle;
+        this.library.markScrolled();
+      })
+      .onScrollStop((): void => { this.motionScrolling = false; })
       .onScrollIndex((first: number, last: number): void => { this.library.noteVisibleIndex(first); })
 
       if (this.active && !this.library.selecting && this.library.stickyGroup.length > 0) {

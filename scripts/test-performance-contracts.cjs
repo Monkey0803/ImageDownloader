@@ -76,9 +76,13 @@ function frameHarness(options = {}) {
   const frames = []; let decodes = 0;
   const { StillFrames } = loader({ '@kit.CoreFileKit': { fileIo: {} },
     '@kit.ImageKit': { image: { createImageSource: () => ({
-      getImageInfo: async () => ({ size: { width: 512, height: 512 } }),
+      getImageInfo: async () => {
+        if (options.infoFailure) throw new Error('metadata failure');
+        return { size: { width: 512, height: 512 } };
+      },
       createPixelMap: async () => {
         decodes++;
+        if (options.decodeFailure) throw new Error('decode failure');
         if (options.wait) await options.wait();
         const frame = { released: 0, getPixelBytesNumber: () => 1024 * 1024,
           release() { this.released++; } };
@@ -180,4 +184,52 @@ test('1000-image admission indexes download sources once rather than scanning hi
   const plan = DownloadAdmission.plan(pictures, downloads, () => false);
   assert.equal(plan.result.skippedActive, 1000);
   assert.ok(probes <= 3000, 'source probes should scale linearly; got ' + probes);
+});
+
+test('first-frame decode bursts are bounded and offscreen queued work never decodes', async () => {
+  const resumes=[];
+  const h=frameHarness({ wait: () => new Promise(resolve=>resumes.push(resolve)) });
+  const pending=[];
+  for(let i=0;i<12;i++){ h.cache.retain(String(i)); pending.push(h.cache.stillFrame(String(i))); }
+  await tick(); assert.equal(h.decodes(),2);
+  for(let i=0;i<12;i++) h.cache.release(String(i));
+  resumes.splice(0).forEach(resume=>resume());
+  assert.ok((await Promise.all(pending)).every(frame=>frame===undefined));
+  assert.equal(h.decodes(),2); assert.ok(h.frames.every(frame=>frame.released===1));
+  const next=h.cache.stillFrame('/next'); await tick(); assert.equal(h.decodes(),3);
+  resumes.shift()(); assert.ok(await next); h.cache.clear();
+});
+
+test('clearing a saturated first-frame queue does not block new work or resurrect stale frames', async () => {
+  const resumes=[];
+  const h=frameHarness({wait:()=>new Promise(resolve=>resumes.push(resolve))});
+  const old=Array.from({length:8},(_,i)=>h.cache.stillFrame('/old'+i));
+  await tick(); assert.equal(h.decodes(),2); h.cache.clear();
+  const fresh=h.cache.stillFrame('/fresh'); resumes.splice(0).forEach(resume=>resume());
+  await tick(); assert.equal(h.decodes(),3); resumes.shift()();
+  assert.ok((await Promise.all(old)).every(frame=>frame===undefined));
+  assert.ok(await fresh); assert.equal(h.cache.cachedFrame('/old0'),undefined); h.cache.clear();
+});
+
+for (const fault of ['infoFailure','decodeFailure']) {
+  test('first-frame queue recovers all slots after '+fault,async()=>{
+    const options={[fault]:true},h=frameHarness(options);
+    const results=await Promise.all(Array.from({length:8},(_,i)=>h.cache.stillFrame('/broken'+i)));
+    assert.ok(results.every(frame=>frame===undefined));
+    options[fault]=false;
+    assert.ok(await h.cache.stillFrame('/recovered')); h.cache.clear();
+  });
+}
+
+test('a remounted thumbnail shares its replacement job instead of stale cancelled output',async()=>{
+  const resumes=[],h=frameHarness({wait:()=>new Promise(resolve=>resumes.push(resolve))});
+  h.cache.retain('/same'); const old=h.cache.stillFrame('/same'); await tick();
+  h.cache.release('/same'); h.cache.retain('/same');
+  const replacement=h.cache.stillFrame('/same'),shared=h.cache.stillFrame('/same');
+  assert.equal(replacement,shared); await tick(); assert.equal(h.decodes(),2);
+  resumes[0](); assert.equal(await old,undefined);
+  assert.equal(h.cache.stillFrame('/same'),replacement);
+  resumes[1](); const frame=await replacement; assert.ok(frame);
+  assert.equal(h.cache.cachedFrame('/same'),frame); assert.equal(h.frames[0].released,1);
+  h.cache.release('/same'); h.cache.clear(); assert.equal(frame.released,1);
 });
