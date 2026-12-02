@@ -233,6 +233,21 @@ export class TasksViewModel {
     setTimeout((): void => { this.scroller.scrollToIndex(index, true, ScrollAlign.START); }, 0);
   }
 
+  private summaryPrefix: string = '';
+  private summaryTransferring: DownloadItem[] = [];
+
+  /** Byte progress reads only active transfers; history, rows and filter counts remain unchanged. */
+  syncProgress(): void {
+    let processed: number = 0; let total: number = 0; let unknown: number = 0;
+    for (const item of this.summaryTransferring) {
+      processed += item.processed;
+      if (item.total > 0) { total += item.total; } else { unknown++; }
+    }
+    this.queueSummary = this.summaryPrefix + (this.summaryTransferring.length > 0
+      ? ' · 正在接收 ' + formatBytes(processed)
+        + (unknown === 0 && total > 0 ? ' / ' + formatBytes(total) : '（含大小未知）') : '');
+  }
+
   /** 数据变了：重新生成每个分组的数组，让 ForEach 正确观察到跨分组的任务。 */
   sync(): void {
     this.downloads = DownloadStore.downloads.filter((item: DownloadItem): boolean => item.origin === 'download');
@@ -360,17 +375,17 @@ export class TasksViewModel {
   }
 
   private updateSummary(visible: DownloadItem[], batches: BatchItem[]): void {
-    let queued: number = 0; let downloading: number = 0; let transferring: number = 0; let paused: number = 0;
+    let queued: number = 0; let downloading: number = 0; let paused: number = 0;
     let completed: number = 0; let failed: number = 0; let cancelled: number = 0;
-    let activeItems: number = 0; let processed: number = 0;
-    let total: number = 0; let unknown: number = 0;
+    let activeItems: number = 0;
+    this.summaryTransferring = [];
     const reasons: Map<string, number> = new Map<string, number>();
     for (const item of visible) {
       if (!this.isSettledStatus(item.status)) { activeItems++; }
       if (item.status === 'queued' || item.status === 'starting' || item.status === 'waiting') { queued++; }
       else if (item.status === 'running') {
-        downloading++; transferring++; processed += item.processed;
-        if (item.total > 0) { total += item.total; } else { unknown++; }
+        downloading++;
+        this.summaryTransferring.push(item);
       } else if (item.status === 'paused') { paused++; }
       else if (item.status === 'completed') { completed++; }
       else if (item.status === 'cancelled') { cancelled++; }
@@ -392,11 +407,10 @@ export class TasksViewModel {
     this.statusCounts = [visible.length + batches.length, activeItems + activeBatches,
       completed, failed, cancelled];
     this.summaryVisible = queued + downloading + paused + failed > 0;
-    this.queueSummary = '等待 ' + queued.toString() + ' · 处理中 ' + downloading.toString()
+    this.summaryPrefix = '等待 ' + queued.toString() + ' · 处理中 ' + downloading.toString()
       + ' · 暂停 ' + paused.toString() + ' · 完成 ' + completed.toString()
-      + ' · 失败 ' + failed.toString()
-      + (transferring > 0 ? ' · 正在接收 ' + formatBytes(processed)
-        + (unknown === 0 && total > 0 ? ' / ' + formatBytes(total) : '（含大小未知）') : '');
+      + ' · 失败 ' + failed.toString();
+    this.syncProgress();
     const parts: string[] = [];
     for (const kind of ['登录或权限', '链接失效', '网络', '其他']) {
       const count: number = reasons.get(kind) ?? 0;

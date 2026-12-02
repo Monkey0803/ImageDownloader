@@ -3,8 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const ts = require(process.env.ARKTS_TEST_TYPESCRIPT ||
-  '/Applications/DevEco-Studio.app/Contents/tools/ohpm/node_modules/typescript');
+const ts = require('./lib/typescript.cjs');
 
 function harness(problem) {
   const events = [];

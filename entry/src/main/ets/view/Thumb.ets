@@ -127,6 +127,7 @@ export struct Thumb {
   @Local private thumbnail: string = '';
   private generation: number = 0;
   private alive: boolean = false;
+  private framePath: string = '';
   private aspect: number = 1;
   private request: ThumbnailRequest | undefined = undefined;
 
@@ -143,7 +144,11 @@ export struct Thumb {
     this.loadThumbnail();
   }
 
-  aboutToDisappear(): void { this.alive = false; this.generation++; this.request?.cancel(); }
+  aboutToDisappear(): void {
+    this.alive = false; this.generation++; this.request?.cancel();
+    this.frame = undefined;
+    if (this.framePath.length > 0) { StillFrames.release(this.framePath); this.framePath = ''; }
+  }
 
   @Monitor('src', 'fit', 'referer', 'preferredAspect')
   private onSourceChanged(monitor: IMonitor): void {
@@ -189,6 +194,13 @@ export struct Thumb {
    * 解码回来时**再确认一次路径没变**：网格滚动会复用组件，晚到的结果不能画到别的图上。
    */
   private loadFrame(): void {
+    this.frame = undefined;
+    if (this.framePath.length > 0) { StillFrames.release(this.framePath); this.framePath = ''; }
+    if (!this.alive) { return; }
+    if (this.firstFramePath.length > 0) {
+      this.framePath = this.firstFramePath;
+      StillFrames.retain(this.framePath);
+    }
     if (this.firstFramePath.length === 0) {
       this.frame = undefined;
       return;

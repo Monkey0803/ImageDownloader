@@ -41,7 +41,9 @@ export class ViewerViewModel {
   private slideSignature: string = '';
   /** 图库入口启用共享元素；滑图后关闭时应回到当前缩略图，而不是最初那张。 */
   private transitionEnabled: boolean = false;
-  private listener: () => void = (): void => { this.refresh(false); };
+  private listener: (change?: string) => void = (change: string = 'content'): void => {
+    if (change === 'content') { this.refresh(false); }
+  };
 
   start(params: ViewerRequest | undefined): void {
     const startId: string = typeof params?.id === 'string' ? params.id : '';
@@ -160,8 +162,22 @@ export class ViewerViewModel {
     if (next < 0 || next >= this.slides.length) { return; }
     this.index = next;
     // 换页时重新确认这一张，其他图片沿用快照，避免整批同步文件检查。
-    this.availabilityCache.invalidate(this.slides[next].id);
-    this.refresh(false);
+    const item: DownloadItem | undefined = this.itemById.get(this.slides[next].id);
+    if (item === undefined) { this.refresh(false); return; }
+    const available: DownloadAvailability = this.availabilityCache.read(item, DownloadStore.exists, true);
+    const current: ViewerSlide = this.slides[next];
+    const updated: ViewerSlide = this.slideOf(item, available);
+    if (current.src !== updated.src || current.localPath !== updated.localPath
+      || current.stillPath !== updated.stillPath || current.motionPath !== updated.motionPath
+      || current.downloaded !== updated.downloaded) {
+      const slides: ViewerSlide[] = this.slides.slice();
+      slides[next] = updated;
+      this.slides = slides;
+      // The next content notification will recalculate the full signature.
+      this.slideSignature = '';
+    }
+    if (this.transitionEnabled) { this.transitionId = this.currentId(); }
+    this.syncCurrentFlags();
   }
 
   missingOriginal(): boolean {

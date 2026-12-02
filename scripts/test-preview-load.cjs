@@ -6,8 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const ts = require(process.env.ARKTS_TEST_TYPESCRIPT ||
-  '/Applications/DevEco-Studio.app/Contents/tools/ohpm/node_modules/typescript');
+const ts = require('./lib/typescript.cjs');
 
 function harness(options = {}) {
   const filename = process.env.ARKTS_PREVIEW_LOAD_SOURCE ||

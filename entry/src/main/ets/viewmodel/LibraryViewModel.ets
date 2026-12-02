@@ -529,13 +529,15 @@ export class LibraryViewModel {
       const group: LibraryDateGroup = new LibraryDateGroup(); group.items = this.images; return [group];
     }
     const groups: LibraryDateGroup[] = [];
+    const byDate: Map<string, LibraryDateGroup> = new Map<string, LibraryDateGroup>();
     const now: number = Date.now();
     for (const item of this.images) {
       const timestamp: number = item.finishedAt > 0 ? item.finishedAt : item.createdAt;
       const key: string = LibraryDates.keyOf(timestamp);
-      let group: LibraryDateGroup | undefined = groups.find((value: LibraryDateGroup): boolean => value.key === key);
+      let group: LibraryDateGroup | undefined = byDate.get(key);
       if (group === undefined) {
         group = new LibraryDateGroup();
+        byDate.set(key, group);
         group.key = key; group.label = LibraryDates.labelOf(key, now);
         groups.push(group);
       }
@@ -667,9 +669,9 @@ export class LibraryViewModel {
         .catch((): void => this.ui.say('图库整理信息读取失败，请重试'));
     }
     this.catalogChanged();
-    const valid: string[] = this.downloads.map((item: DownloadItem): string => item.id)
-      .concat(this.zips.map((item: ZipItem): string => item.id));
-    this.selectedIds = this.selectedIds.filter((id: string): boolean => valid.includes(id));
+    const valid: Set<string> = new Set<string>(this.downloads.map((item: DownloadItem): string => item.id)
+      .concat(this.zips.map((item: ZipItem): string => item.id)));
+    this.selectedIds = this.selectedIds.filter((id: string): boolean => valid.has(id));
     if (before !== this.duplicateSignature(this.downloads)) {
       this.cancelAnalysis();
       this.cancelSimilar();

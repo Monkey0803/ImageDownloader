@@ -49,3 +49,19 @@ test('settings version comes from the installed bundle', () => {
   assert.match(screen, /getBundleInfoForSelfSync/);
   assert.doesNotMatch(screen, /图片下载管理 · 1\.0\.0/);
 });
+
+test('unchanged 1000-picture refresh only updates the header rather than every lazy item', () => {
+  const sourceRows = new DiscoverFlowRows();
+  const first = rows(1000); sourceRows.replace(first);
+  const events = [];
+  sourceRows.registerDataChangeListener({ onDataReloaded: () => events.push('reload'),
+    onDataChange: index => events.push(index) });
+  const next = first.map(old => Object.assign(new DiscoverFlowRow(), old));
+  sourceRows.replace(next);
+  assert.deepEqual(events, [0]);
+  events.length = 0;
+  const changed = next.slice();
+  changed[500] = Object.assign(new DiscoverFlowRow(), next[500], { picture: new PictureItem() });
+  sourceRows.replace(changed);
+  assert.deepEqual(events, [0, 500]);
+});

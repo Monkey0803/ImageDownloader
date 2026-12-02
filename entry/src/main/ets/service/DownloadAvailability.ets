@@ -42,22 +42,30 @@ export class DownloadAvailabilityCache {
 
   invalidate(id: string): void { this.entries.delete(id); }
 
+  read(item: DownloadItem, exists: (path: string) => boolean,
+    force: boolean = false): DownloadAvailability {
+    // 只序列化显式字段数组，不能 stringify 可观察模型本身。
+    const fingerprint: string = JSON.stringify([item.status, item.path, item.kind, item.stillPath,
+      item.motionPath, item.missingRecovery.toString()]);
+    let entry: DownloadAvailabilityEntry | undefined = this.entries.get(item.id);
+    if (force || entry === undefined || entry.fingerprint !== fingerprint) {
+      entry = new DownloadAvailabilityEntry();
+      entry.fingerprint = fingerprint;
+      entry.available = DownloadAvailability.read(item, exists, this.includeComponents);
+    }
+    this.entries.set(item.id, entry);
+    return entry.available;
+  }
+
   refresh(items: DownloadItem[], exists: (path: string) => boolean,
     force: boolean = false): Map<string, DownloadAvailability> {
     const next: Map<string, DownloadAvailabilityEntry> = new Map<string, DownloadAvailabilityEntry>();
     const result: Map<string, DownloadAvailability> = new Map<string, DownloadAvailability>();
     for (const item of items) {
-      // 只序列化显式字段数组，不能 stringify 可观察模型本身。
-      const fingerprint: string = JSON.stringify([item.status, item.path, item.kind, item.stillPath,
-        item.motionPath, item.missingRecovery.toString()]);
-      let entry: DownloadAvailabilityEntry | undefined = this.entries.get(item.id);
-      if (force || entry === undefined || entry.fingerprint !== fingerprint) {
-        entry = new DownloadAvailabilityEntry();
-        entry.fingerprint = fingerprint;
-        entry.available = DownloadAvailability.read(item, exists, this.includeComponents);
-      }
+      const available: DownloadAvailability = this.read(item, exists, force);
+      const entry: DownloadAvailabilityEntry = this.entries.get(item.id) ?? new DownloadAvailabilityEntry();
       next.set(item.id, entry);
-      result.set(item.id, entry.available);
+      result.set(item.id, available);
     }
     this.entries = next;
     return result;

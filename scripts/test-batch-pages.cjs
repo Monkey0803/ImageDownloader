@@ -195,7 +195,7 @@ function viewModelHarness() {
   }
   mocks['@kit.ArkWeb'] = { webview: { WebviewController: class {} } };
   const { DownloadAdmission } = get('service/DownloadAdmission');
-  mocks[path.join(root, 'service/DownloadAdmission.ets')] = { DownloadAdmission };
+  mocks[path.join(root, 'service/DownloadAdmission.ets')] = loader()(path.join(root, 'service/DownloadAdmission.ets'));
   for (const module of ['BatchLinks', 'BatchPageGroups', 'BatchPageQueue', 'PictureFactory']) {
     mocks[path.join(root, 'service/' + module + '.ets')] = get('service/' + module);
   }

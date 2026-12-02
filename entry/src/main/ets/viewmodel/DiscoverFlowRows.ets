@@ -35,7 +35,14 @@ export class DiscoverFlowRows implements IDataSource, ScrollAnchorSource {
       return;
     }
     this.listeners.forEach((listener: DataChangeListener): void => {
-      for (let index: number = 0; index < next.length; index++) { listener.onDataChange(index); }
+      for (let index: number = 0; index < next.length; index++) {
+        // PictureItem fields are observed directly. Rebinding every unchanged tile creates
+        // thousands of unnecessary dependency records during large download batches.
+        if (index === 0 || old[index].picture !== next[index].picture
+          || old[index].kind !== next[index].kind || old[index].index !== next[index].index) {
+          listener.onDataChange(index);
+        }
+      }
     });
   }
 }

@@ -140,8 +140,8 @@ struct Index {
    * `DownloadStore.initialize` 会把它存进 `listeners`，而注销要求传同一个引用。
    * 内联写法根本拿不到那个引用，页面销毁后回调仍会被调用（往已销毁的组件上写 @State）。
    */
-  private listener: () => void = (): void => {
-    this.storeChanged();
+  private listener: (change?: string) => void = (change: string = 'content'): void => {
+    this.storeChanged(change);
   };
   private catalogListener: () => void = (): void => { this.library.catalogChanged(); };
   private foregroundListener: (visible: boolean) => void = (visible: boolean): void => {
@@ -352,7 +352,10 @@ struct Index {
   }
 
   /** 商店里的数据变了：把 ViewModel 拉回一致，再取一次攒下的提示。 */
-  private storeChanged(): void {
+  private storeChanged(change: string = 'content'): void {
+    if (change === 'settings') { this.settings.sync(); return; }
+    if (change === 'notice') { this.flushNotice(); return; }
+    if (change === 'progress') { this.tasks.syncProgress(); return; }
     this.discover.syncDownloads();
     this.discover.refreshLocalPreview();
     this.tasks.sync();

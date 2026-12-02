@@ -31,7 +31,9 @@ export class PreviewToolsViewModel {
   private recognitionToken: AnalysisToken | undefined = undefined;
   private superResolutionToken: AnalysisToken | undefined = undefined;
   private catalogListener: () => void = (): void => { this.refreshMeta(); };
-  private storeListener: () => void = (): void => { this.refreshMeta(); };
+  private storeListener: (change?: string) => void = (change: string = 'content'): void => {
+    if (change === 'content') { this.refreshMeta(); }
+  };
 
   start(asset: PreviewAsset): void {
     this.alive = true;

@@ -8,9 +8,9 @@ name: CI
 #   ./scripts/build.sh clean assembleHap                                  # 主包
 #   hvigorw assembleHap -p module=entry@ohosTest -p product=default       # 测试包
 #   hdc install -r entry-ohosTest-signed.hap && aa test -b com.example.imagedownloader \
-#       -m entry_test -s unittest OpenHarmonyTestRunner                   # 67 个用例
+#       -m entry_test -s unittest OpenHarmonyTestRunner                   # 以运行报告统计为准
 #
-# 本工作流只覆盖**不依赖 SDK** 的部分：设计系统的生成物一致性 + 仓库守卫。
+# 本工作流覆盖无 SDK 的宿主业务测试、算法基准、设计生成物和仓库守卫；不代表设备验收。
 
 on:
   push:
@@ -49,3 +49,21 @@ jobs:
         run: ./scripts/check-guards.sh
       - name: device.sh 语法
         run: bash -n scripts/device.sh
+
+  host-tests:
+    name: 业务逻辑回归
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: 宿主算法基准（不等同设备帧时间）
+        run: npm run benchmark --silent > benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: host-benchmark
+          path: benchmark.json

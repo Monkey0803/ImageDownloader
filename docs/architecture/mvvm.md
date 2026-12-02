@@ -19,13 +19,21 @@ View 可以直接使用显示专用的原生句柄和效果服务，例如 Pixel
 
 常驻提示的系统弹窗请求串行执行，替换、暂停、关闭和重排会使旧请求失效。过期请求返回后关闭其弹窗，再按最新状态决定是否重开；过期失败不得弹出兜底提示。
 
+发现页惰性数据源在稳定 key 下只刷新表头和实例/位置确有变化的行；图片字段由可观察模型直接更新，不为每次下载通知重绑所有磁贴。批量排重与发现角标共用 DownloadPresenceIndex 的来源规则，避免每张图片全表扫描。
+
+下载通知通过 `StoreChange` 区分内容、字节进度、提示和设置写入结果。内容变化执行完整同步；字节进度只读取缓存的活动任务更新摘要，不遍历历史、不重建列表行或图库。预览换图只检查目标文件，页面重新显示或内容变化仍执行完整校验。
+
+`StatePersistence` 负责状态文件的原子替换。商店提供显式线格式快照，关键操作同步保存并据返回值提交或回滚；进度异步 IO 使用单个写入队列，只保留最新等待快照。同步保存使旧进度失效，版本检查与最终同步改名不可被 await 分隔。退出仍同步提交最新状态。
+
+`DownloadRetryPolicy` 只负责重试资格和重置字段，原生任务取消、清理与泵队列保持在商店，避免页面复制规则。首帧缓存保持在显示服务，Thumb 在生命周期内 retain/release；64 条/16 MiB 为非在用缓存预算，可见句柄不会为满足预算而提前释放。
+
 宿主测试统一通过 `scripts/lib/arkts-test-loader.cjs` 加载 ArkTS 逻辑。上述状态时序由 `scripts/test-state-consistency.cjs`、MVVM 与图库专项测试覆盖。
 
 修改 ViewModel 时，先处理异步结果的代际检查和销毁后的回调，再运行：
 
 ```bash
-node scripts/test-mvvm.cjs
-node scripts/test-workflows.cjs
+npm ci --ignore-scripts
+npm test
 ./scripts/build.sh assembleHap --mode module -p module=entry@default -p buildMode=debug
 ```
 

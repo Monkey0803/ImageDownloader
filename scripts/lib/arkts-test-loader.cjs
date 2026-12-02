@@ -1,7 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const ts = require(process.env.ARKTS_TEST_TYPESCRIPT ||
-  '/Applications/DevEco-Studio.app/Contents/tools/ohpm/node_modules/typescript');
+const ts = require('./typescript.cjs');
 
 function loader(mocks = {}) {
   const modules = new Map();

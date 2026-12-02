@@ -35,8 +35,8 @@
   到底后连续 3 轮没有新增图片即停止。显示本次新增数量，可主动停止；保留筛选和已有选择，新图不会
   自动选中、下载或跨网页采集。嵌套滚动区域、需点击“下一页”的网页仍需手动浏览。
 
-离线逻辑验证：`node scripts/test-workflows.cjs`、`node scripts/test-batch-links.cjs`（需要本机 DevEco 的 TypeScript，
-可用 `ARKTS_TEST_TYPESCRIPT` 指定模块路径）。原生网络、编解码、文件和系统弹窗使用替身；
+离线逻辑验证：先 `npm ci --ignore-scripts`，再 `npm test`；不依赖本机 DevEco。
+如需对照 SDK 自带 TypeScript，可用 `ARKTS_TEST_TYPESCRIPT` 指定模块路径。原生网络、编解码、文件和系统弹窗使用替身；
 这些测试不代表设备 UI、真实登录站点或网络切换已验收。新增持久化和加载更多用例也纳入 ohosTest。
 离线逻辑测试：既有流程 92 项、批量链接 6 项通过；模拟器原生套件 153 项通过（含新增 `BatchLinks` 9 项），均无失败或错误。
 受控登录预览、原图与系统副本内容校验、另存取消与中断恢复、仅 Wi-Fi 等待及回网、自定义目录失效重试已实测。
@@ -64,8 +64,9 @@
 - **`HMSymbolVF_1.ttf` 不随仓库分发**（HarmonyOS 字体资产）。设计系统与原型按相对路径引用
   `assets/HMSymbolVF_1.ttf`，把你的副本放进对应的 `assets/` 目录即可生效。
 
-CI 只跑**不依赖 SDK** 的部分（设计系统生成物一致性 + 仓库守卫）；ArkTS 编译与单测要
-DevEco Studio 的 HarmonyOS SDK，按「构建」一节在本地跑。
+CI 运行**不依赖 SDK** 的业务逻辑测试、宿主算法基准、设计系统生成物一致性和仓库守卫。
+ArkTS 编译与原生设备单测需要 DevEco Studio 的 HarmonyOS SDK，按「构建」一节在本地跑。
+P0–P2 优化与性能证据见 [实施记录](docs/qa/2026-12-02-p0-p2.md)，设备交互见 [验收报告](docs/qa/2026-12-02-device-acceptance.md)。
 
 ## 界面
 

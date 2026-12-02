@@ -10,7 +10,7 @@ import { MediaFormat } from './MediaFormat';
  *
  * 两条缓存都按**文件路径**做键（路径在一次下载里是稳定的）：
  *   - `animated`：头部判定结果，避免每次重建组件都读一次文件头；
- *   - `frames`：首帧 PixelMap，FIFO 上限 64，淘汰时 release() 掉，防止大动图把内存吃穿。
+ *   - `frames`：首帧 PixelMap，LRU 上限 64 / 16 MiB，非在用项淘汰时 release() 掉，防止大动图把内存吃穿。
  *
  * 首帧解码按长边封顶 512，因为网格格子最多也就一两百 vp：全尺寸解码 1080p 一帧就是 8 MB。
  */
@@ -23,11 +23,22 @@ const FRAME_MAX_EDGE: number = 512;
 
 /** 首帧缓存条数上限。 */
 const FRAME_CACHE_LIMIT: number = 64;
+const FRAME_CACHE_BYTES: number = 16 * 1024 * 1024;
+
+class StillFrameJob {
+  valid: boolean = true;
+  promise: Promise<image.PixelMap | undefined> = Promise.resolve(undefined);
+}
 
 export class StillFrames {
   private static animated: Map<string, boolean> = new Map<string, boolean>();
   private static frames: Map<string, image.PixelMap> = new Map<string, image.PixelMap>();
-  /** 与 frames 同步的先进先出顺序，用来挑淘汰对象。 */
+  private static sizes: Map<string, number> = new Map<string, number>();
+  private static retained: Map<string, number> = new Map<string, number>();
+  private static retired: Map<string, image.PixelMap[]> = new Map<string, image.PixelMap[]>();
+  private static pending: Map<string, StillFrameJob> = new Map<string, StillFrameJob>();
+  private static bytes: number = 0;
+  /** LRU 顺序；可见组件持有的句柄不淘汰，离屏后回到预算内。 */
   private static order: string[] = [];
 
   /** 读文件开头若干字节；读不到（文件不存在 / 无权限）返回 undefined。 */
@@ -77,7 +88,9 @@ export class StillFrames {
 
   /** 同步取已缓存的首帧；没缓存就返回 undefined（调用方再去 await stillFrame）。 */
   static cachedFrame(path: string): image.PixelMap | undefined {
-    return StillFrames.frames.get(path);
+    const frame: image.PixelMap | undefined = StillFrames.frames.get(path);
+    if (frame !== undefined) { StillFrames.touch(path); }
+    return frame;
   }
 
   /**
@@ -86,11 +99,33 @@ export class StillFrames {
    * 失败返回 undefined：调用方回落成直接画原文件（动图就是会动，静态图没有区别），
    * 不影响任何一条主流程。
    */
-  static async stillFrame(path: string): Promise<image.PixelMap | undefined> {
-    const cached: image.PixelMap | undefined = StillFrames.frames.get(path);
-    if (cached !== undefined) {
-      return cached;
+  static retain(path: string): void {
+    StillFrames.retained.set(path, (StillFrames.retained.get(path) ?? 0) + 1);
+  }
+
+  static release(path: string): void {
+    const count: number = StillFrames.retained.get(path) ?? 0;
+    if (count > 1) { StillFrames.retained.set(path, count - 1); }
+    else {
+      StillFrames.retained.delete(path);
+      for (const frame of StillFrames.retired.get(path) ?? []) { StillFrames.releaseQuietly(frame); }
+      StillFrames.retired.delete(path);
     }
+    StillFrames.trim();
+  }
+
+  static stillFrame(path: string): Promise<image.PixelMap | undefined> {
+    const cached: image.PixelMap | undefined = StillFrames.cachedFrame(path);
+    if (cached !== undefined) { return Promise.resolve(cached); }
+    const pending: StillFrameJob | undefined = StillFrames.pending.get(path);
+    if (pending !== undefined) { return pending.promise; }
+    const job: StillFrameJob = new StillFrameJob();
+    StillFrames.pending.set(path, job);
+    job.promise = StillFrames.decode(path, job);
+    return job.promise;
+  }
+
+  private static async decode(path: string, job: StillFrameJob): Promise<image.PixelMap | undefined> {
     let source: image.ImageSource | undefined = undefined;
     try {
       source = image.createImageSource(path);
@@ -100,11 +135,13 @@ export class StillFrames {
         desiredSize: StillFrames.frameSize(info.size)
       };
       const frame: image.PixelMap = await source.createPixelMap(options);
-      StillFrames.store(path, frame);
+      if (!job.valid) { StillFrames.releaseQuietly(frame); return undefined; }
+      StillFrames.store(path, frame, frame.getPixelBytesNumber());
       return frame;
     } catch (error) {
       return undefined;
     } finally {
+      if (StillFrames.pending.get(path) === job) { StillFrames.pending.delete(path); }
       if (source !== undefined) {
         try {
           await source.release();
@@ -116,27 +153,19 @@ export class StillFrames {
 
   /** 清空两份缓存：删除、清空图库后调用，免得缓存里留着已删文件的 PixelMap。 */
   static clear(): void {
-    for (const frame of StillFrames.frames.values()) {
-      StillFrames.releaseQuietly(frame);
-    }
-    StillFrames.frames.clear();
+    for (const job of StillFrames.pending.values()) { job.valid = false; }
+    StillFrames.pending.clear();
+    for (const path of StillFrames.order.slice()) { StillFrames.evict(path); }
     StillFrames.animated.clear();
-    StillFrames.order = [];
   }
 
-  /** 忘掉一个文件的判定与首帧（删除单条记录时调用；比 clear() 精确，不牵连别家）。 */
+  /** Forget also invalidates in-flight work, so deleted files cannot repopulate the cache. */
   static forget(path: string): void {
-    if (path.length === 0) {
-      return;
-    }
+    if (path.length === 0) { return; }
+    const job: StillFrameJob | undefined = StillFrames.pending.get(path);
+    if (job !== undefined) { job.valid = false; StillFrames.pending.delete(path); }
     StillFrames.animated.delete(path);
-    const frame: image.PixelMap | undefined = StillFrames.frames.get(path);
-    if (frame === undefined) {
-      return;
-    }
-    StillFrames.frames.delete(path);
-    StillFrames.order = StillFrames.order.filter((entry: string): boolean => entry !== path);
-    StillFrames.releaseQuietly(frame);
+    StillFrames.evict(path);
   }
 
   /** 首帧的目标尺寸：长边不超过 FRAME_MAX_EDGE，短边按比例缩。 */
@@ -154,23 +183,38 @@ export class StillFrames {
     };
   }
 
-  private static store(path: string, frame: image.PixelMap): void {
-    if (StillFrames.frames.has(path)) {
-      StillFrames.frames.set(path, frame);
-      return;
-    }
-    if (StillFrames.order.length >= FRAME_CACHE_LIMIT) {
-      const oldest: string = StillFrames.order.shift() ?? '';
-      if (oldest.length > 0) {
-        const evicted: image.PixelMap | undefined = StillFrames.frames.get(oldest);
-        StillFrames.frames.delete(oldest);
-        if (evicted !== undefined) {
-          StillFrames.releaseQuietly(evicted);
-        }
-      }
-    }
-    StillFrames.frames.set(path, frame);
+  private static touch(path: string): void {
+    StillFrames.order = StillFrames.order.filter((entry: string): boolean => entry !== path);
     StillFrames.order.push(path);
+  }
+
+  private static store(path: string, frame: image.PixelMap, bytes: number): void {
+    StillFrames.evict(path);
+    StillFrames.frames.set(path, frame);
+    StillFrames.sizes.set(path, bytes);
+    StillFrames.bytes += bytes;
+    StillFrames.touch(path);
+    StillFrames.trim();
+  }
+
+  private static trim(): void {
+    for (const path of StillFrames.order.slice()) {
+      if (StillFrames.frames.size <= FRAME_CACHE_LIMIT && StillFrames.bytes <= FRAME_CACHE_BYTES) { break; }
+      if ((StillFrames.retained.get(path) ?? 0) === 0) { StillFrames.evict(path); }
+    }
+  }
+
+  private static evict(path: string): void {
+    const frame: image.PixelMap | undefined = StillFrames.frames.get(path);
+    if (frame === undefined) { return; }
+    StillFrames.frames.delete(path);
+    StillFrames.bytes -= StillFrames.sizes.get(path) ?? 0;
+    StillFrames.sizes.delete(path);
+    StillFrames.order = StillFrames.order.filter((entry: string): boolean => entry !== path);
+    if ((StillFrames.retained.get(path) ?? 0) > 0) {
+      const retired: image.PixelMap[] = StillFrames.retired.get(path) ?? [];
+      retired.push(frame); StillFrames.retired.set(path, retired);
+    } else { StillFrames.releaseQuietly(frame); }
   }
 
   private static releaseQuietly(frame: image.PixelMap): void {

@@ -502,7 +502,7 @@ function discoveryPreviewHarness() {
   mocks[path.join(source, 'util/ScrollAnchor.ets')] = loader()(path.join(source, 'util/ScrollAnchor.ets'));
   const queued = [];
   const { DownloadAdmission } = loader()(path.join(source, 'service/DownloadAdmission.ets'));
-  mocks[path.join(source, 'service/DownloadAdmission.ets')] = { DownloadAdmission };
+  mocks[path.join(source, 'service/DownloadAdmission.ets')] = loader()(path.join(source, 'service/DownloadAdmission.ets'));
   mocks[path.join(source, 'service/PictureFilters.ets')] = loader()(path.join(source, 'service/PictureFilters.ets'));
   const existingFiles = new Set();
   const store = { downloads: [], exists: (file) => existingFiles.has(file),
@@ -1593,4 +1593,27 @@ test('shared thumbnail work survives one consumer leaving and discards output if
   c.cancel(); finish();
   assert.deepEqual(await third, new h.ThumbnailResult());
   assert.equal(h.files.size, 2, 'only original and earlier completed thumbnail remain');
+});
+
+test('store distinguishes byte progress from content and preserves subscriber compatibility', () => {
+  const { store } = recoveryHarness(async () => undefined);
+  const changes = []; let legacyCalls = 0;
+  store.subscribe(change => changes.push(change)); store.subscribe(() => legacyCalls++);
+  store.notifyProgress();
+  assert.deepEqual(changes, ['progress']);
+  assert.equal(legacyCalls, 1);
+  clearTimeout(store.saveTimer); store.saveTimer = -1;
+});
+
+test('1000 same-name admissions advance collision suffixes instead of restarting at two', () => {
+  const { store } = recoveryHarness(async () => undefined);
+  store.exists = () => false;
+  const taken = new Set(); const suffixes = new Map(); let probes = 0;
+  const has = taken.has.bind(taken);
+  taken.has = value => { probes++; return has(value); };
+  for (let i = 0; i < 1000; i++) {
+    const name = store.uniqueNameIn('same.jpg', '/fixture', taken, suffixes);
+    assert.equal(name, i === 0 ? 'same.jpg' : 'same (' + (i + 1) + ').jpg');
+  }
+  assert.ok(probes <= 3000, 'collision probes should scale linearly; got ' + probes);
 });

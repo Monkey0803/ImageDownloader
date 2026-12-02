@@ -5,10 +5,12 @@ import { util } from '@kit.ArkTS';
 import { webview } from '@kit.ArkWeb';
 import { image } from '@kit.ImageKit';
 import {
-  BatchItem, CollectionRecord, DownloadItem, failureKindOf, orNumber, PictureItem, SavedState, ZipItem
+  BatchItem, CollectionRecord, DownloadItem, orNumber, PictureItem, SavedState, ZipItem
 } from '../model/Models';
 import { MATERIAL_LEVELS, normalizeEditQuality, normalizeLocation, normalizeQuality } from '../model/SettingsOptions';
 import { StoreState } from './StoreState';
+import { StatePersistence } from './StatePersistence';
+import { DownloadRetryPolicy } from './DownloadRetryPolicy';
 import { GripSensor } from './GripSensor';
 import { AntiPeep } from './AntiPeep';
 import { Naming } from './Naming';
@@ -29,6 +31,10 @@ import { PreviewGeometry, PreviewSize } from '../util/PreviewGeometry';
 import { AdmissionPlan, AdmissionResult, DownloadAdmission } from './DownloadAdmission';
 import { CollectionNames } from './CollectionNames';
 import { TRASH_STORE, TrashEntry } from './TrashStore';
+
+/** Optional change kind keeps existing no-argument subscribers compatible. */
+export type StoreChange = 'content' | 'progress' | 'notice' | 'settings';
+export type StoreListener = (change?: StoreChange) => void;
 
 interface ProgressSample {
   bytes: number;
@@ -118,7 +124,7 @@ export class DownloadStore {
   /** 取消任务的系统清理尚未结束时，不允许同一记录立即重试。 */
   private static cancelRequests: Set<string> = new Set<string>();
   /** 在场页面的刷新回调；Index 常驻，图库预览页挂上来又摘下去。 */
-  static listeners: (() => void)[] = [];
+  static listeners: StoreListener[] = [];
   static serial: number = 0;
   static lastProgressSaveAt: number = 0;
   private static lastWidgetProgressAt: number = 0;
@@ -171,7 +177,7 @@ export class DownloadStore {
     }
   }
 
-  static initialize(context: common.UIAbilityContext, listener: () => void): void {
+  static initialize(context: common.UIAbilityContext, listener: StoreListener): void {
     DownloadStore.context = context;
     DownloadStore.listeners = [listener];
     DownloadStore.wireDelivery();
@@ -270,14 +276,14 @@ export class DownloadStore {
   }
 
   /** 页面挂上刷新回调（预览页用；Index 走 initialize）。 */
-  static subscribe(listener: () => void): void {
+  static subscribe(listener: StoreListener): void {
     if (!DownloadStore.listeners.includes(listener)) {
       DownloadStore.listeners.push(listener);
     }
   }
 
-  static unsubscribe(listener: () => void): void {
-    DownloadStore.listeners = DownloadStore.listeners.filter((entry: () => void): boolean => entry !== listener);
+  static unsubscribe(listener: StoreListener): void {
+    DownloadStore.listeners = DownloadStore.listeners.filter((entry: StoreListener): boolean => entry !== listener);
   }
 
   private static setNotice(text: string, persistent: boolean = false, action: string = ''): void {
@@ -302,7 +308,7 @@ export class DownloadStore {
       DownloadStore.completionPending = 0;
       if (count <= 0 || DownloadStore.pendingNoticePersistent) { return; }
       DownloadStore.setNotice(count.toString() + ' 张图片已保存到图库', true, 'library');
-      DownloadStore.emit();
+      DownloadStore.emit('notice');
     }, 1500);
   }
 
@@ -387,7 +393,7 @@ export class DownloadStore {
       DownloadStore.lastWidgetProgressAt = now;
       DownloadStore.publishWidget();
     }
-    DownloadStore.emit();
+    DownloadStore.emit('progress');
   }
 
   private static publishWidget(): void {
@@ -397,9 +403,9 @@ export class DownloadStore {
   }
 
   /** 把界面回调跑一遍；先取快照，回调里（预览页的 onDelete）可能把自己摘掉。 */
-  private static emit(): void {
+  private static emit(change: StoreChange = 'content'): void {
     for (const listener of DownloadStore.listeners.slice()) {
-      listener();
+      listener(change);
     }
   }
 
@@ -409,7 +415,7 @@ export class DownloadStore {
     }
     DownloadStore.saveTimer = setTimeout((): void => {
       DownloadStore.saveTimer = -1;
-      DownloadStore.save();
+      DownloadStore.saveProgress();
     }, 1000);
   }
 
@@ -420,7 +426,9 @@ export class DownloadStore {
     }
   }
 
-  static save(): boolean {
+  private static readonly persistence: StatePersistence = new StatePersistence();
+
+  private static snapshot(): SavedState {
     const state: SavedState = new SavedState();
     state.downloads = DownloadStore.downloads;
     state.zips = DownloadStore.zips;
@@ -443,33 +451,37 @@ export class DownloadStore {
     state.downloadLocation = DownloadStore.downloadLocation;
     state.customDirUri = DownloadStore.customDirUri;
     state.customDirName = DownloadStore.customDirName;
-    const path: string = DownloadStore.context.filesDir + '/download-state.json';
-    const temp: string = path + '.tmp';
-    let file: fs.File | undefined = undefined;
+    return state;
+  }
+
+  static save(): boolean {
+    DownloadStore.persistence.invalidate();
+    let ok: boolean = false;
     try {
-      const bytes: Uint8Array = new util.TextEncoder().encodeInto(StoreState.serialize(state));
-      file = fs.openSync(temp, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
-      if (fs.writeSync(file.fd, bytes.buffer) !== bytes.byteLength) {
-        throw new Error('状态写入不完整');
-      }
-      fs.closeSync(file); file = undefined;
-      fs.renameSync(temp, path);
-      DownloadStore.saveProblem = '';
-      return true;
-    } catch (error) {
-      if (file !== undefined) { try { fs.closeSync(file); } catch (closeError) {} }
-      /*
-       * 写盘失败原来被完全吞掉：磁盘满 / 权限异常时，设置与下载记录会在下次启动时**静默**
-       * 退回到上一次成功写入的样子，用户只会觉得「我的设置怎么自己变了」。
-       * 这里至少留两处痕迹：日志（事后可查）与 `saveProblem`（设置页那行会写出来）。
-       *
-       * 不弹 Toast：写盘每次数据变化都会试一次，失败会连着弹，反而盖住真正有用的提示。
-       */
-      DownloadStore.saveProblem = '状态保存失败，设置与记录可能在重启后丢失';
-      console.error('save state failed');
-      DownloadStore.removeFile(temp);
-      return false;
-    }
+      ok = DownloadStore.persistence.save(DownloadStore.context.filesDir + '/download-state.json',
+        StoreState.serialize(DownloadStore.snapshot()));
+    } catch (error) {}
+    DownloadStore.reportSave(ok);
+    return ok;
+  }
+
+  private static saveProgress(): void {
+    DownloadStore.persistence.invalidate();
+    try {
+      DownloadStore.persistence.progress(DownloadStore.context.filesDir + '/download-state.json',
+        StoreState.serialize(DownloadStore.snapshot()), (ok: boolean): void => DownloadStore.progressSaved(ok));
+    } catch (error) { DownloadStore.progressSaved(false); }
+  }
+
+  private static progressSaved(ok: boolean): void {
+    const previous: string = DownloadStore.saveProblem;
+    DownloadStore.reportSave(ok);
+    if (previous !== DownloadStore.saveProblem) { DownloadStore.emit('settings'); }
+  }
+
+  private static reportSave(ok: boolean): void {
+    DownloadStore.saveProblem = ok ? '' : '状态保存失败，设置与记录可能在重启后丢失';
+    if (!ok) { console.error('save state failed'); }
   }
 
   static nextId(): string {
@@ -624,12 +636,14 @@ export class DownloadStore {
    * 批量的意义在这里：`add()` 一次入队 N 张图，原来每张都 `downloads.some(...)` 扫全表，
    * 加起来是 O(N²)。现在传入的集合是增量的（每定下一个名字就加进去），整体降到 O(N)。
    */
-  private static uniqueNameIn(name: string, directory: string, taken: Set<string>): string {
+  private static uniqueNameIn(name: string, directory: string, taken: Set<string>,
+    suffixes?: Map<string, number>): string {
     const dot: number = name.lastIndexOf('.');
     const base: string = dot > 0 ? name.substring(0, dot) : name;
     const extension: string = dot > 0 ? name.substring(dot) : '';
     let candidate: string = name;
-    let count: number = 2;
+    const key: string = directory + '/' + name;
+    let count: number = suffixes?.get(key) ?? 2;
     while (taken.has(directory + '/' + candidate) || DownloadStore.exists(directory + '/' + candidate)) {
       candidate = base + ' (' + count.toString() + ')' + extension;
       count += 1;
@@ -640,6 +654,7 @@ export class DownloadStore {
       }
     }
     taken.add(directory + '/' + candidate);
+    suffixes?.set(key, count);
     return candidate;
   }
 
@@ -690,6 +705,8 @@ export class DownloadStore {
     for (const existing of DownloadStore.downloads) {
       taken.add(existing.path);
     }
+    const suffixes: Map<string, number> = new Map<string, number>();
+    const preparedDirectories: Set<string> = new Set<string>();
     for (let i: number = 0; i < selected.length; i++) {
       const source: PictureItem = selected[i];
       const item: DownloadItem = new DownloadItem();
@@ -712,8 +729,10 @@ export class DownloadStore {
       const dir: string = item.kind === 'livephoto'
         ? filesDir + '/livephotos/' + collectionFolder
         : (packed ? filesDir + '/staging/' + batchId : filesDir + '/images/' + collectionFolder);
-      DownloadStore.ensureDirectory(dir);
-      item.name = DownloadStore.uniqueNameIn(item.name, dir, taken);
+      if (!preparedDirectories.has(dir)) {
+        DownloadStore.ensureDirectory(dir); preparedDirectories.add(dir);
+      }
+      item.name = DownloadStore.uniqueNameIn(item.name, dir, taken, suffixes);
       item.path = dir + '/' + item.name;
       DownloadStore.downloads.unshift(item);
     }
@@ -1550,9 +1569,9 @@ export class DownloadStore {
         if (info.width <= 0 || info.height <= 0) { continue; }
         item.imageWidth = info.width; item.imageHeight = info.height;
         changed++;
-        if (changed >= 8) { DownloadStore.notifyProgress(); changed = 0; }
+        if (changed >= 8) { DownloadStore.notify(); changed = 0; }
       }
-      if (changed > 0) { DownloadStore.notifyProgress(); }
+      if (changed > 0) { DownloadStore.notify(); }
     } finally { DownloadStore.coverBackfillRunning = false; }
   }
 
@@ -1616,17 +1635,9 @@ export class DownloadStore {
     DownloadStore.active.delete(item.id);
     DownloadStore.progressSamples.delete(item.id);
     // 断网 / 超时类失败先自动重试一次；HTTP 4xx 与写盘错误不重试，交给界面给出口。
-    const kind: string = failureKindOf(item.error);
-    if (kind === 'network' && item.attempts === 0 && item.batchId.length === 0) {
+    if (DownloadRetryPolicy.automatic(item)) {
       item.attempts = 1;
-      item.status = 'queued';
-      item.processed = 0;
-      item.total = 0;
-      item.error = '';
-      item.taskId = '';
-      item.waitReason = '';
-      item.speedBps = 0;
-      item.etaSeconds = 0;
+      DownloadRetryPolicy.reset(item);
       item.recoveryMessage = '网络中断，正在第 2 次尝试';
       DownloadStore.removeFile(item.path);
       DownloadStore.notify();
@@ -1749,12 +1760,7 @@ export class DownloadStore {
 
   /** 重试只重置失败或已取消的任务；批次中的成功成员必须保持原样。 */
   static prepareRetry(item: DownloadItem): boolean {
-    if (item.status !== 'failed' && item.status !== 'cancelled') { return false; }
-    item.status = 'queued'; item.error = ''; item.processed = 0; item.total = 0; item.taskId = '';
-    item.waitReason = '';
-    item.recoveryMessage = '';
-    item.speedBps = 0; item.etaSeconds = 0;
-    return true;
+    return DownloadRetryPolicy.prepare(item);
   }
 
   static retry(item: DownloadItem): boolean {
@@ -1973,7 +1979,7 @@ export class DownloadStore {
           item.speedBps = 0;
           item.etaSeconds = 0;
           DownloadStore.progressSamples.delete(item.id);
-          DownloadStore.emit();
+          DownloadStore.emit('progress');
         }
         const taskId: string = item.taskId;
         if (!DownloadStore.acceptsAgentEvent(item, taskId)

@@ -4,7 +4,7 @@ import { DownloadItem, PictureItem } from '../model/Models';
 import { PreviewAsset } from '../model/PreviewAsset';
 import { TAB_TASKS } from '../model/Navigation';
 import { DownloadStore } from '../service/DownloadStore';
-import { AdmissionResult, DownloadAdmission, DownloadPresence } from '../service/DownloadAdmission';
+import { AdmissionResult, DownloadAdmission, DownloadPresence, DownloadPresenceIndex } from '../service/DownloadAdmission';
 import { LIBRARY_CATALOG } from '../service/LibraryCatalog';
 import { BrowserCollection, BrowserData, BrowserEntry } from '../service/BrowserCollection';
 import { BatchCheckKind, BatchLinkCheck, BatchLinks, BatchLinkReport, BatchLinkRow, BatchLinkStatus, BatchProbeToken } from '../service/BatchLinks';
@@ -446,10 +446,21 @@ export class DiscoverViewModel {
       group.title, this.batchReviewZip, this.nameMode, 2);
   }
 
+  private presenceSource: DownloadItem[] | undefined = undefined;
+  private presenceIndex: DownloadPresenceIndex = new DownloadPresenceIndex([]);
+
   syncDownloads(): void { this.downloadSnapshot = DownloadStore.downloads.slice(); }
 
+  private downloadPresenceIndex(): DownloadPresenceIndex {
+    if (this.presenceSource !== this.downloadSnapshot) {
+      this.presenceSource = this.downloadSnapshot;
+      this.presenceIndex = new DownloadPresenceIndex(this.downloadSnapshot);
+    }
+    return this.presenceIndex;
+  }
+
   downloadState(item: PictureItem): DownloadPresence {
-    return DownloadAdmission.presence(item.url, item.kind, this.downloadSnapshot,
+    return this.downloadPresenceIndex().presence(item.url, item.kind,
       (path: string): boolean => DownloadStore.exists(path));
   }
 

@@ -1,0 +1,13 @@
+{
+  "name": "image-downloader-host-checks",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test --test-concurrency=2 scripts/test-*.cjs",
+    "benchmark": "node scripts/benchmark-library.cjs"
+  },
+  "devDependencies": {
+    "typescript": "4.9.5"
+  },
+  "engines": { "node": ">=22" }
+}

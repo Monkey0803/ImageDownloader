@@ -45,14 +45,17 @@ PixelMap、动画播放和屏幕效果服务。详细职责见 `docs/architectur
   设置页每行的图标底色/字色由 `ListRow` / `StackedRow` **固定**为品牌色（原来有个 `brandTone` 开关，
   会造成同一个卡片里两种观感，已删）。
 - `service/DownloadStore.ets` — 下载队列、打包、记录的增删改、以及投递结果的落地（常驻说明 + Toast）；
-  界面只通过它改数据。高频进度走 `notifyProgress()`（写盘合并到每秒一次），
-  状态跃迁与用户操作走 `notify()`（立刻落盘）。
+  界面只通过它改数据。高频进度走 `notifyProgress()`（每秒合并快照并异步写盘），
+  状态跃迁与用户操作走 `notify()`（同步确认落盘）。通知类型分为 content / progress / notice / settings，
+  字节进度只更新任务摘要，不得重建图库或预览；尺寸补全、路径与状态变化必须发送 content。
   纯计算与其它两层**不在这里**：命名 → `service/Naming.ets`，落盘状态编解码 → `service/StoreState.ets`，
   第二落点（相册 / 自定义目录）→ `service/Delivery.ets`。
 - `service/Delivery.ets` — 投递层：投递目标分派、相册投递的 800ms 防抖、退出时取消待弹的系统框。
   它的失败语义是独立的（**投递失败绝不能把下载判成失败**），所以只负责送文件 + 如实报结果；
   「怎么告诉用户」通过注入的 `report` 回到商店的 `noteDelivery`。注入项都是**函数**
   （`target()` / `context()` / `alive()`），因为下载位置用户随时能改，不能在装配时定死。
+- `service/StatePersistence.ets` — 原子状态文件写入。关键事务同步返回成功/失败；进度异步 IO 串行合并，版本检查与同步改名之间不得插入 await。
+- `service/DownloadRetryPolicy.ets` — 手动重试重置与自动重试资格的纯规则；文件清理和系统任务仍由商店编排。
 - `service/Naming.ets` — 文件名 / 扩展名的纯计算（零 IO、零状态）。`uniqueName` **不在**这里：
   它要查磁盘和下载记录，属于商店。
 - `service/StoreState.ets` — 落盘状态的 `parse`（坏 JSON → `undefined`）与 `normalized`
@@ -71,7 +74,7 @@ PixelMap、动画播放和屏幕效果服务。详细职责见 `docs/architectur
 - `service/BatchLinkProbe.ets` — 批量直链的按需 HEAD 探测：并发 4、单请求 2.5s、整轮 8s、最多 60 条，
   **不带 Cookie**；只缓存确定的 image/page 结论，超时/405/403 等一律返回未知由界面保留“仍可导入”。
 - `service/StillFrames.ets` — 动图的「静止首帧」：读文件头判动图（带缓存）、解码第 0 帧成 `PixelMap`
-  （长边封顶、FIFO 缓存 64 条）。只给 `view/Thumb.ets` 的 `Thumb` 用，见下面坑 17。
+  （长边封顶、LRU 缓存 64 条 / 16 MiB；在用句柄离屏后才释放）。只给 `view/Thumb.ets` 的 `Thumb` 用，见下面坑 17。
 - `service/ThumbnailImages.ets` — `Thumb` 的静态缩略图渲染管线：读取真实尺寸、中心裁剪后缩放、PNG临时缓存。
   与 `StillFrames` 一样仅由图片展示组件使用；网格请求不携带网页身份信息，最多2并发，并按组件生命周期取消。
 - `service/LivePhoto.ets` — Apple 实况照片包（`.livp` / `.livephoto`）的解包与播放：解成静图 + 视频
@@ -251,6 +254,9 @@ PixelMap、动画播放和屏幕效果服务。详细职责见 `docs/architectur
 
 
 ## 构建与测试
+
+宿主全量回归统一使用 `npm ci --ignore-scripts && npm test`，固定 TypeScript 版本，无需 DevEco。
+`npm run benchmark` 输出 1000 条记录的宿主算法/序列化基准；不等同设备帧时间或内存结论。
 
 ```bash
 ./scripts/build.sh assembleHap            # 主包（改 .ets 后至少跑这个）

@@ -331,3 +331,20 @@ test('frame save keeps the selected frame and ignores completion after reset', a
   assert.equal(vm.exporting, false);
   vm.stop();
 });
+
+test('1000-image viewer ignores progress scans and checks only the newly selected file', () => {
+  const h = viewerHarness();
+  for (let i = 0; i < 1000; i++) { h.records.push(h.make(String(i))); h.existing.add('/' + i); }
+  const vm = new h.ViewerViewModel(); vm.start({ id: '0', ids: h.records.map(x => x.id) });
+  const slides = vm.slides; h.fileChecks.length = 0;
+  h.records[Symbol.iterator] = () => { throw new Error('progress/page change traversed all records'); };
+  for (let i = 0; i < 100; i++) h.listeners.forEach(fn => fn('progress'));
+  vm.setIndex(500);
+  assert.equal(vm.slides, slides);
+  assert.equal(vm.currentId(), '500');
+  assert.deepEqual(h.fileChecks, ['/500']);
+  h.existing.delete('/501'); vm.setIndex(501);
+  assert.equal(vm.missingOriginal(), true);
+  assert.equal(vm.slides[501].downloaded, false);
+  delete h.records[Symbol.iterator]; vm.stop();
+});
