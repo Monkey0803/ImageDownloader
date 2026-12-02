@@ -151,8 +151,12 @@ export class LibraryViewModel {
       for (const group of this.imageDateGroups()) {
         if (group.label.length > 0) {
           const heading: LibraryFlowRow = new LibraryFlowRow();
-          heading.key = 'heading|' + group.key; heading.kind = 'heading';
-          heading.title = group.label; heading.count = group.items.length; rows.push(heading);
+          heading.kind = 'heading';
+          heading.title = group.label; heading.count = group.items.length;
+          // Heading text is a plain @Param: replace its node when the label/count changes.
+          // Image keys stay stable so filtering never remounts unchanged thumbnails.
+          heading.key = 'heading|' + group.key + '|' + heading.title + '|' + heading.count.toString();
+          rows.push(heading);
           sections.push({ itemsCount: 1, crossCount: 1, margin: { top: 16 } });
         }
         if (group.items.length === 0) { continue; }

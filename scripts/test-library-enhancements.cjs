@@ -2111,3 +2111,20 @@ caseTest('search view model offers retry after catalog load failure', async () =
   await v.vm.retryCatalog();
   assert.equal(v.vm.catalogReady, true);
 });
+
+caseTest('filtered date headings invalidate their displayed count while image identities stay stable', () => {
+  const v = libraryVmHarness();
+  const a = completed('a', 'a.png'), b = completed('b', 'b.gif');
+  a.collectionId = 'static'; a.collectionName = 'Static';
+  b.collectionId = 'motion'; b.collectionName = 'Motion';
+  v.store.downloads = [a, b]; v.vm.sync();
+  const rows = () => Array.from({ length: v.vm.flowRows.totalCount() }, (_, i) => v.vm.flowRows.getData(i));
+  const heading = rows().find(row => row.kind === 'heading');
+  const imageKey = rows().find(row => row.image?.id === 'a').key;
+  assert.equal(heading.count, 2);
+  v.vm.collectionFilter = 'static'; v.vm.updateFlowRows();
+  const filtered = rows().find(row => row.kind === 'heading');
+  assert.equal(filtered.count, 1);
+  assert.notEqual(filtered.key, heading.key, 'LazyForEach must not reuse the old heading count');
+  assert.equal(rows().find(row => row.image?.id === 'a').key, imageKey);
+});
