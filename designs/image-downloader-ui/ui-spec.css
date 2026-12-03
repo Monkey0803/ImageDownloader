@@ -1,0 +1,51 @@
+/* Compact application UI contract from AGENTS.md; palette comes from resources. */
+:root {
+  --page-pad: 12px;
+  --content-w: calc(var(--page-w) - var(--page-pad) * 2);
+  --tb-row: 48px;
+  --tb-layer: 48px;
+  --tb-pad-top: 8px;
+  --tabbar-h: 56px;
+  --tabbar-top-pad: 8px;
+  --shadow-card: none;
+  --shadow-float: 0 8px 32px var(--shadow-float-color);
+  --shadow-action: 0 8px 32px var(--shadow-action-color);
+}
+body { font-size: 14px; line-height: 20px; }
+.titlebar__title { font-size: 20px; line-height: 28px; font-weight: 500; }
+.titlebar__sub { font-size: 12px; line-height: 18px; }
+.section-head__title, .empty__title { font-size: 16px; line-height: 22px; font-weight: 500; }
+.tabbar__label, .tabbar__badge, .dock__hint, .tiny { font-size: 12px; line-height: 16px; }
+.tabbar__bar { width: min(calc(100% - var(--page-pad) * 2), 360px); }
+.btn { min-height: 40px; height: auto; padding: 6px 18px; font-size: 15px;
+  line-height: 21px; font-weight: 700; white-space: normal; }
+.btn--sm { min-height: 32px; height: auto; padding: 4px 12px; font-size: 13px; line-height: 18px; }
+.btn--primary { background: var(--primary-button); }
+.iconbtn { width: 40px; height: 40px; flex-shrink: 0; box-shadow: none; }
+.iconbtn--sm { width: 32px; height: 32px; }
+.card { border-radius: 12px; box-shadow: none; }
+.card--pad { padding: 12px; }
+.seg__item { min-height: 28px; font-size: 12px; line-height: 16px; padding: 4px 12px; }
+.seg__item--on { box-shadow: none; }
+.list__row { min-height: 48px; padding: 0 12px; gap: 8px; }
+.list__row:has(.list__aux) { min-height: 64px; padding-block: 8px; }
+.list__title { font-size: 14px; line-height: 20px; }
+.list__aux { font-size: 12px; line-height: 18px; }
+.dialog__title, .sheet__title { font-size: 18px; line-height: 24px; font-weight: 500; }
+.dialog__field { min-height: 48px; font-size: 14px; border-radius: 8px; }
+.empty__body { font-size: 12px; line-height: 18px; }
+.grid-images, .grid-two { gap: 6px; }
+.section-head { flex-wrap: wrap; gap: 8px; }
+.section-head__title, .section-head__meta { max-width: 100%; overflow-wrap: anywhere; }
+.task__thumb { min-width: 48px; min-height: 48px; }
+.task__ext { height: auto; min-height: 16px; font-size: 12px; line-height: 16px; }
+.viewer__act { height: auto; min-height: 52px; font-size: 12px; line-height: 16px; white-space: normal; }
+.viewer__bar { align-items: stretch; }
+@media (min-width: 600px) { :root { --page-pad: 16px; } }
+@media (min-width: 840px) { :root { --page-pad: 24px; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+.screen[data-titlebar="normal"] { --tb-layer: 48px; }
+.screen[data-titlebar="secondary"] { --tb-layer: 64px; }

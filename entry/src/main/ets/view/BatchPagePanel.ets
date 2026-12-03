@@ -71,7 +71,7 @@ export struct BatchPagePanel {
         Row({ space: Space.s8 }) {
           PasteButton({ icon: PasteIconStyle.LINES, text: PasteDescription.PASTE,
             buttonType: ButtonType.Capsule })
-            .iconSize(16).fontSize(14).iconColor(Palette.brand).fontColor(Palette.brand)
+            .iconSize(16).fontSize(Font.aux).iconColor(Palette.brand).fontColor(Palette.brand)
             .backgroundColor(Palette.brandSoft).width(104).height(40)
             .onClick((_event: ClickEvent, result: PasteButtonOnClickResult,
               error?: BusinessError<void>): void => {
@@ -178,7 +178,7 @@ export struct BatchPagePanel {
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')
-    .padding({ left: Space.s8, right: Space.s8, top: Space.s6, bottom: Space.s6 })
+    .padding({ left: Space.s8, right: Space.s8, top: Space.s8, bottom: Space.s8 })
     .backgroundColor(Palette.card)
     .borderRadius(Radius.r6)
   }
@@ -254,7 +254,7 @@ export struct BatchPagePanel {
 
   @Builder
   private groupCard(group: BatchPageGroup) {
-    Column({ space: Space.s6 }) {
+    Column({ space: Space.s8 }) {
       Text(group.title).fontSize(Font.aux).fontColor(Palette.fontPrimary)
         .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%')
       if (group.kind !== 'direct') {

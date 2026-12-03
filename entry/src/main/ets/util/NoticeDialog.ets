@@ -1,6 +1,6 @@
 import { BusinessError } from '@kit.BasicServicesKit';
 import { promptAction } from '@kit.ArkUI';
-import { Layout, Radius, Shadow } from '../theme/Tokens';
+import { Control, Radius, Shadow } from '../theme/Tokens';
 import { SheetStyle } from '../theme/SheetStyle';
 import { ScreenMetrics } from '../theme/Metrics';
 
@@ -131,7 +131,7 @@ export class NoticeDialogLatch {
     this.opening = true;
     const generation: number = ++this.generation;
     // 与页面内容同宽：窗口宽减去两侧 Layout.pagePad。定宽而不是百分比，见 cardWidth。
-    this.cardWidth = Math.max(240, ScreenMetrics.width() - Layout.pagePad * 2);
+    this.cardWidth = ScreenMetrics.overlayWidth(Control.noticeMax);
     const offset: Offset = { dx: 0, dy: position() };
     const options: promptAction.CustomDialogOptions = {
       builder: builder,
@@ -141,7 +141,7 @@ export class NoticeDialogLatch {
       alignment: DialogAlignment.Top,
       offset: offset,
       width: this.cardWidth,
-      cornerRadius: Radius.r10,
+      cornerRadius: Radius.r16,
       // 材质生效时 background() 是 undefined：底色让给 systemMaterial，否则回退白卡。
       backgroundColor: SheetStyle.background(),
       backgroundBlurStyle: BlurStyle.NONE,

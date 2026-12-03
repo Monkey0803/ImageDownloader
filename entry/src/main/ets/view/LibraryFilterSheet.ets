@@ -1,7 +1,7 @@
 import { TransparentGlass } from '../theme/TransparentGlass';
 import { LibraryViewModel } from '../viewmodel/LibraryViewModel';
 import { CollectionSummary } from '../service/CollectionGroups';
-import { Font, Palette, Radius, Space } from '../theme/Tokens';
+import { Control, Font, Palette, Radius, Space } from '../theme/Tokens';
 import { PillButton, SettingSelect } from './Widgets';
 import { AppSegmentButton, segmentCapsuleWidth } from './AppSegmentButton';
 import { AppSearch } from './AppSearch';
@@ -70,7 +70,7 @@ export struct LibraryFilterSheet {
   /** 面板内的跳转行：把原来占首页一整排的入口收进来。 */
   @Builder
   private navRow(glyph: string, label: string, value: string, action: () => void) {
-    Row({ space: Space.s10 }) {
+    Row({ space: Space.s12 }) {
       Stack() {
         Glyph({ glyph: glyph, glyphSize: 18, glyphTone: Palette.brand, glyphWeight: 1.7 })
       }
@@ -80,7 +80,7 @@ export struct LibraryFilterSheet {
       Glyph({ glyph: 'chevronRight', glyphSize: 16, glyphTone: Palette.fontTertiary })
     }
     .width('100%')
-    .height(44)
+    .constraintSize({ minHeight: Control.row })
     .onClick((): void => { action(); })
     .accessibilityText(label + '，' + value)
   }
@@ -135,7 +135,7 @@ export struct LibraryFilterSheet {
         AppSegmentButton({
           labels: SEARCH_LABELS,
           selectedIndex: Math.max(0, SEARCH_SCOPES.indexOf(this.library.searchScope)),
-          config: { dense: true, width: segmentCapsuleWidth(SEARCH_LABELS, Font.caption, Space.s12) },
+          config: { dense: true, width: segmentCapsuleWidth(SEARCH_LABELS, Font.aux, Space.s12) },
           onSelectedIndexChange: (index: number): void => {
             this.library.searchScope = SEARCH_SCOPES[index];
           }
@@ -148,15 +148,14 @@ export struct LibraryFilterSheet {
           useImmersiveMaterial: true,
           onChange: (value: string): void => { this.library.tagFilter = value; } })
 
-        Row({ space: Space.s8 }) {
+        Column({ space: Space.s12 }) {
           PillButton({ label: this.library.favoritesOnly ? '仅收藏 ✓' : '仅收藏', small: true,
             variant: this.library.favoritesOnly ? 'primary' : 'ghost',
             onAction: (): void => { this.library.favoritesOnly = !this.library.favoritesOnly; } })
-          Blank()
           AppSegmentButton({
             labels: LAYOUT_LABELS,
             selectedIndex: this.library.squareTiles() ? 1 : 0,
-            config: { dense: true, width: segmentCapsuleWidth(LAYOUT_LABELS, Font.caption, Space.s12) },
+            config: { dense: true, width: segmentCapsuleWidth(LAYOUT_LABELS, Font.aux, Space.s12) },
             onSelectedIndexChange: (index: number): void => {
               this.library.setGridStyle(index === 0 ? 'masonry' : 'square');
             }

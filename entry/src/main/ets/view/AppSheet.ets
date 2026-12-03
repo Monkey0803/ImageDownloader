@@ -1,5 +1,8 @@
 import { SheetStyle } from '../theme/SheetStyle';
 import { DownloadStore } from '../service/DownloadStore';
+import { ScreenMetrics } from '../theme/Metrics';
+import { Control } from '../theme/Tokens';
+import { ResponsiveLayout } from '../util/ResponsiveLayout';
 
 /**
  * 统一的半模态宿主。放在页面 Stack 内，与页面内容同级。
@@ -36,10 +39,21 @@ export struct AppSheet {
   }
 
   private sheetDetents(): [SheetSize | Length, SheetSize | Length, SheetSize | Length] {
-    if (this.detents !== undefined) { return this.detents; }
-    if (this.initialSize === SheetSize.LARGE) { return [SheetSize.LARGE, SheetSize.MEDIUM, 320]; }
-    if (this.initialSize === SheetSize.MEDIUM) { return [SheetSize.MEDIUM, SheetSize.LARGE, 320]; }
-    return [this.initialSize, SheetSize.MEDIUM, SheetSize.LARGE];
+    const maximum: number = ScreenMetrics.sheetHeight();
+    if (this.detents !== undefined) {
+      return [this.boundedHeight(this.detents[0], maximum),
+        this.boundedHeight(this.detents[1], maximum), this.boundedHeight(this.detents[2], maximum)];
+    }
+    return [this.boundedHeight(this.initialSize, maximum), maximum, Math.min(320, maximum)];
+  }
+
+  private boundedHeight(size: SheetSize | Length, maximum: number): SheetSize | Length {
+    if (size === SheetSize.FIT_CONTENT) { return SheetSize.FIT_CONTENT; }
+    if (size === SheetSize.LARGE) { return maximum; }
+    if (size === SheetSize.MEDIUM) { return Math.min(ScreenMetrics.height() * 0.6, maximum); }
+    if (typeof size === 'number') { return Math.min(size, maximum); }
+    // Existing callers use numeric vp or SheetSize. Unknown lengths safely use the bounded maximum.
+    return maximum;
   }
 
   private options(): SheetOptions {
@@ -48,6 +62,9 @@ export struct AppSheet {
     const material: SystemUiMaterial | undefined = SheetStyle.material(immersiveOn);
     return {
       detents: this.sheetDetents(),
+      preferType: ResponsiveLayout.centeredSheet(ScreenMetrics.width()) ? SheetType.CENTER : SheetType.BOTTOM,
+      width: ScreenMetrics.width() >= Control.sheetBreakpoint ? ScreenMetrics.overlayWidth() : undefined,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.RESIZE_ONLY,
       dragBar: this.dragBar,
       showClose: this.showClose,
       scrollSizeMode: this.scrollSizeMode,

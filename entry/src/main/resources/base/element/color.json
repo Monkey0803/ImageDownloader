@@ -1,60 +1,212 @@
 {
   "color": [
-    { "name": "start_window_background", "value": "#F1F3F5" },
-
-    { "name": "brand", "value": "#0A59F7" },
-    { "name": "tab_selected", "value": "#0A59F7" },
-    { "name": "brand_soft", "value": "#330A59F7" },
-    { "name": "brand_faint", "value": "#190A59F7" },
-    { "name": "confirm", "value": "#64BB5C" },
-    { "name": "alert", "value": "#ED6F21" },
-    { "name": "warning", "value": "#E84026" },
-
-    { "name": "font_primary", "value": "#E5000000" },
-    { "name": "font_secondary", "value": "#99000000" },
-    { "name": "font_tertiary", "value": "#66000000" },
-    { "name": "font_fourth", "value": "#33000000" },
-    { "name": "font_on_primary", "value": "#FFFFFFFF" },
-
-    { "name": "bg", "value": "#F1F3F5" },
-    { "name": "bg_canvas", "value": "#EEF0F3" },
-    { "name": "card", "value": "#FFFFFFFF" },
-    { "name": "sheet_tint", "value": "#E6FFFFFF" },
-    { "name": "card_sunken", "value": "#08000000" },
-    { "name": "divider", "value": "#14000000" },
-    { "name": "switch_off", "value": "#1F000000" },
-    { "name": "hover", "value": "#0C000000" },
-    { "name": "pressed", "value": "#19000000" },
-    { "name": "scrim", "value": "#66000000" },
-    { "name": "glass", "value": "#B8FFFFFF" },
-    { "name": "glass_strong", "value": "#E0FFFFFF" },
-
-    { "name": "chip_ok_bg", "value": "#2464BB5C" },
-    { "name": "chip_warn_bg", "value": "#1FE84026" },
-    { "name": "chip_alert_bg", "value": "#24ED6F21" },
-    { "name": "danger_bg", "value": "#1AE84026" },
-    { "name": "danger_bg_press", "value": "#2EE84026" },
-    { "name": "toast_bg", "value": "#D1000000" },
-    { "name": "viewer_bg", "value": "#E6000000" },
-    { "name": "privacy_veil", "value": "#DBF1F3F5" },
-
-    { "name": "seg_on", "value": "#FFFFFFFF" },
-
-    { "name": "select_on_bg", "value": "#190A59F7" },
-
-    { "name": "sheen", "value": "#47FFFFFF" },
-
-    { "name": "shadow_card", "value": "#0A000000" },
-    { "name": "shadow_float", "value": "#1A000000" },
-    { "name": "shadow_action", "value": "#14000000" },
-
-    { "name": "fade_solid", "value": "#EBF1F3F5" },
-    { "name": "fade_strong", "value": "#B8F1F3F5" },
-    { "name": "fade_soft", "value": "#3DF1F3F5" },
-    { "name": "fade_none", "value": "#00F1F3F5" },
-
-    { "name": "hm_text_primary", "value": "#FF172033" },
-    { "name": "hm_text_secondary", "value": "#FF58657A" },
-    { "name": "hm_value_chip_background", "value": "#FFF0F3F8" }
+    {
+      "name": "start_window_background",
+      "value": "#F7F8FA"
+    },
+    {
+      "name": "brand",
+      "value": "#185ADB"
+    },
+    {
+      "name": "tab_selected",
+      "value": "#185ADB"
+    },
+    {
+      "name": "brand_soft",
+      "value": "#33185ADB"
+    },
+    {
+      "name": "brand_faint",
+      "value": "#19185ADB"
+    },
+    {
+      "name": "confirm",
+      "value": "#247348"
+    },
+    {
+      "name": "alert",
+      "value": "#8A5200"
+    },
+    {
+      "name": "warning",
+      "value": "#BA3038"
+    },
+    {
+      "name": "font_primary",
+      "value": "#171A21"
+    },
+    {
+      "name": "font_secondary",
+      "value": "#565E6C"
+    },
+    {
+      "name": "font_tertiary",
+      "value": "#565E6C"
+    },
+    {
+      "name": "font_fourth",
+      "value": "#33000000"
+    },
+    {
+      "name": "font_on_primary",
+      "value": "#FFFFFFFF"
+    },
+    {
+      "name": "bg",
+      "value": "#F7F8FA"
+    },
+    {
+      "name": "bg_canvas",
+      "value": "#ECEFF3"
+    },
+    {
+      "name": "card",
+      "value": "#FFFFFFFF"
+    },
+    {
+      "name": "sheet_tint",
+      "value": "#F2FFFFFF"
+    },
+    {
+      "name": "card_sunken",
+      "value": "#ECEFF3"
+    },
+    {
+      "name": "divider",
+      "value": "#14000000"
+    },
+    {
+      "name": "switch_off",
+      "value": "#1F000000"
+    },
+    {
+      "name": "hover",
+      "value": "#0C000000"
+    },
+    {
+      "name": "pressed",
+      "value": "#19000000"
+    },
+    {
+      "name": "scrim",
+      "value": "#66000000"
+    },
+    {
+      "name": "glass",
+      "value": "#F2FFFFFF"
+    },
+    {
+      "name": "glass_strong",
+      "value": "#FAFFFFFF"
+    },
+    {
+      "name": "chip_ok_bg",
+      "value": "#E6F2EA"
+    },
+    {
+      "name": "chip_warn_bg",
+      "value": "#FBE9EB"
+    },
+    {
+      "name": "chip_alert_bg",
+      "value": "#FFF1D6"
+    },
+    {
+      "name": "danger_bg",
+      "value": "#FBE9EB"
+    },
+    {
+      "name": "danger_bg_press",
+      "value": "#F5D4D8"
+    },
+    {
+      "name": "toast_bg",
+      "value": "#D1000000"
+    },
+    {
+      "name": "viewer_bg",
+      "value": "#FF000000"
+    },
+    {
+      "name": "privacy_veil",
+      "value": "#FFF7F8FA"
+    },
+    {
+      "name": "seg_on",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "select_on_bg",
+      "value": "#E8EEFC"
+    },
+    {
+      "name": "sheen",
+      "value": "#47FFFFFF"
+    },
+    {
+      "name": "shadow_card",
+      "value": "#00000000"
+    },
+    {
+      "name": "shadow_float",
+      "value": "#24000000"
+    },
+    {
+      "name": "shadow_action",
+      "value": "#24000000"
+    },
+    {
+      "name": "fade_solid",
+      "value": "#EBF7F8FA"
+    },
+    {
+      "name": "fade_strong",
+      "value": "#B8F7F8FA"
+    },
+    {
+      "name": "fade_soft",
+      "value": "#3DF7F8FA"
+    },
+    {
+      "name": "fade_none",
+      "value": "#00F7F8FA"
+    },
+    {
+      "name": "hm_text_primary",
+      "value": "#171A21"
+    },
+    {
+      "name": "hm_text_secondary",
+      "value": "#565E6C"
+    },
+    {
+      "name": "hm_value_chip_background",
+      "value": "#ECEFF3"
+    },
+    {
+      "name": "primary_button",
+      "value": "#185ADB"
+    },
+    {
+      "name": "preview_secondary",
+      "value": "#B3FFFFFF"
+    },
+    {
+      "name": "preview_surface",
+      "value": "#333336"
+    },
+    {
+      "name": "preview_fade_solid",
+      "value": "#F0000000"
+    },
+    {
+      "name": "preview_fade_soft",
+      "value": "#A6000000"
+    },
+    {
+      "name": "progress_stripe",
+      "value": "#47FFFFFF"
+    }
   ]
 }

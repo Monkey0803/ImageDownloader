@@ -46,8 +46,10 @@ export class UiPort {
   openSourcePage: (url: string) => void = (url: string): void => {
   };
 
-  /** 危险操作前的二次确认；`onConfirm` 只在用户点了确认按钮后调用。 */
-  confirm: (title: string, message: string, confirmText: string, onConfirm: () => void) => void =
-    (title: string, message: string, confirmText: string, onConfirm: () => void): void => {
+  /** 通用确认；destructive 只控制危险操作的呈现，回调仍仅由用户确认触发。 */
+  confirm: (title: string, message: string, confirmText: string, onConfirm: () => void,
+    destructive?: boolean) => void =
+    (title: string, message: string, confirmText: string, onConfirm: () => void,
+      destructive: boolean = false): void => {
     };
 }

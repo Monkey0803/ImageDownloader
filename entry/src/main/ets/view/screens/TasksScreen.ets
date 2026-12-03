@@ -5,6 +5,7 @@ import { TASK_STATUS_IDS, TasksViewModel } from '../../viewmodel/TasksViewModel'
 import { Font, Palette, Radius, Space } from '../../theme/Tokens';
 import { ScreenMetrics, SCREEN_INSETS } from '../../theme/Metrics';
 import { BatchCard, TaskCard } from '../Cards';
+import { AppSearch } from '../AppSearch';
 import { EmptyState, PillButton, SectionHead, SettingSelect } from '../Widgets';
 
 /** Task filters stay at the top; the cards below are created only when visible. */
@@ -60,24 +61,20 @@ export struct TasksScreen {
 
   @Builder
   private searchField() {
-    Search({ value: this.tasks.query, placeholder: '搜索文件名' })
-      .height(36)
-      .fontColor(Palette.fontPrimary)
-      .placeholderColor(Palette.fontTertiary)
-      .backgroundColor(Palette.cardSunken)
-      .borderRadius(Radius.full)
-      .onChange((value: string): void => { this.tasks.setQuery(value); })
+    AppSearch({ text: this.tasks.query, placeholder: '搜索文件名',
+      inputId: 'task-search',
+      onChange: (value: string): void => { this.tasks.setQuery(value); } })
   }
 
   @Builder
   private filters() {
-    Column({ space: Space.s12 }) {
+    Column({ space: Space.s8 }) {
       if (this.tasks.searching) {
         this.searchField()
       }
       // 五项状态带动态计数，使用可横向滚动的内容宽度按钮：系统放大字体时不再压缩或截断标签。
       Scroll() {
-        Row({ space: Space.s6 }) {
+        Row({ space: Space.s8 }) {
           ForEach(this.tasks.statusLabels, (label: string, index: number) => {
             PillButton({
               label: label,
@@ -110,7 +107,7 @@ export struct TasksScreen {
         }.width('100%').alignItems(VerticalAlign.Center)
       }
       if (this.showCollections()) {
-        Column({ space: Space.s6 }) {
+        Column({ space: Space.s8 }) {
           SettingSelect({
             options: this.tasks.collectionOptions,
             selectedIndex: this.tasks.selectedCollectionIndex,

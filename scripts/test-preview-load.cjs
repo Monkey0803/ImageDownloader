@@ -42,6 +42,7 @@ function harness(options = {}) {
     run(filename, frame, failure, index) { Object.assign(this, { filename, frame, failure, index }); }
   }
   const component = vm.runInNewContext(javascript, {
+    uiMotion: { duration: normal => normal }, Motion: { normal: 200 },
     AnimationDockActions: class {}, AnimationPlayback: Playback,
     FrameSaveViewModel: class { start() {} stop() {} reset() {} },
     PreviewGeometry: {

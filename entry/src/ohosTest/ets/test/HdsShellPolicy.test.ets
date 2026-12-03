@@ -9,7 +9,11 @@ export default function hdsShellPolicyTest() {
       expect(browser.showTabs).assertTrue();
       expect(browser.tabMaterial).assertTrue();
       expect(browser.titleMaterial).assertTrue();
-      expect(browser.bottomMargin).assertEqual(35);
+      // Floating navigation sits 8vp above the actual system safe area.
+      expect(browser.bottomMargin).assertEqual(43);
+      expect(hdsShellPlan(TAB_LIBRARY, true, true, 'adaptive', true, 0).bottomMargin).assertEqual(8);
+      expect(hdsShellPlan(TAB_LIBRARY, true, true, 'adaptive', true, -5).bottomMargin).assertEqual(8);
+      expect(hdsShellPlan(TAB_LIBRARY, true, true, 'adaptive', true, Number.NaN).bottomMargin).assertEqual(8);
       const results: HdsShellPlan = hdsShellPlan(TAB_DISCOVER, false, true, 'adaptive', true, 0);
       expect(results.showTabs).assertFalse();
       expect(results.tabMaterial).assertFalse();

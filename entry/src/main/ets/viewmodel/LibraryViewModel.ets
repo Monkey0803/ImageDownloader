@@ -1,3 +1,4 @@
+import { Layout } from '../theme/UiValues';
 import { DownloadItem, ZipItem } from '../model/Models';
 import { LIBRARY_IMAGES, LIBRARY_ZIPS } from '../model/Navigation';
 import { DownloadAvailability, DownloadAvailabilityCache } from '../service/DownloadAvailability';
@@ -147,7 +148,7 @@ export class LibraryViewModel {
       sections.push({ itemsCount: 1, crossCount: 1 });
     } else {
       const crossCount: number = ResponsiveLayout.libraryColumns(this.layoutWidth, this.squareTiles());
-      const gridGap: number = this.squareTiles() ? 6 : 12;
+      const gridGap: number = Layout.gridGap;
       for (const group of this.imageDateGroups()) {
         if (group.label.length > 0) {
           const heading: LibraryFlowRow = new LibraryFlowRow();
@@ -366,7 +367,7 @@ export class LibraryViewModel {
       LIBRARY_CATALOG.clearText(snapshot.map((item: DownloadItem): string => item.id))
         .then((): void => { this.catalogChanged(); this.ocrNotice = '文字索引已清空'; })
         .catch((): void => { this.ui.say('文字索引清空失败，请重试'); });
-    });
+    }, true);
   }
 
   catalogChanged(): void {
@@ -883,7 +884,7 @@ export class LibraryViewModel {
       this.endSelection();
       this.trashEntries = TRASH_STORE.list();
       this.ui.say('已移入最近删除 ' + count.toString() + ' 个文件');
-    });
+    }, true);
   }
 
   isZips(): boolean {
@@ -979,7 +980,7 @@ export class LibraryViewModel {
     this.ui.confirm('移入最近删除', '压缩包将保留 30 天；已导出的副本不受影响。', '移入', (): void => {
       this.ui.say(DownloadStore.trashZip(item) ? '已移入最近删除' : '文件未能移入最近删除，记录已保留');
       this.trashEntries = TRASH_STORE.list();
-    });
+    }, true);
   }
 
   exportZip(item: ZipItem): void {
@@ -1010,7 +1011,7 @@ export class LibraryViewModel {
         if (this.albumFilter === id) { this.albumFilter = '*'; }
         this.catalogChanged(); this.ui.say('相册已删除，图片仍在图库');
       }).catch((): void => this.ui.say('相册删除失败'));
-    });
+    }, true);
   }
 
   async setSelectedAlbum(albumId: string, member: boolean): Promise<void> {
@@ -1032,7 +1033,7 @@ export class LibraryViewModel {
     this.ui.confirm('永久删除', '此操作无法恢复，已导出的外部副本不受影响。', '永久删除', (): void => {
       this.ui.say(DownloadStore.purgeTrash(id) ? '已永久删除' : '删除失败，请重试');
       this.trashEntries = TRASH_STORE.list();
-    });
+    }, true);
   }
   clearTrash(): void {
     this.ui.confirm('清空最近删除', '将永久删除最近删除中的全部应用内文件，无法恢复。', '清空', (): void => {
@@ -1040,7 +1041,7 @@ export class LibraryViewModel {
       for (const entry of TRASH_STORE.list()) { if (!DownloadStore.purgeTrash(entry.id)) { failed++; } }
       this.trashEntries = TRASH_STORE.list();
       this.ui.say(failed === 0 ? '最近删除已清空' : failed.toString() + ' 个文件未能删除');
-    });
+    }, true);
   }
 
   retryArchiveDelivery(item: ZipItem): void {

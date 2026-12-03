@@ -23,13 +23,13 @@ export struct BrowserLibrarySheet {
   }
 
   private capsuleWidth(): number {
-    return segmentCapsuleWidth(this.labels(), Font.caption, Space.s12);
+    return segmentCapsuleWidth(this.labels(), Font.aux, Space.s12);
   }
 
   build() {
     Column({ space: Space.s12 }) {
       Row({ space: Space.s8 }) {
-        Text('收藏与历史').fontSize(Font.body).fontWeight(FontWeight.Bold)
+        Text('收藏与历史').fontSize(Font.hero).lineHeight(Font.heroLine).fontWeight(FontWeight.Bold)
           .fontColor(TransparentGlass.foreground()).layoutWeight(1)
         IconButton({ glyph: 'close', diameter: 36, plain: true, tone: TransparentGlass.foreground(),
           accessibilityLabel: '关闭收藏与历史', onAction: this.onClose })
@@ -88,7 +88,7 @@ export struct BrowserLibrarySheet {
                     }
                   } })
               }
-              .width('100%').padding({ top: Space.s10, bottom: Space.s10 })
+              .width('100%').padding({ top: Space.s12, bottom: Space.s12 })
             }, (item: BrowserEntry) => item.url)
           }.width('100%').padding({ bottom: SCREEN_INSETS.safeBottom + Space.s16 })
         }

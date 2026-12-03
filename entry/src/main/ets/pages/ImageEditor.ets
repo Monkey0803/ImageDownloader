@@ -2,7 +2,7 @@ import { DownloadItem } from '../model/Models';
 import { AnalysisToken, AssetStamp } from '../model/LibraryAsset';
 import { EditDocument, EditRect, EditStroke, ImageEditorPort, PreviewSize } from '../model/ImageEditDocument';
 import { ImageEditorWorkflow } from '../service/ImageEditorWorkflow';
-import { Font, Palette, Space } from '../theme/Tokens';
+import { Control, Font, Palette, Radius, Space } from '../theme/Tokens';
 import { SCREEN_INSETS, ScreenMetrics } from '../theme/Metrics';
 import { foldState } from '../service/FoldState';
 import { SheetStyle } from '../theme/SheetStyle';
@@ -15,6 +15,7 @@ import { AppLockVeil } from '../view/AppLockVeil';
 import { appLock } from '../service/AppLockService';
 import { Glyph } from '../view/Icons';
 import { PillButton } from '../view/Widgets';
+import { ResponsiveLayout } from '../util/ResponsiveLayout';
 
 interface ImageEditorParams { id?: string; }
 
@@ -79,7 +80,7 @@ struct ImageEditor {
     if (!this.vm.hasChanges) {
       this.leaving = true; this.vm.cancel(); this.getUIContext().getRouter().back(); return;
     }
-    this.getUIContext().showAlertDialog({
+    this.getUIContext().showAlertDialog(SheetStyle.confirmation({
       title: '放弃编辑？', message: '当前修改尚未保存。',
       backgroundColor: SheetStyle.background(),
       systemMaterial: SheetStyle.dialogMaterial(),
@@ -87,7 +88,7 @@ struct ImageEditor {
       secondaryButton: { value: '放弃修改', action: (): void => {
         this.leaving = true; this.vm.cancel(); this.getUIContext().getRouter().back();
       } }
-    });
+    }));
   }
 
   onBackPress(): boolean {
@@ -105,8 +106,8 @@ struct ImageEditor {
         glyphTone: toolKey.length > 0 && this.tool === toolKey ? Palette.fontOnPrimary :
           (destructive ? Palette.warning : Palette.brand) })
     }
-    .layoutWeight(1).height(44).borderRadius(22)
-    .backgroundColor(toolKey.length > 0 && this.tool === toolKey ? Palette.brand :
+    .layoutWeight(1).height(Control.editorTool).padding(0).borderRadius(Radius.full)
+    .backgroundColor(toolKey.length > 0 && this.tool === toolKey ? Palette.primaryButton :
       (destructive ? Palette.dangerBg : Palette.brandFaint))
     .accessibilityText(label).accessibilitySelected(toolKey.length > 0 && this.tool === toolKey)
     .onClick(action)
@@ -123,7 +124,7 @@ struct ImageEditor {
       }.width(36).height(36).borderRadius(18)
         .border({ width: !this.customSelected && this.color === value ? 2 : 0, color: Palette.brand })
     }
-    .layoutWeight(1).height(44).backgroundColor(Color.Transparent)
+    .layoutWeight(1).constraintSize({ minHeight: Control.editorTool }).backgroundColor(Color.Transparent)
     .accessibilityText(label).accessibilitySelected(!this.customSelected && this.color === value)
     .onClick((): void => { this.color = value; this.customSelected = false; })
   }
@@ -157,7 +158,7 @@ struct ImageEditor {
       Row({ space: Space.s12 }) {
         HdsColorPicker({ initialColor: this.color,
           onColorSelected: (value: string): void => { this.colorDraft = value; } })
-          .width(44).height(44)
+          .width(Control.height).constraintSize({ minHeight: Control.height })
         Text('点按色环选择颜色').fontSize(Font.caption).fontColor(TransparentGlass.secondary())
           .layoutWeight(1)
         Circle().width(28).height(28).fill(this.colorDraft)
@@ -178,7 +179,7 @@ struct ImageEditor {
             } })
         }.layoutWeight(1)
       }.width('100%').justifyContent(FlexAlign.SpaceBetween)
-    }.width('100%').padding({ left: Space.s16, right: Space.s16, top: Space.s20,
+    }.width('100%').padding({ left: Space.s16, right: Space.s16, top: Space.s16,
       bottom: SCREEN_INSETS.safeBottom + Space.s16 })
   }
 
@@ -226,23 +227,18 @@ struct ImageEditor {
             this.iconAction('retry', '重置裁剪', '', (): void => { this.vm.restoreCrop(); })
           } else {
             this.iconAction('trash', '清空标注', '', (): void => { this.vm.clearStrokes(); }, true)
-          }
-        }.width('100%')
+          }        }.width('100%')
         if (this.tool === 'crop') {
-          Row({ space: Space.s8 }) {
-            Column() {
-              PillButton({ label: '原比例', small: true, variant: 'tonal', block: true,
+          Scroll() {
+            Row({ space: Space.s8 }) {
+              PillButton({ label: '原比例', small: true, variant: 'tonal',
                 onAction: (): void => { this.vm.setAspect(0); } })
-            }.layoutWeight(1)
-            Column() {
-              PillButton({ label: '1:1', small: true, variant: 'tonal', block: true,
+              PillButton({ label: '1:1', small: true, variant: 'tonal',
                 onAction: (): void => { this.vm.setAspect(1); } })
-            }.layoutWeight(1)
-            Column() {
-              PillButton({ label: '4:3', small: true, variant: 'tonal', block: true,
+              PillButton({ label: '4:3', small: true, variant: 'tonal',
                 onAction: (): void => { this.vm.setAspect(4 / 3); } })
-            }.layoutWeight(1)
-          }.width('100%')
+            }
+          }.width('100%').scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
         } else {
           Row({ space: Space.s4 }) {
             this.colorButton('#FF0000', '红色')
@@ -256,14 +252,14 @@ struct ImageEditor {
               }.width(36).height(36).borderRadius(18)
                 .border({ width: this.customSelected ? 2 : 0, color: Palette.brand })
             }
-            .layoutWeight(1).height(44).backgroundColor(Color.Transparent)
+            .layoutWeight(1).constraintSize({ minHeight: Control.editorTool }).backgroundColor(Color.Transparent)
             .accessibilityText('自定义颜色').accessibilitySelected(this.customSelected)
             .onClick((): void => { this.openColorPicker(); })
             Button({ type: ButtonType.Normal }) {
               Text(this.penWidth.toString() + ' px').fontSize(Font.aux).fontWeight(FontWeight.Bold)
                 .fontColor(Palette.brand)
             }
-            .width(72).height(44).borderRadius(22).backgroundColor(Palette.brandFaint)
+            .width(72).constraintSize({ minHeight: Control.editorTool }).borderRadius(Radius.r8).backgroundColor(Palette.brandFaint)
             .accessibilityText('线宽 ' + this.penWidth.toString() + ' 像素，打开滚轮选择')
             .onClick((): void => { this.openStrokeWidthPicker(); })
           }.width('100%')
@@ -282,16 +278,26 @@ struct ImageEditor {
   build() {
     Stack() {
       Column({ space: Space.s8 }) {
-        Row({ space: Space.s8 }) {
-          PillButton({ label: '返回', small: true, variant: 'tonal', onAction: (): void => { this.exit(); } })
-          Text('编辑图片副本').fontSize(Font.body).fontWeight(FontWeight.Bold)
-            .fontColor(Palette.fontPrimary).layoutWeight(1)
-          PillButton({ label: this.vm.saving ? '保存中…' : '保存副本', small: true, variant: 'primary',
-            active: this.vm.ready && this.vm.hasChanges && !this.vm.saving,
-            onAction: (): void => { this.vm.save(); } })
+        Column({ space: Space.s8 }) {
+          if (ResponsiveLayout.stackedDetails(ScreenMetrics.width(), SCREEN_INSETS.fontScale)) {
+            Text('编辑图片副本').fontSize(Font.body).lineHeight(Font.bodyLine)
+              .fontWeight(FontWeight.Bold).fontColor(Palette.fontPrimary).width('100%')
+          }
+          Row({ space: Space.s8 }) {
+            PillButton({ label: '返回', small: true, variant: 'tonal', onAction: (): void => { this.exit(); } })
+            if (ResponsiveLayout.stackedDetails(ScreenMetrics.width(), SCREEN_INSETS.fontScale)) {
+              Blank()
+            } else {
+              Text('编辑图片副本').fontSize(Font.body).lineHeight(Font.bodyLine).maxLines(1)
+                .fontWeight(FontWeight.Bold).fontColor(Palette.fontPrimary).layoutWeight(1)
+            }
+            PillButton({ label: this.vm.saving ? '保存中…' : '保存副本', small: true, variant: 'primary',
+              active: this.vm.ready && this.vm.hasChanges && !this.vm.saving,
+              onAction: (): void => { this.vm.save(); } })
+          }.width('100%')
         }
         .width('100%')
-        .padding({ left: Space.s12, right: Space.s12, top: SCREEN_INSETS.safeTop + Space.s12 })
+        .padding({ left: Space.s12, right: Space.s12, top: ScreenMetrics.overlayTopInset() })
         .onAreaChange((oldValue: Area, newValue: Area): void => {
           this.headerHeight = Number(newValue.height);
         })

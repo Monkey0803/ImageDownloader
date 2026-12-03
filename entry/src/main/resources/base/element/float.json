@@ -6,14 +6,374 @@
     },
     {
       "name": "font_size_body",
-      "value": "16"
+      "value": "14"
     },
     {
       "name": "radius_chip",
-      "value": "16"
+      "value": "8"
     },
     {
       "name": "form_field_height",
+      "value": "48"
+    },
+    {
+      "name": "ui_space_s2",
+      "value": "2"
+    },
+    {
+      "name": "ui_space_s4",
+      "value": "4"
+    },
+    {
+      "name": "ui_space_s6",
+      "value": "6"
+    },
+    {
+      "name": "ui_space_s8",
+      "value": "8"
+    },
+    {
+      "name": "ui_space_s10",
+      "value": "10"
+    },
+    {
+      "name": "ui_space_s12",
+      "value": "12"
+    },
+    {
+      "name": "ui_space_s14",
+      "value": "14"
+    },
+    {
+      "name": "ui_space_s16",
+      "value": "16"
+    },
+    {
+      "name": "ui_space_s18",
+      "value": "18"
+    },
+    {
+      "name": "ui_space_s20",
+      "value": "20"
+    },
+    {
+      "name": "ui_space_s24",
+      "value": "24"
+    },
+    {
+      "name": "ui_space_s32",
+      "value": "32"
+    },
+    {
+      "name": "ui_radius_r4",
+      "value": "4"
+    },
+    {
+      "name": "ui_radius_r6",
+      "value": "6"
+    },
+    {
+      "name": "ui_radius_r8",
+      "value": "8"
+    },
+    {
+      "name": "ui_radius_r10",
+      "value": "10"
+    },
+    {
+      "name": "ui_radius_r12",
+      "value": "12"
+    },
+    {
+      "name": "ui_radius_r16",
+      "value": "16"
+    },
+    {
+      "name": "ui_radius_r20",
+      "value": "20"
+    },
+    {
+      "name": "ui_radius_r24",
+      "value": "24"
+    },
+    {
+      "name": "ui_radius_full",
+      "value": "100"
+    },
+    {
+      "name": "ui_layout_pageWidth",
+      "value": "360"
+    },
+    {
+      "name": "ui_layout_pagePad",
+      "value": "12"
+    },
+    {
+      "name": "ui_layout_contentWidth",
+      "value": "336"
+    },
+    {
+      "name": "ui_layout_tbPadTop",
+      "value": "12"
+    },
+    {
+      "name": "ui_layout_tbRow",
+      "value": "48"
+    },
+    {
+      "name": "ui_layout_tbGap",
+      "value": "8"
+    },
+    {
+      "name": "ui_layout_tbFade",
+      "value": "32"
+    },
+    {
+      "name": "ui_layout_tbLayerNormal",
+      "value": "48"
+    },
+    {
+      "name": "ui_layout_tbLayerSecondary",
+      "value": "64"
+    },
+    {
+      "name": "ui_layout_tbLibraryHeader",
+      "value": "104"
+    },
+    {
+      "name": "ui_layout_tbAddressBar",
+      "value": "48"
+    },
+    {
+      "name": "ui_layout_tbTitlePad",
+      "value": "8"
+    },
+    {
+      "name": "ui_layout_tabBarHeight",
+      "value": "56"
+    },
+    {
+      "name": "ui_layout_tabBarTopPad",
+      "value": "8"
+    },
+    {
+      "name": "ui_layout_homeIndicator",
+      "value": "0"
+    },
+    {
+      "name": "ui_layout_tabBarWidth",
+      "value": "360"
+    },
+    {
+      "name": "ui_font_title",
+      "value": "20"
+    },
+    {
+      "name": "ui_font_titleLine",
+      "value": "28fp"
+    },
+    {
+      "name": "ui_font_subtitle",
+      "value": "12"
+    },
+    {
+      "name": "ui_font_subtitleLine",
+      "value": "18fp"
+    },
+    {
+      "name": "ui_font_sectionTitle",
+      "value": "16"
+    },
+    {
+      "name": "ui_font_sectionLine",
+      "value": "22fp"
+    },
+    {
+      "name": "ui_font_sectionMeta",
+      "value": "12"
+    },
+    {
+      "name": "ui_font_body",
+      "value": "14"
+    },
+    {
+      "name": "ui_font_bodyLine",
+      "value": "20fp"
+    },
+    {
+      "name": "ui_font_aux",
+      "value": "12"
+    },
+    {
+      "name": "ui_font_auxLine",
+      "value": "18fp"
+    },
+    {
+      "name": "ui_font_caption",
+      "value": "12"
+    },
+    {
+      "name": "ui_font_captionLine",
+      "value": "16fp"
+    },
+    {
+      "name": "ui_font_tab",
+      "value": "12"
+    },
+    {
+      "name": "ui_font_chip",
+      "value": "12"
+    },
+    {
+      "name": "ui_font_hero",
+      "value": "18"
+    },
+    {
+      "name": "ui_font_heroLine",
+      "value": "24fp"
+    },
+    {
+      "name": "ui_control_height",
+      "value": "48"
+    },
+    {
+      "name": "ui_control_icon",
+      "value": "20"
+    },
+    {
+      "name": "ui_control_iconAux",
+      "value": "16"
+    },
+    {
+      "name": "ui_control_row",
+      "value": "48"
+    },
+    {
+      "name": "ui_control_rowDouble",
+      "value": "64"
+    },
+    {
+      "name": "ui_control_chip",
+      "value": "20"
+    },
+    {
+      "name": "ui_control_selectionBar",
+      "value": "48"
+    },
+    {
+      "name": "ui_control_dialogMax",
+      "value": "400"
+    },
+    {
+      "name": "ui_control_sheetMax",
+      "value": "560"
+    },
+    {
+      "name": "ui_control_menuWidth",
+      "value": "248"
+    },
+    {
+      "name": "ui_control_sheetBreakpoint",
+      "value": "600"
+    },
+    {
+      "name": "ui_control_noticeMax",
+      "value": "560"
+    },
+    {
+      "name": "ui_motion_press",
+      "value": "120"
+    },
+    {
+      "name": "ui_motion_normal",
+      "value": "200"
+    },
+    {
+      "name": "ui_motion_overlay",
+      "value": "280"
+    },
+    {
+      "name": "ui_motion_toast",
+      "value": "2600"
+    },
+    {
+      "name": "ui_font_button",
+      "value": "15"
+    },
+    {
+      "name": "ui_font_buttonLine",
+      "value": "21fp"
+    },
+    {
+      "name": "ui_font_buttonSmall",
+      "value": "13"
+    },
+    {
+      "name": "ui_font_buttonSmallLine",
+      "value": "18fp"
+    },
+    {
+      "name": "ui_font_segment",
+      "value": "14"
+    },
+    {
+      "name": "ui_font_segmentLine",
+      "value": "20fp"
+    },
+    {
+      "name": "ui_layout_gridGap",
+      "value": "6"
+    },
+    {
+      "name": "ui_layout_pagePadMedium",
+      "value": "16"
+    },
+    {
+      "name": "ui_layout_pagePadWide",
+      "value": "24"
+    },
+    {
+      "name": "ui_control_button",
+      "value": "40"
+    },
+    {
+      "name": "ui_control_buttonSmall",
+      "value": "32"
+    },
+    {
+      "name": "ui_control_iconButton",
+      "value": "40"
+    },
+    {
+      "name": "ui_control_pictureSelection",
+      "value": "36"
+    },
+    {
+      "name": "ui_control_previewButton",
+      "value": "40"
+    },
+    {
+      "name": "ui_control_previewButtonLarge",
+      "value": "44"
+    },
+    {
+      "name": "ui_control_previewAction",
+      "value": "52"
+    },
+    {
+      "name": "ui_control_editorTool",
+      "value": "44"
+    },
+    {
+      "name": "ui_control_segmentItem",
+      "value": "28"
+    },
+    {
+      "name": "ui_control_segmentFrame",
+      "value": "32"
+    },
+    {
+      "name": "ui_control_field",
       "value": "48"
     }
   ]

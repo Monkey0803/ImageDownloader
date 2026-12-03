@@ -1,3 +1,4 @@
+import { Layout } from '../theme/UiValues';
 import { webview } from '@kit.ArkWeb';
 import { fileUri } from '@kit.CoreFileKit';
 import { DownloadItem, PictureItem } from '../model/Models';
@@ -372,7 +373,7 @@ export class DiscoverViewModel {
         row.kind = 'image'; row.index = index; row.picture = visible[index]; rows.push(row);
       }
       sections.push({ itemsCount: visible.length,
-        crossCount: ResponsiveLayout.discoverColumns(this.layoutWidth), columnsGap: 8, rowsGap: 8,
+        crossCount: ResponsiveLayout.discoverColumns(this.layoutWidth), columnsGap: Layout.gridGap, rowsGap: Layout.gridGap,
         margin: { top: 8 } });
     } else if (this.pictures.length > 0) {
       const empty: DiscoverFlowRow = new DiscoverFlowRow();
@@ -609,7 +610,7 @@ export class DiscoverViewModel {
     this.ui.confirm('清空浏览记录', '将删除本机的浏览记录，收藏不会受到影响。', '清空', (): void => {
       this.history = [];
       this.saveBrowserCollection();
-    });
+    }, true);
   }
 
   private rememberPage(url: string, title: string): void {

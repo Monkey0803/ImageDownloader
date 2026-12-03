@@ -1,3 +1,4 @@
+import { uiMotion } from '../service/UiMotionController';
 import { PreviewCheckerboard } from './PreviewCheckerboard';
 import { PreviewMotion, PreviewMotionStep } from '../util/PreviewMotion';
 import { PreviewReadingState } from '../model/PreviewReadingState';
@@ -9,7 +10,7 @@ import { FrameSaveViewModel } from '../viewmodel/FrameSaveViewModel';
 import { DownloadStore } from '../service/DownloadStore';
 import { image } from '@kit.ImageKit';
 import { display, promptAction } from '@kit.ArkUI';
-import { Font, Palette, Radius, Space } from '../theme/Tokens';
+import { Control, Motion, Font, Palette, Radius, Space } from '../theme/Tokens';
 import { SCREEN_INSETS } from '../theme/Metrics';
 import { PreviewGeometry, PreviewPosition, PreviewSize } from '../util/PreviewGeometry';
 import { Thumb } from './Thumb';
@@ -18,8 +19,10 @@ import { Glyph } from './Icons';
 
 const PREVIEW_FIRST_FRAME_TIMEOUT_MS: number = 15000;
 const PREVIEW_SOURCE_UNAVAILABLE: string = '图片源不可用，请检查文件或网络后重试';
-const PREVIEW_IMAGE_REVEAL: TransitionEffect = TransitionEffect.asymmetric(
-  TransitionEffect.OPACITY, TransitionEffect.IDENTITY).animation({ duration: 180, curve: Curve.EaseOut });
+function previewImageReveal(): TransitionEffect {
+  return TransitionEffect.asymmetric(TransitionEffect.OPACITY, TransitionEffect.IDENTITY)
+    .animation({ duration: uiMotion.duration(Motion.normal), curve: Curve.EaseOut });
+}
 
 /** Retain the last decoded frame while upgrading detail; never decode multiple revisions concurrently. */
 @ComponentV2
@@ -205,10 +208,10 @@ export struct LocalPreviewImage {
 
   build() {
     Stack({ alignContent: Alignment.Center }) {
-      if (this.active && this.placeholderVisible && this.posterUri.length > 0) {
+      if (this.active && this.problem.length === 0 && this.placeholderVisible && this.posterUri.length > 0) {
         Image(this.posterUri).width('100%').height('100%').objectFit(ImageFit.Contain)
           .scale({ x: this.renderZoom, y: this.renderZoom }).translate({ x: this.renderX, y: this.renderY })
-      } else if (this.active && this.placeholderVisible && this.fallbackUri.length > 0) {
+      } else if (this.active && this.problem.length === 0 && this.placeholderVisible && this.fallbackUri.length > 0) {
         Thumb({ src: this.fallbackUri, label: this.label, fit: ImageFit.Contain, fallbackText: '预览不可用' })
           .width('100%').height('100%')
           .scale({ x: this.renderZoom, y: this.renderZoom }).translate({ x: this.renderX, y: this.renderY })
@@ -217,7 +220,7 @@ export struct LocalPreviewImage {
         Image(this.frame).width('100%').height('100%').objectFit(ImageFit.Contain)
           .dynamicRangeMode(this.hdr ? DynamicRangeMode.HIGH : DynamicRangeMode.STANDARD)
           .scale({ x: this.renderZoom, y: this.renderZoom }).translate({ x: this.renderX, y: this.renderY })
-          .transition(PREVIEW_IMAGE_REVEAL)
+          .transition(previewImageReveal())
       }
       if (this.loading && this.frame === undefined && this.posterUri.length === 0) {
         LoadingProgress().width(28).height(28).color(Palette.white).hitTestBehavior(HitTestMode.None)
@@ -232,10 +235,12 @@ export struct LocalPreviewImage {
       }
       if (this.problem.length > 0) {
         Column({ space: Space.s8 }) {
-          Text(this.problem).fontSize(Font.aux).fontColor(Palette.white)
+          Text(this.problem).fontSize(Font.aux).lineHeight(Font.auxLine)
+            .fontColor(Palette.white).textAlign(TextAlign.Center)
           PreviewButton({ label: '重试', variant: 'tonal', small: true,
             onAction: (): void => { this.load(true); } })
-        }.padding(Space.s12).borderRadius(Radius.r8).backgroundColor('#CC222222')
+        }.constraintSize({ maxWidth: '90%' }).padding(Space.s12)
+          .borderRadius(Radius.r12).backgroundColor(Palette.previewSurface)
       }
     }.width('100%').height('100%')
     .onSizeChange((oldValue: SizeOptions, newValue: SizeOptions): void => {
@@ -270,13 +275,13 @@ export struct AnimationToolbarAction {
 
   build() {
     Button({ type: ButtonType.Normal }) {
-      Column({ space: Space.s6 }) {
+      Column({ space: Space.s4 }) {
         Glyph({ glyph: this.frameAction ? 'image' : (this.actions.paused ? 'play' : 'pause'),
           glyphSize: 21, glyphTone: '#E6FFFFFF', glyphWeight: 1.7 })
-        Text(this.actionLabel()).fontSize(11).minFontSize(9).maxFontSize(11).maxLines(1)
+        Text(this.actionLabel()).fontSize(Font.caption).lineHeight(Font.captionLine).maxLines(2).textAlign(TextAlign.Center)
           .fontColor('#E6FFFFFF')
-      }.padding({ top: Space.s6, bottom: Space.s6 })
-    }.width('100%').height(52).padding({ left: 2, right: 2 }).backgroundColor(Color.Transparent)
+      }.padding({ top: Space.s4, bottom: Space.s4 })
+    }.width('100%').constraintSize({ minHeight: Control.previewAction }).padding({ left: Space.s2, right: Space.s2, top: 0, bottom: 0 }).backgroundColor(Color.Transparent)
       .borderRadius(Radius.r6).accessibilityText(this.actionLabel())
       .enabled(!this.frameAction || (!this.actions.exporting && !this.actions.choosingDestination))
       .onClick((): void => {
@@ -454,7 +459,7 @@ export struct AnimatedPreviewImage {
   private doubleTap(event: GestureEvent): void {
     if (!this.active || this.imageWidth <= 0 || this.imageHeight <= 0 || this.tapSuppressed) { return; }
     if (this.zoomFactor > 1.001) {
-      this.getUIContext().animateTo({ duration: 180, curve: Curve.EaseOut }, (): void => {
+      this.getUIContext().animateTo({ duration: uiMotion.duration(Motion.normal), curve: Curve.EaseOut }, (): void => {
         this.resetTransform();
       });
       return;
@@ -466,7 +471,7 @@ export struct AnimatedPreviewImage {
       y: finger !== undefined ? finger.localY - this.viewportHeight / 2 : 0
     };
     const position: PreviewPosition = PreviewGeometry.anchor({ x: 0, y: 0 }, 1, 2, anchor, anchor);
-    this.getUIContext().animateTo({ duration: 180, curve: Curve.EaseOut }, (): void => {
+    this.getUIContext().animateTo({ duration: uiMotion.duration(Motion.normal), curve: Curve.EaseOut }, (): void => {
       this.applyTransform(2, position);
     });
   }
@@ -543,7 +548,7 @@ export struct AnimatedPreviewImage {
     // API 26 reloadKey retries the unchanged source URL.
     Image(source, undefined, attempt.toString()).width('100%').height('100%').objectFit(ImageFit.Contain)
       .opacity(this.posterUri.length > 0 && !this.loaded ? 0 : 1)
-      .animation({ duration: 180, curve: Curve.EaseOut })
+      .animation({ duration: uiMotion.duration(Motion.normal), curve: Curve.EaseOut })
       .scale({ x: this.zoomFactor, y: this.zoomFactor })
       .translate({ x: this.dragX, y: this.dragY + this.pullDistance * 0.65 })
       .onComplete((event): void => {
@@ -577,7 +582,7 @@ export struct AnimatedPreviewImage {
         Image(this.animationFrame).width('100%').height('100%').objectFit(ImageFit.Contain)
           .scale({ x: this.zoomFactor, y: this.zoomFactor })
           .translate({ x: this.dragX, y: this.dragY + this.pullDistance * 0.65 })
-          .transition(PREVIEW_IMAGE_REVEAL)
+          .transition(previewImageReveal())
       } else if (this.active && !this.failed && this.localPath.length === 0) {
         ForEach([this.loadAttempt], (attempt: number) => {
           this.remoteImage(attempt, this.src)
@@ -633,7 +638,7 @@ export struct AnimatedPreviewImage {
             }
             const close: boolean = this.active && this.allowDismiss
               && PreviewMotion.dismiss(this.pullDistance, event.velocityY, this.viewportHeight);
-            this.getUIContext().animateTo({ duration: 180, curve: Curve.EaseOut }, (): void => {
+            this.getUIContext().animateTo({ duration: uiMotion.duration(Motion.normal), curve: Curve.EaseOut }, (): void => {
               this.pullDistance = 0;
             });
             if (close) { this.onDismiss(); }
@@ -873,7 +878,7 @@ export struct ZoomablePreviewImage {
   private animateTo(zoom: number, position: PreviewPosition, mode: string = 'free'): void {
     this.stopMotion(false);
     this.fitMode = mode;
-    this.getUIContext().animateTo({ duration: 180, curve: Curve.EaseOut }, (): void => { this.apply(zoom, position); });
+    this.getUIContext().animateTo({ duration: uiMotion.duration(Motion.normal), curve: Curve.EaseOut }, (): void => { this.apply(zoom, position); });
     this.remember();
   }
 
@@ -914,7 +919,7 @@ export struct ZoomablePreviewImage {
       const close: boolean = this.active && this.allowDismiss && event !== undefined
         && PreviewMotion.dismiss(this.dismissDistance, event.velocityY, this.viewportHeight);
       this.closingGesture = false;
-      this.getUIContext().animateTo({ duration: 180, curve: Curve.EaseOut }, (): void => { this.dismissDistance = 0; });
+      this.getUIContext().animateTo({ duration: uiMotion.duration(Motion.normal), curve: Curve.EaseOut }, (): void => { this.dismissDistance = 0; });
       if (close) { this.onDismiss(); }
       return;
     }

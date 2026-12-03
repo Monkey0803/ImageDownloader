@@ -1,12 +1,16 @@
 import { window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Layout } from '../theme/Tokens';
+import { ResponsiveLayout } from '../util/ResponsiveLayout';
 import { windowInsets, WindowInsets } from '../util/WindowAvoidPolicy';
 
 /** Live full-screen insets owned by the main window. Pages only read traced values. */
 @ObservedV2
 export class SafeAreaController {
+  @Trace fontScale: number = 1;
   @Trace safeTop: number = 0;
+  /** System window caption, in vp; immersive overlays must avoid it even with status bars hidden. */
+  @Trace captionTop: number = 0;
   @Trace safeBottom: number = 0;
   @Trace safeLeft: number = 0;
   @Trace safeRight: number = 0;
@@ -25,6 +29,12 @@ export class SafeAreaController {
   private mainWindow: window.Window | undefined = undefined;
   private avoidAreaWatch: ((data: window.AvoidAreaOptions) => void) | undefined = undefined;
   private sizeWatch: ((data: window.Size) => void) | undefined = undefined;
+  private statusWatch: ((status: window.WindowStatusType) => void) | undefined = undefined;
+
+  updateFontScale(scale: number): void {
+    this.fontScale = Number.isFinite(scale) ? Math.max(1, Math.min(2, scale)) : 1;
+    this.refresh();
+  }
 
   /** For content that intentionally extends beneath the HDS mini title bar. */
   static contentTop(top: number): number {
@@ -57,6 +67,9 @@ export class SafeAreaController {
     };
     try { main.on('windowSizeChange', this.sizeWatch); }
     catch (error) { hilog.error(0x0000, 'SafeAreaController', 'windowSizeChange listen failed'); }
+    this.statusWatch = (status: window.WindowStatusType): void => { this.refresh(); };
+    try { main.on('windowStatusChange', this.statusWatch); }
+    catch (error) { hilog.error(0x0000, 'SafeAreaController', 'windowStatusChange listen failed'); }
   }
 
   detach(): void {
@@ -68,15 +81,31 @@ export class SafeAreaController {
       try { this.mainWindow.off('windowSizeChange', this.sizeWatch); }
       catch (error) { hilog.error(0x0000, 'SafeAreaController', 'windowSizeChange off failed'); }
     }
+    if (this.mainWindow !== undefined && this.statusWatch !== undefined) {
+      try { this.mainWindow.off('windowStatusChange', this.statusWatch); }
+      catch (error) { hilog.error(0x0000, 'SafeAreaController', 'windowStatusChange off failed'); }
+    }
     this.mainWindow = undefined;
     this.avoidAreaWatch = undefined;
     this.sizeWatch = undefined;
+    this.statusWatch = undefined;
     this.keyboardHeight = 0;
+    this.captionTop = 0;
   }
 
   private readArea(main: window.Window, type: window.AvoidAreaType): window.AvoidArea | undefined {
     try { return main.getWindowAvoidArea(type); }
     catch (error) { return undefined; }
+  }
+
+  private captionHeight(main: window.Window): number {
+    try {
+      const status: window.WindowStatusType = main.getWindowStatus();
+      if (status !== window.WindowStatusType.FLOATING && status !== window.WindowStatusType.MAXIMIZE) { return 0; }
+      if (!main.getWindowDecorVisible()) { return 0; }
+      const height: number = main.getWindowDecorHeight();
+      return Number.isFinite(height) ? Math.max(0, height) : 0;
+    } catch (error) { return 0; }
   }
 
   refresh(): void {
@@ -107,12 +136,13 @@ export class SafeAreaController {
         SafeAreaController.navBottom(indicatorBottom, systemBottom), gestureBottom,
         cutoutTop, cutoutBottom, cutoutLeft, cutoutRight, 1);
       this.safeTop = px2vp(insets.top);
+      this.captionTop = this.captionHeight(main);
       this.safeBottom = px2vp(insets.bottom);
       this.safeLeft = px2vp(insets.left);
       this.safeRight = px2vp(insets.right);
       this.contentTopInsetVp = SafeAreaController.contentTop(this.safeTop);
       this.contentBottomInsetVp = SafeAreaController.contentBottom(
-        Layout.tabBarHeight + Layout.tabBarTopPad, this.safeBottom);
+        ResponsiveLayout.navHeight(this.fontScale) + Layout.tabBarTopPad, this.safeBottom);
       this.windowHeightVp = px2vp(rect.height);
       this.windowWidthVp = px2vp(rect.width);
     } catch (error) {

@@ -1,4 +1,5 @@
-import { Font, Palette, Radius, Space } from '../theme/Tokens';
+import { Control, Font, Palette, Radius, Space } from '../theme/Tokens';
+import { SCREEN_INSETS, ScreenMetrics } from '../theme/Metrics';
 import { PreviewNavigation } from '../util/PreviewNavigation';
 import { IconButton, PillButton } from './Widgets';
 import { PreviewButton } from './PreviewChrome';
@@ -56,6 +57,7 @@ export struct PreviewStrip {
   build() {
     Column({ space: Space.s8 }) {
       if (this.showBrowseScope) {
+        Scroll() {
         Row({ space: Space.s8 }) {
           Text('浏览范围').fontSize(Font.aux).fontColor('#B3FFFFFF')
           PreviewButton({ label: '全部 ' + this.allCount.toString(),
@@ -64,18 +66,23 @@ export struct PreviewStrip {
           PreviewButton({ label: '已选 ' + this.selectedCount.toString(),
             variant: this.selectedOnly ? 'primary' : 'tonal',
             onAction: (): void => { this.onScopeChange(true); } })
-        }.width('100%')
+        }
+        }.width('100%').scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
       }
       Row({ space: Space.s8 }) {
-        Text('跳转到').fontSize(Font.aux).fontColor(Palette.white)
+        Text('跳转到').fontSize(Font.aux).fontColor(Palette.white).layoutWeight(1)
+        IconButton({ glyph: 'close', plain: true, tone: Palette.white,
+          accessibilityLabel: '收起缩略图', onAction: this.onClose })
+      }.width('100%')
+      Row({ space: Space.s8 }) {
         TextInput({ text: this.pageDraft, placeholder: '页码' })
-          .type(InputType.Number).width(88).height(36).fontSize(Font.aux)
+          .type(InputType.Number).layoutWeight(1)
+          .constraintSize({ minHeight: ScreenMetrics.fieldHeight() }).fontSize(Font.body)
+          .fontColor(Palette.white).placeholderColor(Palette.previewSecondary)
+          .backgroundColor(Palette.previewSurface).borderRadius(Radius.r12)
           .onChange((value: string): void => { this.pageDraft = value; this.invalidPage = false; })
           .onSubmit((): void => { this.jump(); })
-        PillButton({ label: '跳转', small: true, variant: 'tonal', onAction: (): void => { this.jump(); } })
-        Blank()
-        IconButton({ glyph: 'close', plain: true, tone: Palette.white, diameter: 36,
-          accessibilityLabel: '收起缩略图', onAction: this.onClose })
+        PreviewButton({ label: '跳转', onAction: (): void => { this.jump(); } })
       }.width('100%')
       if (this.invalidPage) {
         Text('请输入 1–' + this.items.length.toString() + ' 的页码')
@@ -95,7 +102,7 @@ export struct PreviewStrip {
             .onClick((): void => { this.onJump(index); })
           }
         }, (item: PreviewThumbnail) => item.id)
-      }.listDirection(Axis.Horizontal).height(92).width('100%').scrollBar(BarState.Off)
+      }.listDirection(Axis.Horizontal).height(64 + Space.s4 + 20 * SCREEN_INSETS.fontScale + Space.s8).width('100%').scrollBar(BarState.Off)
     }.width('100%').padding(Space.s12).backgroundColor('#EE222222')
     .hitTestBehavior(HitTestMode.Default)
   }

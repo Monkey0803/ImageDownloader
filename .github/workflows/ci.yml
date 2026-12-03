@@ -60,6 +60,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: 应用 UI 令牌与原型一致性
+        run: node scripts/sync-ui-tokens.cjs --check
       - run: npm test
       - name: 宿主算法基准（不等同设备帧时间）
         run: npm run benchmark --silent > benchmark.json

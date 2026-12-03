@@ -500,6 +500,9 @@ function discoveryPreviewHarness() {
   mocks['@kit.ArkWeb'] = { webview: { WebviewController: class {} } };
   mocks['@kit.CoreFileKit'] = { fileUri: { getUriFromPath: (value) => 'file://' + value } };
   mocks[path.join(source, 'util/ScrollAnchor.ets')] = loader()(path.join(source, 'util/ScrollAnchor.ets'));
+  for (const module of ['util/ResponsiveLayout', 'viewmodel/DiscoverFlowRows']) {
+    mocks[path.join(source, module + '.ets')] = loader()(path.join(source, module + '.ets'));
+  }
   const queued = [];
   const { DownloadAdmission } = loader()(path.join(source, 'service/DownloadAdmission.ets'));
   mocks[path.join(source, 'service/DownloadAdmission.ets')] = loader()(path.join(source, 'service/DownloadAdmission.ets'));

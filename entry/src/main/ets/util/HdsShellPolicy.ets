@@ -1,3 +1,4 @@
+import { Space } from '../theme/UiValues';
 import { TAB_DISCOVER } from '../model/Navigation';
 
 export interface HdsShellPlan {
@@ -15,5 +16,5 @@ export function hdsShellPlan(tab: number, browserOpen: boolean, lightEffect: boo
   const tabMaterial: boolean = titleMaterial && showTabs;
   const safeHeight: number = Number.isFinite(indicatorHeight) ? Math.max(0, indicatorHeight) : 0;
   return { showTabs: showTabs, titleMaterial: titleMaterial, tabMaterial: tabMaterial,
-    bottomMargin: showTabs ? Math.max(28, safeHeight) : 0 };
+    bottomMargin: showTabs ? safeHeight + Space.s8 : 0 };
 }

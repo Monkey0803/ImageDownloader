@@ -1,3 +1,4 @@
+import { uiMotion } from '../service/UiMotionController';
 /*
  * Widgets.ets — the prototype's presentational shell components.
  *
@@ -7,8 +8,10 @@
 
 import { TransparentGlass } from '../theme/TransparentGlass';
 import { LIBRARY_IMAGES, LIBRARY_ZIPS } from '../model/Navigation';
-import { Font, Layout, Palette, Radius, Shadow, Space } from '../theme/Tokens';
+import { Control, Font, Layout, Motion, Palette, Radius, Shadow, Space } from '../theme/Tokens';
 import { Glyph } from './Icons';
+import { ScreenMetrics, SCREEN_INSETS } from '../theme/Metrics';
+import { ResponsiveLayout } from '../util/ResponsiveLayout';
 
 /** One option of a segmented control. */
 export interface SegmentOption {
@@ -96,7 +99,8 @@ export struct SettingSelect {
     Select(this.options)
       .selected(this.selectedIndex)
       .value(this.label)
-      .font({ size: Font.aux, weight: FontWeight.Medium })
+      .font({ size: Font.body, weight: FontWeight.Medium })
+      .constraintSize({ minHeight: Control.field })
       .fontColor(Palette.fontPrimary)
       .selectedOptionFont({ size: Font.body, weight: FontWeight.Medium })
       .selectedOptionFontColor(Palette.brand)
@@ -113,7 +117,7 @@ export struct SettingSelect {
       .optionHeight(this.menuMaxHeight)
       .menuBackgroundColor(Palette.card)
       .backgroundColor(Palette.cardSunken)
-      .borderRadius(Radius.full)
+      .borderRadius(Radius.r12)
       .onSelect((index: number): void => {
         this.onPick(index);
       })
@@ -137,23 +141,22 @@ export struct IconButton {
   @Param accessibilityLabel: string = '';
   @Param glyphSize: number = 21;
   @Param tone: ResourceColor = $r('app.color.font_primary');
-  @Param diameter: number = 40;
+  @Param diameter: number = Control.iconButton;
   /** No glass fill or shadow — used inside cards and dark overlays. */
   @Param plain: boolean = false;
   @Event onAction: () => void = () => {
   };
 
   build() {
-    Stack() {
+    Button({ type: ButtonType.Circle }) {
       Glyph({ glyph: this.glyph, glyphSize: this.glyphSize, glyphTone: this.tone, glyphWeight: 1.7 })
     }
     .width(this.diameter)
     .height(this.diameter)
     .borderRadius(Radius.full)
     .backgroundColor(this.plain ? Color.Transparent : Palette.glassStrong)
-    .backdropBlur(this.plain ? 1 : 30)
-    .shadow(this.plain ? Shadow.none() : Shadow.action())
-    .accessibilityText(this.accessibilityLabel)
+    .padding(0)
+    .accessibilityText(this.accessibilityLabel.length > 0 ? this.accessibilityLabel : this.glyph)
     .onClick(() => {
       this.onAction();
     })
@@ -185,7 +188,7 @@ export struct PersistentNotice {
   private hasAction(): boolean { return this.actionLabel.length > 0; }
 
   build() {
-    Row({ space: Space.s10 }) {
+    Row({ space: Space.s12 }) {
       Stack() {
         Glyph({ glyph: this.hasAction() ? 'checkCircle' : 'alert', glyphSize: 20,
           glyphTone: this.hasAction() ? Palette.brand : Palette.warning, glyphWeight: 1.8 })
@@ -208,7 +211,9 @@ export struct PersistentNotice {
           .fontWeight(FontWeight.Medium)
           .fontColor(Palette.brand)
           .maxLines(1)
-          .padding({ left: Space.s8, right: Space.s8, top: Space.s6, bottom: Space.s6 })
+          .constraintSize({ minWidth: Control.buttonSmall, minHeight: Control.buttonSmall })
+          .textAlign(TextAlign.Center)
+          .padding({ left: Space.s8, right: Space.s8 })
           .borderRadius(Radius.r6)
           .accessibilityText(this.actionLabel)
           .onClick((): void => { this.onAction(); })
@@ -217,8 +222,8 @@ export struct PersistentNotice {
         tone: TransparentGlass.foreground(), accessibilityLabel: '关闭提示', onAction: this.onDismiss })
     }
     .width(this.cardWidth > 0 ? this.cardWidth : '100%')
-    .constraintSize({ minHeight: 56 })
-    .padding({ left: Space.s12, right: Space.s6, top: Space.s10, bottom: Space.s10 })
+    .constraintSize({ minHeight: Control.row })
+    .padding({ left: Space.s12, right: Space.s8, top: Space.s8, bottom: Space.s8 })
   }
 }
 
@@ -226,7 +231,7 @@ export struct PersistentNotice {
 @ComponentV2
 export struct PictureSelectionButton {
   @Param selected: boolean = false;
-  @Param diameter: number = 36;
+  @Param diameter: number = Control.pictureSelection;
   @Param unselectedTone: ResourceColor = Palette.fontPrimary;
   @Event onAction: () => void = (): void => {};
 
@@ -337,9 +342,9 @@ export struct StatusChip {
         .fontWeight(FontWeight.Bold)
         .fontColor(this.tone())
     }
-    .height(21)
-    .padding({ left: Space.s8, right: Space.s8 })
-    .borderRadius(Radius.full)
+    .constraintSize({ minHeight: Control.chip })
+    .padding({ left: Space.s6, right: Space.s6 })
+    .borderRadius(Radius.r4)
     .backgroundColor(this.chipFill())
   }
 }
@@ -371,7 +376,7 @@ export struct ProgressBar {
     return {
       angle: 115,
       repeating: true,
-      colors: [['#47FFFFFF', 0], ['#47FFFFFF', 0.25], ['#00FFFFFF', 0.25], ['#00FFFFFF', 0.5]]
+      colors: [[Palette.progressStripe, 0], [Palette.progressStripe, 0.25], [Color.Transparent, 0.25], [Color.Transparent, 0.5]]
     };
   }
 
@@ -388,7 +393,7 @@ export struct ProgressBar {
         .borderRadius(Radius.full)
         .backgroundColor(this.fill())
         .linearGradient(this.stripes())
-        .animation({ duration: 400, curve: Curve.FastOutSlowIn })
+        .animation({ duration: uiMotion.duration(Motion.normal), curve: Curve.EaseOut })
     }
     .width('100%')
     .height(4)
@@ -419,7 +424,7 @@ export struct PillButton {
       return Palette.cardSunken;
     }
     if (this.variant === 'primary') {
-      return Palette.brand;
+      return Palette.primaryButton;
     }
     if (this.variant === 'tonal') {
       return Palette.brandFaint;
@@ -452,7 +457,7 @@ export struct PillButton {
   }
 
   private buttonHeight(): number {
-    return this.small ? 32 : 40;
+    return ResponsiveLayout.buttonHeight(this.small, SCREEN_INSETS.fontScale);
   }
 
   private padSide(): number {
@@ -473,19 +478,25 @@ export struct PillButton {
             glyphWeight: 1.9
           })
         }
+        if (this.label.length > 0) {
         Text(this.label)
-          .fontSize(this.small ? Font.aux : Font.body)
+          .fontSize(this.small ? Font.buttonSmall : Font.button)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.labelColor())
-          .maxLines(1)
+          .lineHeight(this.small ? Font.buttonSmallLine : Font.buttonLine)
+          .maxLines(2)
+          .textAlign(TextAlign.Center)
+        }
       }
       .justifyContent(FlexAlign.Center)
     }
     .width(this.block ? '100%' : (this.iconOnly() ? this.buttonHeight() : undefined))
-    .height(this.buttonHeight())
-    .padding({ left: this.padSide(), right: this.padSide() })
+    .constraintSize({ minHeight: this.buttonHeight() })
+    .padding({ left: this.padSide(), right: this.padSide(), top: this.small ? Space.s4 : Space.s6, bottom: this.small ? Space.s4 : Space.s6 })
     .backgroundColor(this.surfaceColor())
     .borderRadius(Radius.full)
+    .enabled(this.active)
+    .accessibilityText(this.label.length > 0 ? this.label : this.icon)
     .stateEffect(this.active)
     .onClick(() => {
       if (this.active) {
@@ -512,7 +523,7 @@ export struct Card {
     .width('100%')
     .alignItems(HorizontalAlign.Start)
     .padding(this.pad)
-    .borderRadius(Radius.r8)
+    .borderRadius(Radius.r12)
     .backgroundColor(Palette.card)
     .shadow(Shadow.card())
   }
@@ -544,8 +555,9 @@ export struct SectionHead {
   private title() {
     Text(this.heading)
       .fontSize(Font.sectionTitle)
-      .lineHeight(Font.bodyLine)
-      .fontWeight(FontWeight.Bold)
+      .lineHeight(Font.sectionLine)
+      .margin({ right: Space.s4 })
+      .fontWeight(FontWeight.Medium)
       .fontColor(Palette.fontPrimary)
     if (this.meta.length > 0) {
       Text(this.meta)
@@ -561,9 +573,12 @@ export struct SectionHead {
     if (this.actionLabel.length > 0) {
       Text(this.actionLabel)
         .fontSize(Font.aux)
+        .lineHeight(Font.auxLine)
         .fontWeight(FontWeight.Medium)
         .fontColor(Palette.brand)
-        .padding({ left: Space.s4, right: Space.s4, top: Space.s2, bottom: Space.s2 })
+        .constraintSize({ minWidth: Control.buttonSmall, minHeight: Control.buttonSmall })
+        .textAlign(TextAlign.Center)
+        .padding({ left: Space.s4, right: Space.s4 })
         .borderRadius(Radius.r4)
         .onClick(() => {
           this.onAction();
@@ -572,9 +587,12 @@ export struct SectionHead {
     if (this.secondLabel.length > 0) {
       Text(this.secondLabel)
         .fontSize(Font.aux)
+        .lineHeight(Font.auxLine)
         .fontWeight(FontWeight.Medium)
         .fontColor(Palette.brand)
-        .padding({ left: Space.s4, right: Space.s4, top: Space.s2, bottom: Space.s2 })
+        .constraintSize({ minWidth: Control.buttonSmall, minHeight: Control.buttonSmall })
+        .textAlign(TextAlign.Center)
+        .padding({ left: Space.s4, right: Space.s4 })
         .borderRadius(Radius.r4)
         .onClick(() => {
           this.onSecond();
@@ -583,9 +601,12 @@ export struct SectionHead {
     if (this.thirdLabel.length > 0) {
       Text(this.thirdLabel)
         .fontSize(Font.aux)
+        .lineHeight(Font.auxLine)
         .fontWeight(FontWeight.Medium)
         .fontColor(Palette.brand)
-        .padding({ left: Space.s4, right: Space.s4, top: Space.s2, bottom: Space.s2 })
+        .constraintSize({ minWidth: Control.buttonSmall, minHeight: Control.buttonSmall })
+        .textAlign(TextAlign.Center)
+        .padding({ left: Space.s4, right: Space.s4 })
         .borderRadius(Radius.r4)
         .onClick(() => {
           this.onThird();
@@ -594,21 +615,16 @@ export struct SectionHead {
   }
 
   build() {
-    Row({ space: Space.s4 }) {
-      // 不能整行 reverse：那会把「0 张」也翻到标题前面。这里显式换位置，
-      // 操作组的内部顺序保持不变，镜像只改变它在行里的左右。
-      if (this.mirror) {
-        this.actions()
-        Blank()
+    Flex({ wrap: FlexWrap.Wrap, direction: this.mirror ? FlexDirection.RowReverse : FlexDirection.Row,
+      justifyContent: FlexAlign.SpaceBetween, alignItems: ItemAlign.Center }) {
+      Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
         this.title()
-      } else {
-        this.title()
-        Blank()
+      }.constraintSize({ maxWidth: '100%' })
+      Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
         this.actions()
-      }
+      }.constraintSize({ maxWidth: '100%' })
     }
     .width('100%')
-    .alignItems(VerticalAlign.Center)
     .padding({ left: Space.s2, right: Space.s2 })
   }
 }
@@ -624,16 +640,17 @@ export struct EmptyState {
   build() {
     Column({ space: Space.s12 }) {
       Stack() {
-        Glyph({ glyph: this.glyph, glyphSize: 30, glyphTone: Palette.fontTertiary, glyphWeight: 1.7 })
+        Glyph({ glyph: this.glyph, glyphSize: 40, glyphTone: Palette.fontSecondary, glyphWeight: 1.7 })
       }
-      .width(72)
-      .height(72)
+      .width(56)
+      .height(56)
       .borderRadius(Radius.full)
       .backgroundColor(Palette.cardSunken)
 
       Text(this.heading)
-        .fontSize(16)
-        .fontWeight(FontWeight.Bold)
+        .fontSize(Font.sectionTitle)
+        .lineHeight(Font.sectionLine)
+        .fontWeight(FontWeight.Medium)
         .fontColor(Palette.fontSecondary)
       if (this.body.length > 0) {
         Text(this.body)
@@ -646,7 +663,7 @@ export struct EmptyState {
       }
     }
     .width('100%')
-    .padding({ left: Space.s16, right: Space.s16, top: 40, bottom: 40 })
+    .padding({ left: Space.s16, right: Space.s16, top: Space.s24, bottom: Space.s24 })
     .justifyContent(FlexAlign.Center)
   }
 }
@@ -701,7 +718,16 @@ export struct ListRow {
   }
 
   build() {
-    Row({ space: Space.s12 }) {
+    if (ResponsiveLayout.stackedDetails(ScreenMetrics.width(), SCREEN_INSETS.fontScale)) {
+      Column() {
+        StackedRow({ glyph: this.glyph, heading: this.heading, aux: this.aux }) {
+          this.trailing()
+        }
+      }
+      .width('100%')
+      .onClick((): void => { this.onAction(); })
+    } else {
+    Row({ space: Space.s8 }) {
       Stack() {
         Glyph({
           glyph: this.glyph,
@@ -710,15 +736,15 @@ export struct ListRow {
           glyphWeight: 1.7
         })
       }
-      .width(36)
-      .height(36)
+      .width(28)
+      .height(28)
       .borderRadius(Radius.r6)
       .backgroundColor(Palette.brandFaint)
 
       Column({ space: Space.s2 }) {
         Text(this.heading)
-          .fontSize(16)
-          .lineHeight(22)
+          .fontSize(Font.body)
+          .lineHeight(Font.bodyLine)
           .fontWeight(FontWeight.Medium)
           .fontColor(Palette.fontPrimary)
         if (this.aux.length > 0) {
@@ -726,8 +752,7 @@ export struct ListRow {
             .fontSize(Font.aux)
             .lineHeight(Font.auxLine)
             .fontColor(Palette.fontSecondary)
-            .maxLines(2)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
+
         }
       }
       .alignItems(HorizontalAlign.Start)
@@ -736,10 +761,13 @@ export struct ListRow {
       this.trailing()
     }
     .width('100%')
-    .padding(Space.s12)
+    .constraintSize({ minHeight: this.aux.length > 0 ? Control.rowDouble : Control.row })
+    .padding({ left: Space.s12, right: Space.s12,
+      top: this.aux.length > 0 ? Space.s8 : 0, bottom: this.aux.length > 0 ? Space.s8 : 0 })
     .onClick(() => {
       this.onAction();
     })
+    }
   }
 }
 
@@ -758,20 +786,20 @@ export struct StackedRow {
   }
 
   build() {
-    Row({ space: Space.s12 }) {
+    Row({ space: Space.s8 }) {
       // 图标底色与字色和 ListRow 完全一致：设置页所有行的图标只有这一种观感。
       Stack() {
         Glyph({ glyph: this.glyph, glyphSize: 20, glyphTone: Palette.brand, glyphWeight: 1.7 })
       }
-      .width(36)
-      .height(36)
+      .width(28)
+      .height(28)
       .borderRadius(Radius.r6)
       .backgroundColor(Palette.brandFaint)
 
       Column({ space: Space.s2 }) {
         Text(this.heading)
-          .fontSize(16)
-          .lineHeight(22)
+          .fontSize(Font.body)
+          .lineHeight(Font.bodyLine)
           .fontWeight(FontWeight.Medium)
           .fontColor(Palette.fontPrimary)
         if (this.aux.length > 0) {
@@ -783,7 +811,7 @@ export struct StackedRow {
         Column() {
           this.control()
         }
-        .margin({ top: Space.s6 })
+        .margin({ top: Space.s8 })
         .alignItems(HorizontalAlign.Start)
       }
       .alignItems(HorizontalAlign.Start)
@@ -791,7 +819,9 @@ export struct StackedRow {
     }
     .width('100%')
     .alignItems(VerticalAlign.Top)
-    .padding(Space.s12)
+    .constraintSize({ minHeight: this.aux.length > 0 ? Control.rowDouble : Control.row })
+    .padding({ left: Space.s12, right: Space.s12,
+      top: this.aux.length > 0 ? Space.s8 : 0, bottom: this.aux.length > 0 ? Space.s8 : 0 })
   }
 }
 
@@ -829,15 +859,16 @@ export struct RenameDialog {
   }
 
   build() {
-    Column({ space: Space.s10 }) {
+    Column({ space: Space.s12 }) {
       Text(this.heading)
-        .fontSize(18).lineHeight(24).fontWeight(FontWeight.Bold)
+        .fontSize(Font.hero).lineHeight(Font.heroLine).fontWeight(FontWeight.Medium)
         .fontColor(TransparentGlass.foreground()).width('100%')
       TextInput({ text: this.draft, controller: this.controller })
         .id(this.inputId)
         .fontSize(Font.body).fontColor(Palette.fontPrimary).caretColor(Palette.brand)
-        .backgroundColor(Palette.cardSunken).borderRadius(Radius.r6).height(44)
-        .padding({ left: Space.s14, right: Space.s14 })
+        .backgroundColor(Palette.cardSunken).borderRadius(Radius.r12)
+        .constraintSize({ minHeight: Control.field })
+        .padding({ left: Space.s16, right: Space.s16 })
         .enableKeyboardOnFocus(true)
         .onAppear((): void => { focusControl.requestFocus(this.inputId); })
         .onFocus((): void => {
@@ -846,7 +877,7 @@ export struct RenameDialog {
           this.controller.setTextSelection(0, this.selectionEnd());
         })
         .onChange((value: string): void => { this.draft = value; })
-      Row({ space: Space.s6 }) {
+      Row({ space: Space.s8 }) {
         Column() {
           PillButton({ label: '取消', variant: 'ghost', block: true, onAction: this.onClose })
         }.layoutWeight(1)
@@ -857,6 +888,6 @@ export struct RenameDialog {
       }.width('100%').margin({ top: Space.s4 })
     }
     .width('100%')
-    .padding({ left: Space.s16, right: Space.s16, top: Space.s20, bottom: Space.s16 })
+    .padding(Space.s16)
   }
 }

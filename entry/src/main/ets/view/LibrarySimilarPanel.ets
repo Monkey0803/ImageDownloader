@@ -22,7 +22,7 @@ export struct LibrarySimilarPanel {
 
   @Builder
   private groupRow(group: SimilarGroup) {
-    Row({ space: Space.s10 }) {
+    Row({ space: Space.s12 }) {
       if (this.library.similarItem(group.representativeId) !== undefined) {
         Thumb({ src: fileUri.getUriFromPath(this.picturePath(
           this.library.similarItem(group.representativeId)!)), fit: ImageFit.Cover,
@@ -55,12 +55,12 @@ export struct LibrarySimilarPanel {
       AppSegmentButton({
         labels: LABELS,
         selectedIndex: Math.max(0, SCOPES.indexOf(this.library.similarScope)),
-        config: { dense: true, width: segmentCapsuleWidth(LABELS, Font.caption, Space.s12) },
+        config: { dense: true, width: segmentCapsuleWidth(LABELS, Font.aux, Space.s12) },
         onSelectedIndexChange: (index: number): void => {
           this.library.similarScope = SCOPES[index];
         }
       })
-      Row({ space: Space.s6 }) {
+      Row({ space: Space.s8 }) {
         PillButton({ label: this.library.similarAnalyzing ? '检查中…' : '开始检查', small: true,
           variant: 'primary', active: !this.library.similarAnalyzing,
           onAction: (): void => { this.library.startSimilar(this.library.similarScope); } })

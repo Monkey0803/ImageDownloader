@@ -2,6 +2,7 @@ import { PreviewAsset } from '../model/PreviewAsset';
 import { PreviewToolsViewModel } from '../viewmodel/PreviewToolsViewModel';
 import { Font, formatBytes, Palette, Space } from '../theme/Tokens';
 import { SCREEN_INSETS } from '../theme/Metrics';
+import { SheetStyle } from '../theme/SheetStyle';
 import { TransparentGlass } from '../theme/TransparentGlass';
 import { IconButton, PillButton } from './Widgets';
 import { ImageTagDialog } from './ImageTagDialog';
@@ -151,11 +152,11 @@ export struct PreviewTools {
               PillButton({ label: '重试另存', small: true, variant: 'tonal',
                 onAction: (): void => {
                   if (this.vm.receiptStatus !== 'interrupted') { this.vm.retryDelivery(); return; }
-                  this.getUIContext().showAlertDialog({ title: '再次另存',
+                  this.getUIContext().showAlertDialog(SheetStyle.confirmation({ title: '再次另存',
                     message: '上次保存结果未确认。请先检查目标位置，避免产生重复副本。',
                     primaryButton: { value: '取消', action: (): void => {} },
                     secondaryButton: { value: '仍要另存', action: (): void => { this.vm.retryDelivery(); } }
-                  });
+                  }));
                 } })
             }
           }
@@ -187,7 +188,7 @@ export struct PreviewTools {
   @Builder
   private toolsContent() {
     Scroll() {
-      Column({ space: Space.s20 }) {
+      Column({ space: Space.s16 }) {
         if (this.showFitActions && this.asset.localPath.length > 0 && !this.asset.animated) {
           Column({ space: Space.s8 }) {
             this.sectionTitle('显示比例')
@@ -321,7 +322,7 @@ export struct PreviewTools {
     Stack() {
     Column({ space: Space.s12 }) {
       Row() {
-        Text('图片详情').fontSize(Font.body).fontColor(TransparentGlass.foreground())
+        Text('图片详情').fontSize(Font.hero).lineHeight(Font.heroLine).fontColor(TransparentGlass.foreground())
           .fontWeight(FontWeight.Bold).layoutWeight(1)
         IconButton({ glyph: 'close', tone: TransparentGlass.foreground(), plain: true, diameter: 36,
           accessibilityLabel: '关闭图片详情', onAction: this.onClose })

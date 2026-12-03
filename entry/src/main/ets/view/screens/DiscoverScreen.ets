@@ -65,7 +65,8 @@ export struct DiscoverScreen {
 
   @Builder
   private browserToolbar() {
-    Row({ space: Space.s6 }) {
+    Scroll() {
+    Row({ space: Space.s8 }) {
       IconButton({ glyph: 'chevronRight', glyphSize: 18, plain: true,
         accessibilityLabel: '返回上一页',
         onAction: (): void => { this.discover.navigateBack(); }
@@ -93,7 +94,10 @@ export struct DiscoverScreen {
         }
       }).id('batch-link-entry')
     }
+    }
     .width('100%')
+    .scrollable(ScrollDirection.Horizontal)
+    .scrollBar(BarState.Off)
   }
 
   private closeQuickMenu(): void {
@@ -124,7 +128,7 @@ export struct DiscoverScreen {
 
   @Builder
   private browserView() {
-    Column({ space: Space.s10 }) {
+    Column({ space: Space.s8 }) {
       this.browserToolbar()
       this.expansionControls()
 
@@ -249,7 +253,7 @@ export struct DiscoverScreen {
       .fontColor(Palette.fontTertiary)
       .textAlign(TextAlign.Start)
       .width('100%')
-      .padding({ top: Space.s20, bottom: Space.s20 })
+      .padding({ top: Space.s24, bottom: Space.s24 })
   }
 
   @Builder
@@ -318,7 +322,7 @@ export struct DiscoverScreen {
   /** 首屏只保留选择、快速分类和搜索；低频控制统一放进“更多选项”。 */
   @Builder
   private resultHeader() {
-    Column({ space: Space.s10 }) {
+    Column({ space: Space.s8 }) {
       SectionHead({
         heading: '选择要下载的图片',
         meta: this.discover.selectedTotal > 0
@@ -413,7 +417,7 @@ export struct DiscoverScreen {
       .height('100%')
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
-      .contentStartOffset(ScreenMetrics.topInset(SCREEN_INSETS.safeTop, true))
+      .contentStartOffset(ScreenMetrics.topInsetForDiscover(SCREEN_INSETS.safeTop))
       .contentEndOffset(SCREEN_INSETS.safeBottom + Space.s12
         + (this.discover.selectedTotal > 0 ? 68 : 0) + (this.device.gripChipVisible() ? 40 : 0))
       .padding({

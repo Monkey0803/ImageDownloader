@@ -83,7 +83,7 @@ export struct SelectionDock {
 
   build() {
     Stack() {
-    Row({ space: Space.s10 }) {
+    Row({ space: Space.s12 }) {
       Column({ space: 1 }) {
         Text('可加入 ' + this.discover.eligibleSelectedCount().toString() + ' 张')
           .fontSize(Font.body)
@@ -103,7 +103,7 @@ export struct SelectionDock {
         selectedIndex: this.discover.mode === 'zip' ? 1 : 0,
         config: {
           dense: true,
-          width: segmentCapsuleWidth(MODE_LABELS, Font.caption, Space.s12)
+          width: segmentCapsuleWidth(MODE_LABELS, Font.aux, Space.s12)
         },
         onSelectedIndexChange: (index: number): void => {
           this.discover.mode = index === 1 ? 'zip' : 'single';
@@ -176,7 +176,7 @@ export struct GripChip {
         .maxLines(1)
     }
     .height(28)
-    .padding({ left: Space.s10, right: Space.s12 })
+    .padding({ left: Space.s12, right: Space.s12 })
     .borderRadius(Radius.full)
     .backgroundColor(Palette.glassStrong)
     .backdropBlur(30)
@@ -202,7 +202,7 @@ export struct PrivacyVeil {
   // 安全区改读 V2 单例：@StorageProp 在 @ComponentV2 里非法（报 10905339）。
 
   build() {
-    Column({ space: Space.s6 }) {
+    Column({ space: Space.s8 }) {
       Stack() {
         Glyph({ glyph: 'shield', glyphSize: 28, glyphTone: Palette.fontTertiary, glyphWeight: 1.6 })
       }
@@ -212,7 +212,7 @@ export struct PrivacyVeil {
       .backgroundColor(Palette.cardSunken)
 
       Text('内容已隐藏')
-        .fontSize(16)
+        .fontSize(Font.body)
         .fontWeight(FontWeight.Bold)
         .fontColor(Palette.fontSecondary)
 

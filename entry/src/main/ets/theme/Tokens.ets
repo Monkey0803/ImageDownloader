@@ -1,14 +1,13 @@
-/*
- * Tokens.ets — the design prototype's token layer, ported 1:1.
- *
- * Source of truth: designs/image-downloader-ui/index.html (`:root` and the
- * `[data-theme="dark"]` override). Colours are app resources so the light and
- * dark resource folders carry the two theme variants; every other token is a
- * plain vp number, which is what the 360 px design canvas maps to.
- */
+/* App resources own the palette and dimensions. AGENTS.md defines the UI contract. */
 
 /** Theme-aware colours. Each name mirrors a CSS custom property. */
 export class Palette {
+  static readonly primaryButton: Resource = $r('app.color.primary_button');
+  static readonly previewSecondary: Resource = $r('app.color.preview_secondary');
+  static readonly previewSurface: Resource = $r('app.color.preview_surface');
+  static readonly previewFadeSolid: Resource = $r('app.color.preview_fade_solid');
+  static readonly previewFadeSoft: Resource = $r('app.color.preview_fade_soft');
+  static readonly progressStripe: Resource = $r('app.color.progress_stripe');
   static readonly brand: Resource = $r('app.color.brand');
   /** Selected tab foreground; the dark variant stays readable on translucent glass. */
   static readonly tabSelected: Resource = $r('app.color.tab_selected');
@@ -46,12 +45,7 @@ export class Palette {
   /** 防窥遮罩的底色，见 .privacy-veil。 */
   static readonly privacyVeil: Resource = $r('app.color.privacy_veil');
   static readonly segOn: Resource = $r('app.color.seg_on');
-  /**
-   * 下拉菜单里「选中项」的底色（`Select.selectedOptionBgColor`）。
-   *
-   * 浅色是品牌淡蓝，叠在白色卡片上呈现 #E7EFFE；深色直接给这枚不透明值 —— 同一层
-   * 半透明蓝叠在深色卡片 #202224 上几乎是黑的，选中项根本看不出来。两个主题看起来一致。
-   */
+  /** Theme-specific selected menu background, paired with the semantic foreground. */
   static readonly selectOnBg: Resource = $r('app.color.select_on_bg');
   static readonly sheen: Resource = $r('app.color.sheen');
 
@@ -68,95 +62,13 @@ export class Palette {
   static readonly white: ResourceColor = Color.White;
 }
 
-/** Spacing scale (`--sp-*`). */
-export class Space {
-  static readonly s2: number = 2;
-  static readonly s4: number = 4;
-  static readonly s6: number = 6;
-  static readonly s8: number = 8;
-  static readonly s10: number = 10;
-  static readonly s12: number = 12;
-  static readonly s14: number = 14;
-  static readonly s16: number = 16;
-  static readonly s18: number = 18;
-  static readonly s20: number = 20;
-  static readonly s24: number = 24;
-  static readonly s32: number = 32;
-}
-
-/** Corner radii (`--r-*`). */
-export class Radius {
-  static readonly r4: number = 4;
-  static readonly r6: number = 6;
-  static readonly r8: number = 8;
-  static readonly r10: number = 10;
-  static readonly r20: number = 20;
-  static readonly full: number = 100;
-}
-
-/** Page geometry. */
-export class Layout {
-  /** 360 px design canvas at 1x. */
-  static readonly pageWidth: number = 360;
-  static readonly pagePad: number = 16;
-  static readonly contentWidth: number = 328;
-
-  /** Title bar: 12 top padding + a 40 tall title/action row + 8 to first item. */
-  static readonly tbPadTop: number = 12;
-  static readonly tbRow: number = 40;
-  static readonly tbGap: number = 8;
-  static readonly tbFade: number = 32;
-  /** Text layer with a subtitle (title 35 + 1 + subtitle 19 + 12). */
-  static readonly tbLayerNormal: number = 52;
-  static readonly tbLayerSecondary: number = 67;
-  /**
-   * 图库页挂在标题栏 bottomBuilder 里的控件层：40 的分段行 + 12 间距 + 48 的搜索框。
-   * 标题栏变高后，内容区的 contentStartOffset 必须同步让出这一段（见 ScreenMetrics.topInsetWithHeader）。
-   */
-  static readonly tbLibraryHeader: number = 100;
-  /**
-   * 发现页标题栏里挂的是地址胶囊，不是标题 + 副标题。
-   * 胶囊自己就 44 高（见 DiscoverTitleBar.addressEntry），标题栏上下各留 12，
-   * 页面顶部占位由 ScreenMetrics.topInsetForDiscover 统一算，别在页面里另写数字。
-   */
-  static readonly tbAddressBar: number = 44;
-  static readonly tbTitlePad: number = 12;
-
-  /** Bottom tab: 16 clearance + 56 pill + the home-indicator zone. */
-  static readonly tabBarHeight: number = 56;
-  static readonly tabBarTopPad: number = 16;
-  static readonly homeIndicator: number = 28;
-  /**
-   * Width of the floating tab pill, centred instead of stretched edge to edge.
-   * The design kit's `.hm-bottomtab__bar--N` gives 160 / 236 / 328 / 328 for
-   * 2 / 3 / 4 / 5 tabs, so 4 and 5 share this one and the tabs flex inside it.
-   */
-  static readonly tabBarWidth: number = 328;
-}
-
-/** Type scale used across the screens. */
-export class Font {
-  static readonly title: number = 26;
-  static readonly titleLine: number = 35;
-  static readonly subtitle: number = 14;
-  static readonly subtitleLine: number = 19;
-  static readonly sectionTitle: number = 15;
-  static readonly sectionMeta: number = 12;
-  static readonly body: number = 15;
-  static readonly bodyLine: number = 21;
-  static readonly aux: number = 13;
-  static readonly auxLine: number = 18;
-  static readonly caption: number = 12;
-  static readonly captionLine: number = 17;
-  static readonly tab: number = 10;
-  static readonly chip: number = 11;
-  static readonly hero: number = 20;
-}
+// Resource-owned values, generated for numeric layout and font-scale-aware line heights.
+export { Space, Radius, Layout, Font, Control, Motion } from './UiValues';
 
 /** Shared shadow recipes matching `--shadow-*`. */
 export class Shadow {
   static card(): ShadowOptions {
-    return { radius: 10, color: $r('app.color.shadow_card'), offsetX: 0, offsetY: 2 };
+    return Shadow.none();
   }
 
   static float(): ShadowOptions {

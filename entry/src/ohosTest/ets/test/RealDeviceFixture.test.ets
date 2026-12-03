@@ -5,7 +5,14 @@ import { DownloadItem, SavedState } from '../../../main/ets/model/Models';
 import { StoreState } from '../../../main/ets/service/StoreState';
 import { StatePersistence } from '../../../main/ets/service/StatePersistence';
 import { QaFixtureFiles } from '../util/FixtureFiles';
-import { QaRealFixturePlan } from '../util/RealFixturePlan';
+import { QaRealFixturePlan, QaUiFixtureAsset } from '../util/RealFixturePlan';
+
+class QaRealBaseline {
+  ids: string[] = [];
+  batches: number = 0;
+  settled: boolean = false;
+  root: string = '';
+}
 
 class QaRealManifest {
   version: number = 1;
@@ -45,6 +52,16 @@ export default function realDeviceFixtureTest() {
       const parsed: SavedState | undefined = StoreState.parse(stateText);
       if (parsed === undefined) { throw new Error('Unreadable production state'); }
       const state: SavedState = StoreState.normalized(parsed);
+      if (parameters['-s realFixture'] === 'inspect') {
+        const baseline: QaRealBaseline = new QaRealBaseline();
+        baseline.ids = state.downloads.map((item: DownloadItem): string => item.id);
+        baseline.batches = state.batches.length;
+        baseline.settled = state.downloads.every((item: DownloadItem): boolean =>
+          ['completed', 'failed', 'cancelled'].includes(item.status));
+        baseline.root = root;
+        await abilityDelegatorRegistry.getAbilityDelegator().print('QA_BASELINE ' + JSON.stringify(baseline) + '\n');
+        return;
+      }
       if (parameters['-s realFixture'] === 'cleanup') {
         const manifest: QaRealManifest = JSON.parse(fs.readTextSync(manifestPath));
         if (manifest.version !== 1 || manifest.run !== runValue || !Array.isArray(manifest.ids)
@@ -82,10 +99,13 @@ export default function realDeviceFixtureTest() {
       const manifest: QaRealManifest = new QaRealManifest();
       manifest.run = runValue; manifest.autoplay = state.galleryAutoplay;
       const resources = application.createModuleContext('entry_test').resourceManager;
+      const uiProfile: boolean = parameters['-s qaProfile'] === 'ui';
+      const uiAssets: QaUiFixtureAsset[] = uiProfile ? QaRealFixturePlan.uiAssets() : [];
+      const count: number = uiProfile ? uiAssets.length : 1020;
       const still: Uint8Array = resources.getRawFileContentSync('library-enhancements/edit-oracle.png');
       const animated: Uint8Array = resources.getRawFileContentSync('performance/animated-640.gif');
       const added: DownloadItem[] = [];
-      for (let index: number = 0; index < 1020; index++) {
+      for (let index: number = 0; index < count; index++) {
         const motion: boolean = index >= 1000;
         const ordinal: number = motion ? index - 999 : index + 1;
         const kind: string = motion ? 'motion' : 'static';
@@ -98,7 +118,18 @@ export default function realDeviceFixtureTest() {
         item.collectionId = prefix + kind; item.collectionName = motion ? 'PerfQA 20 动图' : 'PerfQA 1000 静图';
         item.status = 'completed'; item.animated = motion;
         item.imageWidth = motion ? 640 : 300; item.imageHeight = motion ? 640 : 400;
-        const bytes: Uint8Array = motion ? animated : still;
+        let bytes: Uint8Array = motion ? animated : still;
+        if (uiProfile) {
+          const asset: QaUiFixtureAsset = uiAssets[index];
+          item.id = prefix + 'ui-' + (index + 1).toString();
+          item.name = 'PerfQA-UI-' + asset.name;
+          item.path = folder + '/' + item.name;
+          item.url = 'https://fixture.invalid/' + runValue + '/' + item.name;
+          item.kind = asset.kind; item.animated = asset.animated;
+          item.imageWidth = asset.width; item.imageHeight = asset.height;
+          item.collectionId = prefix + 'ui'; item.collectionName = 'UI QA · ' + runValue;
+          bytes = resources.getRawFileContentSync(asset.raw);
+        }
         item.size = bytes.byteLength; item.processed = bytes.byteLength; item.total = bytes.byteLength;
         item.createdAt = Date.now() - ordinal * 1000; item.finishedAt = item.createdAt;
         added.push(item); manifest.ids.push(item.id); manifest.names.push(item.name);
@@ -106,7 +137,8 @@ export default function realDeviceFixtureTest() {
       // Manifest exists before image IO; a partial preparation can always run cleanup.
       expect(writer.save(manifestPath, JSON.stringify(manifest))).assertTrue();
       for (let index: number = 0; index < added.length; index++) {
-        writeQaImage(added[index].path, index >= 1000 ? animated : still); await yieldQaIo(index);
+        writeQaImage(added[index].path, uiProfile ? resources.getRawFileContentSync(uiAssets[index].raw)
+          : index >= 1000 ? animated : still); await yieldQaIo(index);
       }
       // File creation yields to the event loop. Never commit its earlier state snapshot.
       const latestParsed: SavedState | undefined = StoreState.parse(fs.readTextSync(statePath));
@@ -117,7 +149,8 @@ export default function realDeviceFixtureTest() {
       // No await from this reread through manifest/state commit.
       expect(writer.save(manifestPath, JSON.stringify(manifest))).assertTrue();
       expect(writer.save(statePath, StoreState.serialize(latest))).assertTrue();
-      expect(manifest.ids.length).assertEqual(1020);
+      expect(manifest.ids.length).assertEqual(count);
+      await abilityDelegatorRegistry.getAbilityDelegator().print('QA_FIXTURE ' + JSON.stringify(manifest) + '\n');
     });
   });
 }

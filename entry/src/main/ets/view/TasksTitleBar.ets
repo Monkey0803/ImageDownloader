@@ -1,12 +1,14 @@
 import { TasksViewModel } from '../viewmodel/TasksViewModel';
 import { SettingsViewModel } from '../viewmodel/SettingsViewModel';
 import { MaterialController } from '../service/MaterialController';
-import { Font, Layout, Palette, Radius, Space } from '../theme/Tokens';
+import { Control, Font, Layout, Palette, Radius, Space } from '../theme/Tokens';
 import { SCREEN_INSETS, ScreenMetrics } from '../theme/Metrics';
 import { AppMenu } from './AppMenu';
+import { IconButton } from './Widgets';
+import { Glyph } from './Icons';
 import { MenuItemSpec, MenuSpec } from './MenuSpec';
 
-/** Task title and actions hosted by the root HdsNavigation title bar. */
+/** Task title and actions hosted by the native Navigation custom-title region. */
 @ComponentV2
 export struct TasksTitleBar {
   @Require @Param tasks: TasksViewModel;
@@ -18,6 +20,8 @@ export struct TasksTitleBar {
 
   private clearMenuSpec(): MenuSpec {
     return new MenuSpec([
+      new MenuItemSpec('float', this.tasks.floatActive() ? '关闭后台进度浮窗' : '打开后台进度浮窗',
+        (): void => { this.tasks.toggleFloat(); }).withIcon('list'),
       new MenuItemSpec('clean-finished', '清理已完成与已取消', (): void => {
         this.tasks.clearFinished();
       }).withIcon('xCircle').withEnabled(this.tasks.cleanableCount() > 0),
@@ -34,46 +38,30 @@ export struct TasksTitleBar {
 
   build() {
     Row({ space: Space.s12 }) {
-      Column() {
-        Text('任务').fontSize(Font.body).fontWeight(FontWeight.Bold).fontColor(Palette.fontPrimary)
+      Column({ space: Space.s2 }) {
+        Text('任务').fontSize(Font.title).lineHeight(Font.titleLine)
+          .fontWeight(FontWeight.Medium).fontColor(Palette.fontPrimary)
         if (!this.tasks.searching) {
-          Text(this.tasks.caption()).fontSize(Font.caption).fontColor(Palette.fontSecondary)
+          Text(this.tasks.caption()).fontSize(Font.caption).lineHeight(Font.captionLine).fontColor(Palette.fontSecondary)
             .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         }
       }
       .layoutWeight(1).alignItems(HorizontalAlign.Start)
       if (!this.tasks.isEmpty() || this.tasks.searching) {
-        Row() {
-          Text(this.tasks.searching ? '取消搜索' : '搜索')
-            .fontSize(Font.aux).fontColor(Palette.fontPrimary)
-        }
-        .height(36).padding({ left: Space.s12, right: Space.s12 })
-        .borderRadius(Radius.full)
-        .systemMaterial(MaterialController.segmentMaterial(this.actionMaterialOn()))
-        .onClick((): void => { this.tasks.toggleSearch(); })
-      }
-      if (this.tasks.downloads.length > 0 || this.tasks.batches.length > 0) {
-        Row() {
-          Text(this.tasks.floatActive() ? '关闭浮窗' : '浮窗')
-            .fontSize(Font.aux).fontColor(Palette.fontPrimary)
-        }
-        .height(36).padding({ left: Space.s12, right: Space.s12 })
-        .borderRadius(Radius.full)
-        .systemMaterial(MaterialController.segmentMaterial(this.actionMaterialOn()))
-        .accessibilityText(this.tasks.floatActive() ? '关闭后台进度浮窗' : '打开后台进度浮窗')
-        .onClick((): void => { this.tasks.toggleFloat(); })
+        IconButton({ glyph: this.tasks.searching ? 'close' : 'search', plain: true,
+          accessibilityLabel: this.tasks.searching ? '取消搜索' : '搜索任务',
+          onAction: (): void => { this.tasks.toggleSearch(); } })
       }
       if (!this.tasks.isEmpty()) {
-        Row() {
-          Text('清空').fontSize(Font.aux).fontColor(Palette.fontPrimary)
+        Button({ type: ButtonType.Circle }) {
+          Glyph({ glyph: 'list', glyphSize: Control.icon, glyphTone: Palette.fontPrimary })
         }
-        .height(36).padding({ left: Space.s12, right: Space.s12 })
-        .borderRadius(Radius.full)
-        .systemMaterial(MaterialController.segmentMaterial(this.actionMaterialOn()))
+        .width(Control.iconButton).height(Control.iconButton).padding(0).backgroundColor(Color.Transparent)
+        .accessibilityText('更多任务操作')
         .bindMenu(this.clearMenu(), { placement: Placement.BottomRight })
       }
     }
-    .width('100%').height(Layout.tbLayerNormal)
+    .width('100%').height(ScreenMetrics.titleHeight(true))
     .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
       right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
     .alignItems(VerticalAlign.Center)

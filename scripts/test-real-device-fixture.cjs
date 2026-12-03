@@ -47,7 +47,7 @@ test('fixture resolver selects only an existing production file and never fabric
   assert.deepEqual(checked, ['/app/haps/entry/files/download-state.json']);
 });
 
-test('actual asynchronous prepare rereads latest records/settings and cleanup preserves them', async () => {
+for (const profile of ['performance', 'ui']) test('actual '+profile+' prepare rereads latest records/settings and cleanup preserves them', async () => {
   const sourceRoot = path.resolve(__dirname, '../entry/src/main/ets');
   const ets = name => path.join(sourceRoot, name + '.ets');
   const loadPure = loader();
@@ -60,6 +60,7 @@ test('actual asynchronous prepare rereads latest records/settings and cleanup pr
   const memory = new Map([[statePath, StoreState.serialize(initial)]]), directories = new Set();
   const descriptors = new Map(); let serial = 0, injected = false, run;
   const parameters = { '-s realFixture': 'prepare', '-s qaRun': 'run1', '-s qaExpectedIds': 'original' };
+  if (profile === 'ui') parameters['-s qaProfile'] = 'ui';
   const context = { filesDir: '/app/files', resourceManager: { getRawFileContentSync: () => new Uint8Array([1, 2, 3]) },
     createModuleContext() { return this; } };
   const native = { OpenMode: { CREATE: 1, WRITE_ONLY: 2, TRUNC: 4 },
@@ -68,7 +69,7 @@ test('actual asynchronous prepare rereads latest records/settings and cleanup pr
     readTextSync: file => { if (!memory.has(file)) throw new Error('missing'); return memory.get(file); },
     mkdirSync: file => directories.add(file),
     openSync: file => {
-      if (!injected && file.endsWith('PerfQA-static-0032.png')) {
+      if (!injected && (file.endsWith('PerfQA-static-0032.png') || file.endsWith('PerfQA-UI-02-long.png'))) {
         const concurrent = StoreState.normalized(StoreState.parse(memory.get(statePath)));
         concurrent.downloads[0].name = 'renamed during async IO'; concurrent.downloads.push(make('new-user-record'));
         concurrent.themeMode = 'dark'; concurrent.galleryAutoplay = false;
@@ -82,12 +83,12 @@ test('actual asynchronous prepare rereads latest records/settings and cleanup pr
     '@ohos/hypium': { describe: (_name, body) => body(), it: (_name, _flags, body) => { run = body; },
       expect: actual => ({ assertEqual: expected => assert.equal(actual, expected), assertTrue: () => assert.equal(actual, true) }) },
     '@kit.TestKit': { abilityDelegatorRegistry: {
-      getArguments: () => ({ parameters }), getAbilityDelegator: () => ({ getAppContext: () => ({ getApplicationContext: () => context }) }) } },
+      getArguments: () => ({ parameters }), getAbilityDelegator: () => ({ print: async () => {}, getAppContext: () => ({ getApplicationContext: () => context }) }) } },
     [ets('service/StatePersistence')]: { StatePersistence: class { save(file, text) { memory.set(file, text); return true; } } }
   })(path.resolve(__dirname, '../entry/src/ohosTest/ets/test/RealDeviceFixture.test.ets'));
   module.default(); await run();
   let current = StoreState.normalized(StoreState.parse(memory.get(statePath)));
-  assert.equal(injected, true); assert.equal(current.downloads.length, 1022);
+  assert.equal(injected, true); assert.equal(current.downloads.length, profile === 'ui' ? 8 : 1022);
   assert.equal(current.downloads.find(x => x.id === 'original').name, 'renamed during async IO');
   assert.equal(current.themeMode, 'dark'); assert.equal(current.galleryAutoplay, false);
   parameters['-s realFixture'] = 'cleanup'; await run();
@@ -110,4 +111,15 @@ test('strict real-device root refuses a common legacy state even when that file 
   } } } })(path.join(source, 'FixtureFiles.ets'));
   assert.throws(() => QaFixtureFiles.stateRoot('/app/files', '/app/files', true), /Production state not found/);
   assert.deepEqual(checked, ['/app/haps/entry/files/download-state.json']);
+});
+
+test('UI fixture profile reuses six packaged media oracles with distinct names', () => {
+  const fs = require('node:fs');
+  const assets = plan.uiAssets();
+  assert.equal(assets.length, 6);
+  assert.equal(new Set(assets.map(a => a.name)).size, 6);
+  for (const asset of assets) assert.ok(fs.existsSync(path.resolve(__dirname, '../entry/src/ohosTest/resources/rawfile', asset.raw)));
+  assert.equal(assets.filter(a => a.animated).length, 1);
+  assert.equal(assets.filter(a => a.kind === 'livephoto').length, 1);
+  assert.ok(assets.some(a => a.height / a.width > 4));
 });

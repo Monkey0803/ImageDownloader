@@ -100,9 +100,9 @@ function noticeHarness() {
   let top = 100, width = 360;
   const load = loader({
     '@kit.BasicServicesKit': {}, '@kit.ArkUI': {},
-    [ets('theme/Tokens')]: { Layout: { pagePad: 16 }, Radius: { r10: 10 }, Shadow: { float: () => ({}) } },
+    [ets('theme/Tokens')]: { Control: { noticeMax: 560 }, Radius: { r24: 24 }, Shadow: { float: () => ({}) } },
     [ets('theme/SheetStyle')]: { SheetStyle: { background: () => undefined, dialogMaterial: () => undefined } },
-    [ets('theme/Metrics')]: { ScreenMetrics: { width: () => width } }
+    [ets('theme/Metrics')]: { ScreenMetrics: { overlayWidth: maximum => Math.min(maximum, Math.max(0, width - 32)) } }
   });
   const { NoticeDialogLatch } = load(ets('util/NoticeDialog'));
   const latch = new NoticeDialogLatch();
@@ -122,7 +122,7 @@ test('notice resume closes a stale pending open and uses the current position an
   assert.equal(h.pending.length, 1, 'only one platform open may be in flight');
   h.pending[0].resolve(1); await settle();
   assert.deepEqual(h.closed, [1]); assert.equal(h.pending.length, 2);
-  assert.equal(h.pending[1].options.offset.dy, 250); assert.equal(h.pending[1].options.width, 688);
+  assert.equal(h.pending[1].options.offset.dy, 250); assert.equal(h.pending[1].options.width, 560);
   h.pending[1].resolve(2); await settle();
   h.pending[0].options.onDidDisappear(); h.latch.dismiss();
   assert.deepEqual(h.closed, [1, 2], 'late disappearance cannot clear the newer dialog id');

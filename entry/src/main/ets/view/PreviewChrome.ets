@@ -1,6 +1,9 @@
 import { Glyph } from './Icons';
 import { IconButton } from './Widgets';
-import { Font, Palette, Space } from '../theme/Tokens';
+import { Control, Font, Palette, Space } from '../theme/Tokens';
+import { ScreenMetrics, SCREEN_INSETS } from '../theme/Metrics';
+import { ResponsiveLayout } from '../util/ResponsiveLayout';
+import { MediaFormat } from '../service/MediaFormat';
 
 /**
  * 预览页上下工具栏的暗色渐变。
@@ -12,14 +15,14 @@ export class PreviewChrome {
   static topGradient(): LinearGradientOptions {
     return {
       angle: 180,
-      colors: [['#F0000000', 0], ['#A6000000', 0.45], [Color.Transparent, 1]]
+      colors: [[Palette.previewFadeSolid, 0], [Palette.previewFadeSoft, 0.45], [Color.Transparent, 1]]
     };
   }
 
   static bottomGradient(): LinearGradientOptions {
     return {
       angle: 180,
-      colors: [[Color.Transparent, 0], [Color.Transparent, 0.08], ['#A6000000', 0.6], ['#F0000000', 1]]
+      colors: [[Color.Transparent, 0], [Color.Transparent, 0.08], [Palette.previewFadeSoft, 0.6], [Palette.previewFadeSolid, 1]]
     };
   }
 }
@@ -42,48 +45,76 @@ export struct PreviewHeader {
   @Event onLivePhotoToggle: () => void = (): void => {};
   @Event onClose: () => void = (): void => {};
 
-  build() {
-    Row({ space: this.emphasized ? Space.s4 : Space.s8 }) {
-      if (this.showTitle) {
-        Text(this.title)
-          .fontSize(Font.body)
+  private suffix(): string {
+    const extension: string = MediaFormat.extensionOf(this.title);
+    return extension.length > 0 && extension.length <= 16 && this.title.toLowerCase().endsWith('.' + extension)
+      ? this.title.substring(this.title.length - extension.length - 1) : '';
+  }
+
+  @Builder
+  private fileTitle() {
+    Flex({ alignItems: ItemAlign.Center }) {
+      Text(this.title.substring(0, this.title.length - this.suffix().length))
+        .fontSize(Font.body).lineHeight(Font.bodyLine)
+        .fontWeight(this.emphasized ? FontWeight.Medium : FontWeight.Normal)
+        .fontColor(Palette.white).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+        .ellipsisMode(EllipsisMode.CENTER).flexShrink(1)
+      if (this.suffix().length > 0) {
+        Text(this.suffix()).fontSize(Font.body).lineHeight(Font.bodyLine)
           .fontWeight(this.emphasized ? FontWeight.Medium : FontWeight.Normal)
-          .fontColor(Palette.white)
-          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).layoutWeight(1)
-      } else {
-        Blank()
+          .fontColor(Palette.white).maxLines(1).flexShrink(0)
       }
-      if (this.showLivePhoto) {
-        if (this.livePhotoToggleable) {
-          IconButton({ glyph: this.livePhotoCover ? 'image' : 'livephoto', glyphSize: 21,
-            tone: Palette.white, plain: true, diameter: 40,
-            accessibilityLabel: this.livePhotoCover ? '播放实况' : '查看实况封面',
-            onAction: this.onLivePhotoToggle })
+    }.layoutWeight(1).accessibilityGroup(true).accessibilityText(this.title)
+  }
+
+  private stacked(): boolean {
+    return ResponsiveLayout.stackedDetails(ScreenMetrics.width(), SCREEN_INSETS.fontScale)
+      || (this.showLivePhoto && this.showCounter && ScreenMetrics.width() < 400);
+  }
+
+  build() {
+    Column({ space: Space.s8 }) {
+      if (this.showTitle && this.stacked()) {
+        Row() { this.fileTitle() }.width('100%')
+      }
+      Row({ space: this.emphasized ? Space.s4 : Space.s8 }) {
+        if (this.showTitle && !this.stacked()) {
+          this.fileTitle()
         } else {
-          Row() {
-            Glyph({ glyph: 'livephoto', glyphSize: 21, glyphTone: Palette.white })
-          }
-          .width(40).height(40).alignItems(VerticalAlign.Center).justifyContent(FlexAlign.Center)
-          .accessibilityText('动态图片')
+          Blank()
         }
-      }
-      if (this.showCounter) {
-        Text(this.counter)
-          .fontSize(Font.aux)
-          .fontColor(this.emphasized ? '#B3FFFFFF' : Palette.white)
-          .margin({ right: this.emphasized ? Space.s4 : 0 })
-          .padding(Space.s8).constraintSize({ minHeight: 40 })
-          .accessibilityText('打开缩略图导航，' + this.counter)
-          .onClick((): void => { if (this.counterActive) { this.onNavigation(); } })
-      }
-      IconButton({ glyph: 'info', glyphSize: this.emphasized ? 21 : 20, tone: Palette.white,
-        plain: true, diameter: 40, accessibilityLabel: this.detailsLabel,
-        onAction: this.onDetails })
-      IconButton({ glyph: 'close', glyphSize: 20, diameter: 40, plain: true,
-        tone: Palette.white, accessibilityLabel: '关闭图片预览', onAction: this.onClose })
+        if (this.showLivePhoto) {
+          if (this.livePhotoToggleable) {
+            IconButton({ glyph: this.livePhotoCover ? 'image' : 'livephoto', glyphSize: 21,
+              tone: Palette.white, plain: true, diameter: 40,
+              accessibilityLabel: this.livePhotoCover ? '播放实况' : '查看实况封面',
+              onAction: this.onLivePhotoToggle })
+          } else {
+            Row() {
+              Glyph({ glyph: 'livephoto', glyphSize: 21, glyphTone: Palette.white })
+            }
+            .width(40).height(40).alignItems(VerticalAlign.Center).justifyContent(FlexAlign.Center)
+            .accessibilityText('动态图片')
+          }
+        }
+        if (this.showCounter) {
+          Text(this.counter)
+            .fontSize(Font.aux)
+            .fontColor(this.emphasized ? Palette.previewSecondary : Palette.white)
+            .margin({ right: this.emphasized ? Space.s4 : 0 })
+            .padding(Space.s6).constraintSize({ minHeight: Control.buttonSmall, minWidth: Control.buttonSmall })
+            .accessibilityText('打开缩略图导航，' + this.counter)
+            .onClick((): void => { if (this.counterActive) { this.onNavigation(); } })
+        }
+        IconButton({ glyph: 'info', glyphSize: this.emphasized ? 21 : 20, tone: Palette.white,
+          plain: true, diameter: 40, accessibilityLabel: this.detailsLabel,
+          onAction: this.onDetails })
+        IconButton({ glyph: 'close', glyphSize: 20, diameter: 40, plain: true,
+          tone: Palette.white, accessibilityLabel: '关闭图片预览', onAction: this.onClose })
+      }.width('100%').alignItems(VerticalAlign.Center)
     }
-    .width('100%').alignItems(VerticalAlign.Center)
-    .padding({ left: Space.s16, right: Space.s16, top: Space.s16,
+    .width('100%')
+    .padding({ left: Space.s16, right: Space.s16, top: ScreenMetrics.overlayTopInset(),
       bottom: this.emphasized ? Space.s8 : Space.s12 })
   }
 }
@@ -100,16 +131,17 @@ export struct PreviewButton {
 
   build() {
     Button({ type: ButtonType.Capsule }) {
-      Row({ space: 6 }) {
+      Row({ space: Space.s8 }) {
         if (this.icon.length > 0) {
-          Glyph({ glyph: this.icon, glyphSize: 18, glyphTone: this.active ? '#FFFFFF' : '#B3FFFFFF' })
+          Glyph({ glyph: this.icon, glyphSize: 18, glyphTone: this.active ? Palette.white : Palette.previewSecondary })
         }
-        Text(this.label).fontSize(13).fontWeight(FontWeight.Medium)
-          .fontColor(this.active ? '#FFFFFF' : '#B3FFFFFF').maxLines(1)
+        Text(this.label).fontSize(Font.buttonSmall).fontWeight(FontWeight.Medium)
+          .fontColor(this.active ? Palette.white : Palette.previewSecondary).maxLines(2).lineHeight(Font.buttonSmallLine)
       }.padding({ left: 12, right: 12 })
     }
-    .height(this.small ? 40 : 44)
-    .backgroundColor(this.variant === 'primary' ? '#0A59F7' : '#333336')
+    .constraintSize({ minHeight: this.small ? Control.previewButton : Control.previewButtonLarge })
+    .padding({ top: Space.s6, bottom: Space.s6 })
+    .backgroundColor(this.variant === 'primary' ? Palette.primaryButton : Palette.previewSurface)
     .enabled(this.active).accessibilityText(this.label)
     .onClick((): void => { this.onAction(); })
   }

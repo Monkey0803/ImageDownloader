@@ -1,3 +1,4 @@
+import { uiMotion } from '../service/UiMotionController';
 import { PreviewOverlayState } from '../model/PreviewOverlayState';
 /*
  * Cards.ets — the prototype's data-bound components.
@@ -8,6 +9,7 @@ import { PreviewOverlayState } from '../model/PreviewOverlayState';
  */
 
 import { fileUri } from '@kit.CoreFileKit';
+import { LengthMetrics } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { MovingPhotoView, MovingPhotoViewController, photoAccessHelper } from '@kit.MediaLibraryKit';
 import { DownloadItem, failureKindOf, PictureItem, ZipItem } from '../model/Models';
@@ -17,10 +19,12 @@ import { MediaFormat } from '../service/MediaFormat';
 import { AppMenu } from './AppMenu';
 import { MenuItemSpec, MenuSpec } from './MenuSpec';
 import {
-  Font, formatBytes, formatMoment, kindOf, Palette, percentOf, Radius, Shadow, Space
+  Control, Motion, Font, formatBytes, formatMoment, kindOf, Palette, percentOf, Radius, Shadow, Space
 } from '../theme/Tokens';
 import { Glyph } from './Icons';
 import { IconButton, PillButton, ProgressBar, StatusChip } from './Widgets';
+import { ScreenMetrics, SCREEN_INSETS } from '../theme/Metrics';
+import { ResponsiveLayout } from '../util/ResponsiveLayout';
 import { Thumb } from './Thumb';
 import { GalleryAspect } from '../util/GalleryAspect';
 import { PreviewGeometry, PreviewSize } from '../util/PreviewGeometry';
@@ -96,8 +100,8 @@ export struct SelectTile {
       if (this.downloadState !== 'new') {
         Row() {
           Text(this.downloadState === 'active' ? '下载中' : '已下载')
-            .fontSize(10).fontWeight(FontWeight.Bold).fontColor(Palette.white)
-            .padding({ left: Space.s6, right: Space.s6, top: 2, bottom: 2 })
+            .fontSize(Font.caption).fontWeight(FontWeight.Bold).fontColor(Palette.white)
+            .padding({ left: Space.s8, right: Space.s8, top: 2, bottom: 2 })
             .borderRadius(Radius.full).backgroundColor('#B3000000')
         }.width('100%').justifyContent(FlexAlign.Start).padding({ left: 5, top: 5 })
       }
@@ -106,7 +110,7 @@ export struct SelectTile {
       Row() {
         Text(this.picture.width > 0 && this.picture.height > 0
           ? this.picture.width.toString() + '×' + this.picture.height.toString() : '尺寸未知')
-          .fontSize(9)
+          .fontSize(Font.caption)
           .fontColor(Palette.white)
           .backgroundColor('#8C000000')
           .borderRadius(4)
@@ -118,12 +122,12 @@ export struct SelectTile {
 
       Column() {
         Text((this.index + 1) < 10 ? '0' + (this.index + 1).toString() : (this.index + 1).toString())
-          .fontSize(10)
-          .lineHeight(17)
+          .fontSize(Font.caption)
+          .lineHeight(Font.captionLine)
           .fontWeight(FontWeight.Bold)
           .fontColor(Palette.white)
           .height(17)
-          .padding({ left: Space.s6, right: Space.s6 })
+          .padding({ left: Space.s8, right: Space.s8 })
           .borderRadius(Radius.full)
           .backgroundColor('#6B000000')
       }
@@ -248,15 +252,15 @@ export struct ShotTile {
           .width('100%').height('100%')
           .alignItems(HorizontalAlign.End)
           .justifyContent(FlexAlign.End)
-          .padding({ right: Space.s6, bottom: Space.s6 })
+          .padding({ right: Space.s8, bottom: Space.s8 })
         }
       }
       .width('100%')
       .aspectRatio(this.tileRatio())
-      .borderRadius(Radius.r8)
+      .borderRadius(Radius.r6)
       .clip(true)
       .sharedTransition(PreviewTransition.sharedId(this.image.id), {
-        duration: 260, curve: Curve.EaseOut, type: SharedTransitionEffectType.Exchange
+        duration: uiMotion.duration(Motion.overlay), curve: Curve.EaseOut, type: SharedTransitionEffectType.Exchange
       })
       // 只让至少 60% 可见的格子播放；WaterFlow 预加载区与半露出的格子保持首帧。
       .onVisibleAreaChange([0.0, 0.6], (isVisible: boolean, ratio: number): void => {
@@ -421,167 +425,201 @@ export struct TaskCard {
     }
   }
 
-  build() {
-    Column() {
-      Row({ space: Space.s12 }) {
-        Stack({ alignContent: Alignment.BottomEnd }) {
-          Thumb({ src: this.thumbnailSource, firstFramePath: this.firstFramePath,
-            motion: this.motionEnabled && this.thumbVisible && this.task.status === 'completed'
-              && (this.task.kind === 'livephoto'
-                ? this.task.stillPath.length > 0 && this.task.motionPath.length > 0
-                : this.task.animated),
-            liveStillPath: this.task.kind === 'livephoto' ? this.task.stillPath : '',
-            liveMotionPath: this.task.kind === 'livephoto' ? this.task.motionPath : '',
-            liveMediaWidth: this.task.kind === 'livephoto' ? this.task.imageWidth : 0,
-            liveMediaHeight: this.task.kind === 'livephoto' ? this.task.imageHeight : 0,
-            label: kindOf(this.task.name) })
+  private stacked(): boolean {
+    return ResponsiveLayout.stackedDetails(ScreenMetrics.width(), SCREEN_INSETS.fontScale);
+  }
 
-          if (this.task.kind === 'livephoto') {
-            Row() {
-              Glyph({ glyph: 'livephoto', glyphSize: 12, glyphTone: Palette.white, glyphWeight: 2.4 })
-            }
-            .height(15)
-            .padding({ left: 3, right: 3 })
-            .backgroundColor('#8C000000')
-            .borderRadius(4)
-            .margin({ right: 3, bottom: 3 })
-            .accessibilityText('实况照片')
-          } else {
-            Text(kindOf(this.task.name))
-              .fontSize(9)
-              .lineHeight(14)
-              .fontWeight(FontWeight.Bold)
-              .fontColor(Palette.white)
-              .backgroundColor('#8C000000')
-              .borderRadius(4)
-              .padding({ left: 4, right: 4 })
-              .margin({ right: 3, bottom: 3 })
-          }
+  @Builder
+  private thumbnail() {
+    Stack({ alignContent: Alignment.BottomEnd }) {
+      Thumb({ src: this.thumbnailSource, firstFramePath: this.firstFramePath,
+        motion: this.motionEnabled && this.thumbVisible && this.task.status === 'completed'
+          && (this.task.kind === 'livephoto'
+            ? this.task.stillPath.length > 0 && this.task.motionPath.length > 0
+            : this.task.animated),
+        liveStillPath: this.task.kind === 'livephoto' ? this.task.stillPath : '',
+        liveMotionPath: this.task.kind === 'livephoto' ? this.task.motionPath : '',
+        liveMediaWidth: this.task.kind === 'livephoto' ? this.task.imageWidth : 0,
+        liveMediaHeight: this.task.kind === 'livephoto' ? this.task.imageHeight : 0,
+        label: kindOf(this.task.name) })
+
+      if (this.task.kind === 'livephoto') {
+        Row() {
+          Glyph({ glyph: 'livephoto', glyphSize: 12, glyphTone: Palette.white, glyphWeight: 2.4 })
         }
-        .width(52)
-        .height(52)
-        .borderRadius(Radius.r6)
-        .clip(true)
-        .onVisibleAreaChange([0.0, 0.6], (isVisible: boolean, ratio: number): void => {
-          this.thumbVisible = isVisible && ratio >= 0.6;
-        })
-        .onClick(() => {
-          this.onOpen(this.task);
-        })
+        .height(15)
+        .padding({ left: 3, right: 3 })
+        .backgroundColor('#8C000000')
+        .borderRadius(4)
+        .margin({ right: 3, bottom: 3 })
+        .accessibilityText('实况照片')
+      } else {
+        Text(kindOf(this.task.name))
+          .fontSize(Font.caption)
+          .lineHeight(Font.captionLine)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(Palette.white)
+          .backgroundColor('#8C000000')
+          .borderRadius(4)
+          .padding({ left: 4, right: 4 })
+          .margin({ right: 3, bottom: 3 })
+      }
+    }
+    .width(Math.max(48, (kindOf(this.task.name).length * Font.caption + Space.s8) * SCREEN_INSETS.fontScale))
+    .height(Math.max(48, (kindOf(this.task.name).length * Font.caption + Space.s8) * SCREEN_INSETS.fontScale))
+    .borderRadius(Radius.r6)
+    .clip(true)
+    .onVisibleAreaChange([0.0, 0.6], (isVisible: boolean, ratio: number): void => {
+      this.thumbVisible = isVisible && ratio >= 0.6;
+    })
+    .onClick(() => {
+      this.onOpen(this.task);
+    })
+  }
 
-        Column({ space: Space.s6 }) {
-          Row({ space: Space.s8 }) {
-            Text(this.task.name)
-              .fontSize(Font.body)
-              .lineHeight(Font.bodyLine)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(Palette.fontPrimary)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .layoutWeight(1)
-            if (this.showStatus) {
-              StatusChip({ status: this.task.status })
-            }
-          }
-          .width('100%')
-          .alignItems(VerticalAlign.Top)
-
-          if (this.isActive() && this.task.total > 0) {
-            ProgressBar({ value: percentOf(this.task.processed, this.task.total) })
-          }
-
-          if (this.task.recoveryMessage.length > 0 && this.isActive()) {
-            Text(this.task.recoveryMessage).fontSize(Font.caption).fontColor(Palette.fontSecondary)
-          }
-          if (this.task.status === 'completed') {
-            this.receiptLine(this.receiptText())
-            if (this.task.exportedAt > 0) {
-              Text('曾导出 · ' + formatMoment(this.task.exportedAt, Date.now()))
-                .fontSize(Font.caption).fontColor(Palette.fontSecondary)
-            }
-            if (this.task.receipt.status === 'failed' || this.task.receipt.status === 'cancelled'
-              || this.task.receipt.status === 'interrupted') {
-              PillButton({ label: '重试另存', variant: 'ghost', small: true,
-                onAction: (): void => { this.onRetryDelivery(this.task); } })
-            }
-          }
-
-          this.infoRow(this.meta())
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-        .onClick((): void => {
-          if (this.task.status === 'completed') { this.onOpen(this.task); }
-        })
-
-        Row({ space: Space.s2 }) {
-          if (this.task.status === 'running') {
-            IconButton({
-              glyph: 'pause', glyphSize: 18, diameter: 38, plain: true,
-              accessibilityLabel: '暂停下载',
-              onAction: () => { this.onPause(this.task); }
-            })
-          }
-          if (this.task.status === 'paused') {
-            IconButton({
-              glyph: 'play', glyphSize: 18, diameter: 38, plain: true,
-              accessibilityLabel: '继续下载',
-              onAction: () => { this.onResume(this.task); }
-            })
-          }
-          if (this.isActive()) {
-            IconButton({
-              glyph: 'close', glyphSize: 18, diameter: 38, plain: true,
-              accessibilityLabel: '取消下载',
-              onAction: () => {
-                this.onCancel(this.task);
-              }
-            })
-          }
-          if (this.task.status === 'waiting' && this.task.waitReason === 'wifi') {
-            PillButton({
-              label: '移动网络', icon: 'download', small: true, variant: 'tonal',
-              onAction: (): void => { this.onRetryMobile(this.task); }
-            })
-          }
-          if (this.task.status === 'failed' && this.task.sourcePage.startsWith('http')
-            && ['auth', 'missing'].includes(failureKindOf(this.task.error))) {
-            PillButton({
-              label: '来源页', icon: 'eye', small: true, variant: 'ghost',
-              onAction: (): void => { this.onOpenSource(this.task); }
-            })
-          }
-          if (this.task.status === 'failed' && failureKindOf(this.task.error) === 'storage') {
-            PillButton({
-              label: '设置', icon: 'sliders', small: true, variant: 'ghost',
-              onAction: (): void => { this.onOpenSettings(this.task); }
-            })
-          }
-          if (this.task.status === 'failed' || this.task.status === 'cancelled') {
-            PillButton({
-              label: '重试', icon: 'retry', small: true, variant: 'tonal',
-              onAction: () => {
-                this.onRetry(this.task);
-              }
-            })
-          }
-          if (this.task.status === 'completed') {
-            IconButton({
-              glyph: 'chevronRight', glyphSize: 18, diameter: 38, plain: true,
-              accessibilityLabel: '在图库中查看',
-              onAction: () => {
-                this.onLocate(this.task);
-              }
-            })
-          }
+  @Builder
+  private details() {
+    Column({ space: Space.s4 }) {
+      Row({ space: Space.s8 }) {
+        Text(this.task.name)
+          .fontSize(Font.body)
+          .lineHeight(Font.bodyLine)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(Palette.fontPrimary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .ellipsisMode(EllipsisMode.CENTER)
+          .layoutWeight(1)
+        if (this.showStatus) {
+          StatusChip({ status: this.task.status })
         }
       }
       .width('100%')
-      .alignItems(VerticalAlign.Center)
-      .padding(Space.s10)
+      .alignItems(VerticalAlign.Top)
+
+      if (this.isActive() && this.task.total > 0) {
+        ProgressBar({ value: percentOf(this.task.processed, this.task.total) })
+      }
+
+      if (this.task.recoveryMessage.length > 0 && this.isActive()) {
+        Text(this.task.recoveryMessage).fontSize(Font.caption).fontColor(Palette.fontSecondary)
+      }
+      if (this.task.status === 'completed') {
+        this.receiptLine(this.receiptText())
+        if (this.task.exportedAt > 0) {
+          Text('曾导出 · ' + formatMoment(this.task.exportedAt, Date.now()))
+            .fontSize(Font.caption).fontColor(Palette.fontSecondary)
+        }
+        if (this.task.receipt.status === 'failed' || this.task.receipt.status === 'cancelled'
+          || this.task.receipt.status === 'interrupted') {
+          PillButton({ label: '重试另存', variant: 'ghost', small: true,
+            onAction: (): void => { this.onRetryDelivery(this.task); } })
+        }
+      }
+
+      this.infoRow(this.meta())
     }
+    .alignItems(HorizontalAlign.Start)
     .width('100%')
-    .borderRadius(Radius.r8)
+    .onClick((): void => {
+      if (this.task.status === 'completed') { this.onOpen(this.task); }
+    })
+  }
+
+  @Builder
+  private actionItems() {
+    if (this.task.status === 'running') {
+      IconButton({
+        glyph: 'pause', glyphSize: 18, diameter: 38, plain: true,
+        accessibilityLabel: '暂停下载',
+        onAction: () => { this.onPause(this.task); }
+      })
+    }
+    if (this.task.status === 'paused') {
+      IconButton({
+        glyph: 'play', glyphSize: 18, diameter: 38, plain: true,
+        accessibilityLabel: '继续下载',
+        onAction: () => { this.onResume(this.task); }
+      })
+    }
+    if (this.isActive()) {
+      IconButton({
+        glyph: 'close', glyphSize: 18, diameter: 38, plain: true,
+        accessibilityLabel: '取消下载',
+        onAction: () => {
+          this.onCancel(this.task);
+        }
+      })
+    }
+    if (this.task.status === 'waiting' && this.task.waitReason === 'wifi') {
+      PillButton({
+        label: '移动网络', icon: 'download', small: true, variant: 'tonal',
+        onAction: (): void => { this.onRetryMobile(this.task); }
+      })
+    }
+    if (this.task.status === 'failed' && this.task.sourcePage.startsWith('http')
+      && ['auth', 'missing'].includes(failureKindOf(this.task.error))) {
+      PillButton({
+        label: '来源页', icon: 'eye', small: true, variant: 'ghost',
+        onAction: (): void => { this.onOpenSource(this.task); }
+      })
+    }
+    if (this.task.status === 'failed' && failureKindOf(this.task.error) === 'storage') {
+      PillButton({
+        label: '设置', icon: 'sliders', small: true, variant: 'ghost',
+        onAction: (): void => { this.onOpenSettings(this.task); }
+      })
+    }
+    if (this.task.status === 'failed' || this.task.status === 'cancelled') {
+      PillButton({
+        label: '重试', icon: 'retry', small: true, variant: 'tonal',
+        onAction: () => {
+          this.onRetry(this.task);
+        }
+      })
+    }
+    if (this.task.status === 'completed') {
+      IconButton({
+        glyph: 'chevronRight', glyphSize: 18, diameter: 38, plain: true,
+        accessibilityLabel: '在图库中查看',
+        onAction: () => {
+          this.onLocate(this.task);
+        }
+      })
+    }
+  }
+
+  @Builder
+  private actions() {
+    if (this.stacked()) {
+      Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(Space.s2), cross: LengthMetrics.vp(Space.s8) },
+        alignItems: ItemAlign.Center }) {
+        this.actionItems()
+      }.width('100%')
+    } else {
+      Row({ space: Space.s2 }) { this.actionItems() }
+    }
+  }
+
+  build() {
+    Column({ space: Space.s8 }) {
+      if (this.stacked()) {
+        this.thumbnail()
+        this.details()
+        Column() { this.actions() }.width('100%')
+      } else {
+        Row({ space: Space.s12 }) {
+          this.thumbnail()
+          Column() { this.details() }.layoutWeight(1)
+          this.actions()
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+      }
+    }
+    .padding(Space.s8)
+    .width('100%')
+    .borderRadius(Radius.r12)
     .backgroundColor(Palette.card)
     .shadow(Shadow.card())
   }
@@ -628,7 +666,7 @@ export struct BatchCard {
   }
 
   build() {
-    Column({ space: Space.s10 }) {
+    Column({ space: Space.s12 }) {
       Row({ space: Space.s12 }) {
         Stack({ alignContent: Alignment.TopStart }) {
           ForEach(this.view.thumbs, (thumb: string, index: number) => {
@@ -644,8 +682,8 @@ export struct BatchCard {
           }, (thumb: string, index: number) => thumb + index.toString())
 
           Text(this.view.total.toString())
-            .fontSize(11)
-            .lineHeight(22)
+            .fontSize(Font.caption)
+            .lineHeight(Font.bodyLine)
             .fontWeight(FontWeight.Bold)
             .fontColor(Palette.white)
             .textAlign(TextAlign.Center)
@@ -653,7 +691,7 @@ export struct BatchCard {
             .height(22)
             .padding({ left: 5, right: 5 })
             .borderRadius(Radius.full)
-            .backgroundColor(Palette.brand)
+            .backgroundColor(Palette.primaryButton)
             .border({ width: 2, color: Palette.card, radius: Radius.full })
             .offset({ x: 42, y: 40 })
         }
@@ -663,7 +701,7 @@ export struct BatchCard {
           this.onOpen(this.view);
         })
 
-        Column({ space: Space.s6 }) {
+        Column({ space: Space.s8 }) {
           Row({ space: Space.s8 }) {
             Text(this.view.name)
               .fontSize(Font.body)
@@ -672,6 +710,7 @@ export struct BatchCard {
               .fontColor(Palette.fontPrimary)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .ellipsisMode(EllipsisMode.CENTER)
               .layoutWeight(1)
             StatusChip({ status: this.view.status })
           }
@@ -729,8 +768,8 @@ export struct BatchCard {
       }
     }
     .width('100%')
-    .padding(Space.s10)
-    .borderRadius(Radius.r8)
+    .padding(Space.s12)
+    .borderRadius(Radius.r12)
     .backgroundColor(Palette.card)
     .shadow(Shadow.card())
   }
@@ -802,12 +841,13 @@ export struct ArchiveCard {
 
         Column({ space: Space.s2 }) {
           Text(this.zip.name)
-            .fontSize(16)
-            .lineHeight(22)
+            .fontSize(Font.body)
+            .lineHeight(Font.bodyLine)
             .fontWeight(FontWeight.Bold)
             .fontColor(Palette.fontPrimary)
-            .maxLines(2)
+            .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .ellipsisMode(EllipsisMode.CENTER)
           Text(this.zip.imageCount.toString() + (this.zip.imported ? ' 个文件 · ' : ' 张图片 · ') + formatBytes(this.zip.size))
             .fontSize(Font.aux)
             .lineHeight(Font.auxLine)
@@ -886,7 +926,7 @@ export struct ArchiveCard {
     .width('100%')
     .alignItems(HorizontalAlign.Start)
     .padding(Space.s12)
-    .borderRadius(Radius.r8)
+    .borderRadius(Radius.r12)
     .backgroundColor(Palette.card)
     .shadow(Shadow.card())
     .onClick((): void => {
@@ -1023,7 +1063,7 @@ export struct LivePhotoSlide {
           .height(this.fitted().height > 0 ? this.fitted().height : '100%')
           .objectFit(this.mediaKnown() ? ImageFit.Fill : ImageFit.Contain)
           .transition(TransitionEffect.asymmetric(TransitionEffect.OPACITY, TransitionEffect.IDENTITY)
-            .animation({ duration: 180, curve: Curve.EaseOut }))
+            .animation({ duration: uiMotion.duration(Motion.normal), curve: Curve.EaseOut }))
           .muted(false)
           .autoPlay(true)
           .repeatPlay(true)
@@ -1055,8 +1095,8 @@ export struct LivePhotoSlide {
             .lineHeight(Font.auxLine)
             .fontColor('#B3FFFFFF')
             .textAlign(TextAlign.Center)
-            .padding({ left: Space.s12, right: Space.s12, top: Space.s6, bottom: Space.s6 })
-            .borderRadius(Radius.r8)
+            .padding({ left: Space.s12, right: Space.s12, top: Space.s8, bottom: Space.s8 })
+            .borderRadius(Radius.r12)
             .backgroundColor('#66000000')
         }
         .width('100%')
@@ -1173,13 +1213,13 @@ export struct ImageViewer {
   @Builder
   private moreAction(state: PreviewShellState) {
     Button({ type: ButtonType.Normal }) {
-      Column({ space: Space.s6 }) {
+      Column({ space: Space.s4 }) {
         Glyph({ glyph: 'list', glyphSize: 21, glyphTone: '#E6FFFFFF', glyphWeight: 1.7 })
-        Text('更多').fontSize(11).minFontSize(9).maxFontSize(11).maxLines(1)
+        Text('更多').fontSize(Font.caption).lineHeight(Font.captionLine).maxLines(2).textAlign(TextAlign.Center)
           .fontColor('#E6FFFFFF')
-      }.padding({ top: Space.s6, bottom: Space.s6 })
+      }.padding({ top: Space.s4, bottom: Space.s4 })
     }
-    .layoutWeight(1).height(52).padding({ left: 2, right: 2 }).backgroundColor(Color.Transparent)
+    .layoutWeight(1).constraintSize({ minHeight: Control.previewAction }).padding({ left: Space.s2, right: Space.s2, top: 0, bottom: 0 }).backgroundColor(Color.Transparent)
     .accessibilityText('更多操作').borderRadius(Radius.r6)
     .bindMenu(this.moreMenu(state), { placement: Placement.TopRight })
   }
@@ -1187,7 +1227,7 @@ export struct ImageViewer {
   @Builder
   private action(glyph: string, label: string, danger: boolean, act: () => void): void {
     Button({ type: ButtonType.Normal }) {
-    Column({ space: Space.s6 }) {
+    Column({ space: Space.s4 }) {
       Glyph({
         glyph: glyph,
         glyphSize: 21,
@@ -1195,12 +1235,12 @@ export struct ImageViewer {
         glyphWeight: 1.7
       })
       Text(label)
-        .fontSize(11).minFontSize(9).maxFontSize(11).maxLines(1)
+        .fontSize(Font.caption).lineHeight(Font.captionLine).maxLines(2).textAlign(TextAlign.Center)
         .fontColor(danger ? '#F2826E' : '#E6FFFFFF')
     }
-    .padding({ top: Space.s6, bottom: Space.s6 })
+    .padding({ top: Space.s4, bottom: Space.s4 })
     }
-    .layoutWeight(1).height(52).padding({ left: 2, right: 2 }).backgroundColor(Color.Transparent)
+    .layoutWeight(1).constraintSize({ minHeight: Control.previewAction }).padding({ left: Space.s2, right: Space.s2, top: 0, bottom: 0 }).backgroundColor(Color.Transparent)
     .accessibilityText(label).borderRadius(Radius.r6)
     .onClick(() => {
       act();
@@ -1257,7 +1297,7 @@ export struct ImageViewer {
     }
     .width('100%').height('100%')
     .sharedTransition(slide.id === this.transitionId ? PreviewTransition.sharedId(slide.id) : '', {
-      duration: 260, curve: Curve.EaseOut, type: SharedTransitionEffectType.Exchange
+      duration: uiMotion.duration(Motion.overlay), curve: Curve.EaseOut, type: SharedTransitionEffectType.Exchange
     })
   }
 
@@ -1290,7 +1330,7 @@ export struct ImageViewer {
           .fontColor('#B3FFFFFF')
           .textAlign(TextAlign.Center)
           .width('100%')
-          .padding({ left: Space.s24, right: Space.s24, top: Space.s10 })
+          .padding({ left: Space.s24, right: Space.s24, top: Space.s12 })
       }
       if (this.actionable) {
         Row() {
@@ -1310,7 +1350,7 @@ export struct ImageViewer {
         }
         .width('100%')
         .justifyContent(FlexAlign.SpaceAround)
-        .padding({ top: Space.s10, bottom: Space.s24 })
+        .padding({ top: Space.s12, bottom: Space.s24 })
       } else if (this.missingFile) {
         Row() {
           if (this.canRecoverMissing) {
@@ -1320,7 +1360,7 @@ export struct ImageViewer {
         }
         .width('100%')
         .justifyContent(FlexAlign.SpaceAround)
-        .padding({ top: Space.s10, bottom: Space.s24 })
+        .padding({ top: Space.s12, bottom: Space.s24 })
       } else {
         Column().height(Space.s24)
       }

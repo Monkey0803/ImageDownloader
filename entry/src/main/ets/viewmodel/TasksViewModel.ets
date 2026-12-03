@@ -471,7 +471,7 @@ export class TasksViewModel {
     this.ui.confirm('清理已完成与已取消', '将从任务页移出 ' + count.toString() +
       ' 条记录，下载文件仍保留在图库。失败任务继续显示。', '清理', (): void => {
         this.ui.say('已移出 ' + DownloadStore.hideFinishedTasks(this.collectionFilter).toString() + ' 条任务');
-      });
+      }, true);
   }
 
   selectedCollection(): CollectionSummary | undefined {
@@ -517,7 +517,7 @@ export class TasksViewModel {
       ' 条记录，图片与压缩包仍保留在图库，可随时查看或删除。进行中的任务不受影响；' +
       '失败任务也会一并移出，如需重试可在发现页重新下载。', '移出', (): void => {
         this.ui.say('已移出 ' + DownloadStore.hideAllTasks().toString() + ' 条任务记录，素材仍在图库');
-      });
+      }, true);
   }
 
   cancel(task: DownloadItem): void {

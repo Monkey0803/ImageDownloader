@@ -1,9 +1,8 @@
 import { abilityDelegatorRegistry, Driver, PointerMatrix, DisplayRotation } from '@kit.TestKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
+import { QaUiWindowCommand, QaUiWindowControl } from './UiWindowControl';
 
-class GestureCommand {
-  id: string = '';
-  operation: string = '';
+class GestureCommand extends QaUiWindowCommand {
   x: number = 0;
   y: number = 0;
   from: number = 80;
@@ -41,6 +40,15 @@ export class PreviewGestureService {
     const commandPath = `${cache}/preview-gesture-command.json`;
     const resultPath = `${cache}/preview-gesture-result.json`;
     const rotationPath = `${cache}/preview-gesture-rotation.json`;
+    // Startup parameters are an alternative when a user-mode device denies shell writes to app cache.
+    const startup = abilityDelegatorRegistry.getArguments().parameters['-s uiCommand'];
+    if (typeof startup === 'string') {
+      const initial: GestureCommand = JSON.parse(startup);
+      if (!initial.operation.startsWith('ui-')) { throw new Error('Startup command must be an opt-in UI operation'); }
+      this.write(commandPath, startup);
+      await delegator.startAbility({ bundleName: 'com.example.imagedownloader', abilityName: 'EntryAbility' });
+      await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 1500); });
+    }
     await delegator.print(`PreviewGestureRunner ready: ${commandPath}\n`);
     while (this.running) {
       if (fs.accessSync(commandPath)) {
@@ -53,7 +61,10 @@ export class PreviewGestureService {
           if (driver === null || driver === undefined) {
             throw new Error('UiTest Driver unavailable after foreground launch');
           }
-          if (command.operation === 'pinch') {
+          if (command.operation.startsWith('ui-')) {
+            result.detail = await new QaUiWindowControl().execute(command, cache);
+            result.success = true;
+          } else if (command.operation === 'pinch') {
             const size = await driver.getDisplaySize();
             const steps = 20;
             const pointers = PointerMatrix.create(2, steps);
@@ -124,12 +135,13 @@ export class PreviewGestureService {
           } else {
             throw new Error('Unknown gesture operation');
           }
-          result.detail = `rotation=${await driver.getDisplayRotation()}`;
+          if (result.detail.length === 0) { result.detail = `rotation=${await driver.getDisplayRotation()}`; }
         } catch (error) {
           result.detail = `${error}`;
           if (fs.accessSync(commandPath)) { fs.unlinkSync(commandPath); }
         }
         this.write(resultPath, JSON.stringify(result));
+        await delegator.print('QA_COMMAND_RESULT ' + JSON.stringify(result) + '\n');
       }
       await new Promise<void>((resolve) => { setTimeout(resolve, 250); });
     }

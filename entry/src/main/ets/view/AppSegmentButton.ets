@@ -26,10 +26,14 @@ import {
   ColorMetrics,
   LengthMetrics,
   SegmentButtonV2ItemOptions,
-  SegmentButtonV2Items
+  SegmentButtonV2Items,
+  TextModifier
 } from '@kit.ArkUI';
+import { SettingSelect } from './Widgets';
 import { MaterialController } from '../service/MaterialController';
-import { Font, Palette, Radius, Space } from '../theme/Tokens';
+import { SCREEN_INSETS } from '../theme/Metrics';
+import { ResponsiveLayout } from '../util/ResponsiveLayout';
+import { Control, Font, Palette, Radius, Space } from '../theme/Tokens';
 
 export interface SegmentConfig {
   /**
@@ -38,16 +42,13 @@ export interface SegmentConfig {
    */
   material?: boolean;
   /**
-   * 紧凑档：12fp 字、28vp 最小项高、32vp 最小容器高、项内边距 12、项间距 2、容器内边距 2。
+   * 紧凑密度标记；dense/compact 恢复原28vp项高与32vp外框，默认档沿用系统高度。
    * 字体使用 fp 并跟随系统缩放；调用方不能依赖固定高度容纳大字体。
    */
   dense?: boolean;
   /**
-   * 超紧凑档：11fp 字、每项内边距 4，其余尺寸同 `dense`；给 5 项以上等分场景用
-   * （任务页「全部 / 进行中 / 已完成 / 失败 / 已取消」+ 计数）。
-   *
-   * 两项都传时 **compact 优先**。5 项时必须用全宽等分（不传 `width`），
-   * 别用 `segmentCapsuleWidth()` 算定宽 —— 算出来约 430vp，会超出页面宽度被截字。
+   * 兼容旧调用的紧凑标记；不再缩小字号和触控高度。
+   * 五项以上筛选应使用横向可滚动布局，不能通过压缩字号塞进窄窗口。
    */
   compact?: boolean;
   /** 组件根宽度；默认 '100%'，作用在外层容器上。 */
@@ -56,37 +57,14 @@ export interface SegmentConfig {
   radius?: number;
 }
 
-/** 一段文字的显示宽度估算（vp）：CJK 占满一个字号的宽度，Latin / 数字约六成。 */
-function advanceOf(text: string, size: number): number {
-  let width: number = 0;
-  for (let i: number = 0; i < text.length; i += 1) {
-    width += text.charCodeAt(i) > 0x2e80 ? size : size * 0.6;
-  }
-  return width;
-}
-
-/**
- * 「跟着文字走」的胶囊宽度。
- *
- * 为什么要按**最宽**标签 × 项数算：系统组件内部按项数平分可用宽度，按各项内容求和会让
- * 长标签被截断（坑 10 里「压缩包」被截成「压…」就是按内容求和导致的）。再给每项留 2vp 余量 ——
- * 个别字体下 CJK 的字形步进会比字号大一丁点，刚好卡满也会截字。
- */
+/** Compatibility entry: actual item font and live font scale always determine the minimum width. */
 export function segmentCapsuleWidth(labels: string[], fontSize: number, itemPadding: number): number {
-  if (labels.length === 0) {
-    return 0;
-  }
-  let widest: number = 0;
-  for (let i: number = 0; i < labels.length; i += 1) {
-    widest = Math.max(widest, advanceOf(labels[i], fontSize) + itemPadding * 2);
-  }
-  return Space.s2 * 2
-    + (widest + Space.s2) * labels.length
-    + Space.s2 * (labels.length - 1);
+  return ResponsiveLayout.segmentWidth(labels, Math.max(Font.caption, fontSize), itemPadding, SCREEN_INSETS.fontScale);
 }
 
 @ComponentV2
 export struct AppSegmentButton {
+  @Local private measuredWidth: number = 0;
   @Param labels: string[] = [];
   @Param selectedIndex: number = 0;
   @Param config: SegmentConfig = {};
@@ -107,30 +85,14 @@ export struct AppSegmentButton {
     if (key !== this.cachedKey) {
       const options: SegmentButtonV2ItemOptions[] = [];
       for (let i: number = 0; i < this.labels.length; i += 1) {
-        const option: SegmentButtonV2ItemOptions = { text: this.labels[i] };
+        const option: SegmentButtonV2ItemOptions = { text: this.labels[i],
+          textModifier: new TextModifier().minFontScale(1).maxFontScale(2) };
         options.push(option);
       }
       this.cachedItems = new SegmentButtonV2Items(options);
       this.cachedKey = key;
     }
     return this.cachedItems;
-  }
-
-  private dense(): boolean {
-    return this.config.dense === true;
-  }
-
-  private compact(): boolean {
-    return this.config.compact === true;
-  }
-
-  /**
-   * 两档紧凑模式共用的项高 / 间距 / 字重 / 字体缩放。
-   *
-   * 字号与左右内边距是唯一区别：compact 用 11fp + 4，dense 用 12fp + 12。
-   */
-  private tight(): boolean {
-    return this.compact() || this.dense();
   }
 
   /**
@@ -165,27 +127,35 @@ export struct AppSegmentButton {
     return material ? undefined : ColorMetrics.resourceColor(Palette.cardSunken);
   }
 
-  private itemFontSize(): LengthMetrics | undefined {
-    if (this.compact()) {
-      return LengthMetrics.fp(Font.chip);
-    }
-    return this.dense() ? LengthMetrics.fp(Font.caption) : undefined;
+  private tight(): boolean {
+    return this.config.dense === true || this.config.compact === true;
   }
 
-  private itemFontWeight(): FontWeight | undefined {
-    return this.tight() ? FontWeight.Bold : undefined;
+  private fontSizeForItems(): number {
+    return this.tight() ? Font.caption : Font.segment;
+  }
+
+  private horizontalPadding(): number {
+    return this.config.compact === true ? Space.s4 : Space.s12;
+  }
+
+  private itemFontSize(): LengthMetrics {
+    return LengthMetrics.fp(this.fontSizeForItems());
+  }
+
+  private itemFontWeight(): FontWeight {
+    return this.tight() ? FontWeight.Bold : FontWeight.Medium;
   }
 
   private itemMinHeight(): LengthMetrics | undefined {
-    return this.tight() ? LengthMetrics.vp(28) : undefined;
+    return this.tight() ? LengthMetrics.vp(
+      ResponsiveLayout.segmentItemHeight(true, SCREEN_INSETS.fontScale)) : undefined;
   }
 
   private itemPadding(): LocalizedPadding | undefined {
-    if (!this.tight()) {
-      return undefined;
-    }
-    const horizontal: number = this.compact() ? Space.s4 : Space.s12;
-    return { start: LengthMetrics.vp(horizontal), end: LengthMetrics.vp(horizontal) };
+    if (!this.tight()) { return undefined; }
+    return { start: LengthMetrics.vp(this.horizontalPadding()), end: LengthMetrics.vp(this.horizontalPadding()),
+      top: LengthMetrics.vp(Space.s4), bottom: LengthMetrics.vp(Space.s4) };
   }
 
   private itemSpace(): LengthMetrics | undefined {
@@ -193,7 +163,8 @@ export struct AppSegmentButton {
   }
 
   private buttonMinHeight(): LengthMetrics | undefined {
-    return this.tight() ? LengthMetrics.vp(28 + Space.s2 * 2) : undefined;
+    return this.tight() ? LengthMetrics.vp(
+      ResponsiveLayout.segmentItemHeight(true, SCREEN_INSETS.fontScale) + Space.s4) : undefined;
   }
 
   private buttonPadding(): LengthMetrics | undefined {
@@ -204,8 +175,12 @@ export struct AppSegmentButton {
     return LengthMetrics.vp(this.config.radius ?? Radius.full);
   }
 
-  build() {
-    Column() {
+  private selectOptions(): SelectOption[] {
+    return this.labels.map((label: string): SelectOption => { return { value: label }; });
+  }
+
+  @Builder
+  private nativeSegment() {
       CapsuleSegmentButtonV2({
         items: this.items(),
         selectedIndex: this.selectedIndex,
@@ -228,7 +203,24 @@ export struct AppSegmentButton {
         buttonBorderRadius: this.buttonRadius(),
         backgroundSystemMaterial: MaterialController.segmentMaterial(this.materialMode())
       })
+  }
+
+  build() {
+    Column() {
+      if (this.measuredWidth > 0
+        && segmentCapsuleWidth(this.labels, this.fontSizeForItems(), this.horizontalPadding()) > this.measuredWidth + 1) {
+        // Native segments own their horizontal pan gesture. Reuse the project's native Select
+        // when labels cannot fit, instead of placing unreachable items in a competing Scroll.
+        SettingSelect({ options: this.selectOptions(), selectedIndex: this.selectedIndex,
+          label: this.labels[this.selectedIndex] ?? '',
+          onPick: (index: number): void => { this.onSelectedIndexChange(index); } })
+      } else {
+        this.nativeSegment()
+      }
     }
     .width(this.config.width ?? '100%')
+    .constraintSize({ maxWidth: '100%' })
+    .alignItems(HorizontalAlign.Start)
+    .onAreaChange((_previous: Area, next: Area): void => { this.measuredWidth = Number(next.width); })
   }
 }

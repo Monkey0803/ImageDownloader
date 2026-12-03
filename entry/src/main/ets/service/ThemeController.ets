@@ -1,4 +1,5 @@
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
+import { SystemBars } from './SystemBars';
 
 /**
  * 深浅色模式的应用。
@@ -27,6 +28,7 @@ export class ThemeController {
   static apply(context: common.UIAbilityContext, mode: string): void {
     try {
       context.getApplicationContext().setColorMode(ThemeController.colorModeOf(mode));
+      SystemBars.refreshTheme(context);
     } catch (error) {
       console.error('setColorMode failed: ' + String(error));
     }

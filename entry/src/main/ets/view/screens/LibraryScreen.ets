@@ -74,7 +74,7 @@ export struct LibraryScreen {
 
   @Builder
   private albumsContent() {
-    Column({ space: Space.s12 }) {
+    Column({ space: Space.s8 }) {
       Text('自建相册只保存归类，不移动或复制图片。')
         .fontSize(Font.caption).fontColor(TransparentGlass.secondary())
       Row({ space: Space.s8 }) {
@@ -88,8 +88,8 @@ export struct LibraryScreen {
           } })
       }.width('100%')
       ForEach(this.library.albums, (album: UserAlbum) => {
-        Column({ space: Space.s6 }) {
-          Row({ space: Space.s6 }) {
+        Column({ space: Space.s8 }) {
+          Row({ space: Space.s8 }) {
             Text(album.name).fontSize(Font.body).fontColor(TransparentGlass.foreground()).layoutWeight(1)
             PillButton({ label: '查看', small: true, variant: 'tonal',
               onAction: (): void => { this.library.albumFilter = album.id; this.library.sheet = ''; } })
@@ -116,7 +116,7 @@ export struct LibraryScreen {
 
   @Builder
   private trashContent() {
-    Column({ space: Space.s12 }) {
+    Column({ space: Space.s8 }) {
       Text(this.library.trashEntries.length.toString() + ' 项 · ' + formatBytes(this.library.trashEntries.reduce(
         (bytes: number, entry: TrashEntry): number => bytes + entry.bytes, 0)) + ' · 保留 30 天')
         .fontSize(Font.caption).fontColor(TransparentGlass.secondary())
@@ -174,7 +174,7 @@ export struct LibraryScreen {
           onAction: (): void => { this.library.closeExtract(); } })
       }
     }.width('100%').alignItems(HorizontalAlign.Start)
-      .padding({ left: Layout.pagePad, right: Layout.pagePad,
+      .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft), right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
         top: Space.s16, bottom: SCREEN_INSETS.safeBottom + Space.s16 })
   }
 
@@ -190,11 +190,11 @@ export struct LibraryScreen {
     } else if (this.activeSheet() === 'extract') {
       this.extractContent()
     } else {
-      Column({ space: Space.s12 }) {
+      Column({ space: Space.s8 }) {
         Row({ space: Space.s8 }) {
           Text(this.library.sheet === 'filter' ? '筛选与整理' : this.library.sheet === 'albums' ? '自建相册' :
             this.library.sheet === 'trash' ? '最近删除' : '查找与整理')
-            .fontSize(Font.body).fontWeight(FontWeight.Bold).fontColor(TransparentGlass.foreground())
+            .fontSize(Font.hero).lineHeight(Font.heroLine).fontWeight(FontWeight.Medium).fontColor(TransparentGlass.foreground())
             .layoutWeight(1)
           IconButton({ glyph: 'close', plain: true, diameter: 36, tone: TransparentGlass.foreground(),
             accessibilityLabel: '关闭面板', onAction: (): void => { this.library.sheet = ''; } })
@@ -218,7 +218,7 @@ export struct LibraryScreen {
         }.width('100%').layoutWeight(1).scrollBar(BarState.Off)
       }.width('100%').height('100%').alignItems(HorizontalAlign.Start)
         .justifyContent(FlexAlign.Start)
-        .padding({ left: Layout.pagePad, right: Layout.pagePad, top: Space.s16 })
+        .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft), right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight), top: Space.s16 })
     }
   }
 
@@ -273,16 +273,6 @@ export struct LibraryScreen {
     }
   }
 
-  /** 底部渐隐：让浮动页签栏压在照片上时仍能看清图标与文字。 */
-  @Builder
-  private bottomFade() {
-    Column()
-      .width('100%')
-      .height(SCREEN_INSETS.contentBottomInsetVp + Space.s24)
-      .linearGradient({ angle: 180, colors: [[Color.Transparent, 0], [Palette.bg, 1]] })
-      .hitTestBehavior(HitTestMode.None)
-  }
-
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       WaterFlow({ scroller: this.library.scrollController(),
@@ -297,7 +287,7 @@ export struct LibraryScreen {
       .height('100%')
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
-      .contentStartOffset(ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, Layout.tbLibraryHeader))
+      .contentStartOffset(ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight()))
       .contentEndOffset(SCREEN_INSETS.contentBottomInsetVp + (this.library.selecting ? 76 : Space.s12))
       .padding({
         left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
@@ -328,12 +318,10 @@ export struct LibraryScreen {
         .padding({
           left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft) + Space.s8,
           right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
-          top: ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, Layout.tbLibraryHeader) + Space.s6
+          top: ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight()) + Space.s8
         })
         .hitTestBehavior(HitTestMode.None)
       }
-
-      this.bottomFade()
 
       if (this.active && this.library.selecting) {
         LibrarySelectionBar({

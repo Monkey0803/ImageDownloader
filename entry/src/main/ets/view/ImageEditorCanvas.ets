@@ -3,6 +3,8 @@ import { AssetStamp } from '../model/LibraryAsset';
 import { EditDocument, EditPoint, EditRect, EditStroke, PreviewSize } from '../model/ImageEditDocument';
 import { LibraryImageReader } from '../service/LibraryImageReader';
 import { ImageEditGeometry } from '../util/ImageEditGeometry';
+import { PreviewCheckerboard } from './PreviewCheckerboard';
+import { Palette } from '../theme/Tokens';
 
 /** A bounded preview; edits remain in original source coordinates. */
 @ComponentV2
@@ -55,6 +57,10 @@ export struct ImageEditorCanvas {
   private viewport(): EditRect {
     const rect: EditRect = new EditRect(); rect.width = this.canvasWidth; rect.height = this.canvasHeight;
     return rect;
+  }
+
+  private imageBounds(): EditRect {
+    return ImageEditGeometry.viewRect(this.displayDocument(), this.viewport());
   }
 
   private async decode(): Promise<void> {
@@ -246,16 +252,19 @@ export struct ImageEditorCanvas {
 
   build() {
     Stack({ alignContent: Alignment.Center }) {
-      if (this.frame !== undefined) {
+      if (this.frame !== undefined && this.canvasWidth > 0 && this.canvasHeight > 0) {
+        PreviewCheckerboard()
+          .width(this.imageBounds().width).height(this.imageBounds().height)
+          .position({ x: this.imageBounds().x, y: this.imageBounds().y })
         Image(this.frame).width('100%').height('100%').objectFit(ImageFit.Contain)
       } else if (this.problem.length > 0) {
-        Text(this.problem).fontColor('#FFFFFFFF')
-      } else { LoadingProgress().width(28).height(28).color('#FFFFFFFF') }
+        Text(this.problem).fontColor(Palette.white)
+      } else { LoadingProgress().width(28).height(28).color(Palette.white) }
       Canvas(this.context).width('100%').height('100%')
         .onReady((): void => { this.paint(); })
         .hitTestBehavior(HitTestMode.None)
     }
-    .width('100%').height('100%').backgroundColor('#FF151515')
+    .width('100%').height('100%').backgroundColor(Palette.viewerBg)
     .onSizeChange((oldSize: SizeOptions, newSize: SizeOptions): void => {
       this.canvasWidth = Number(newSize.width); this.canvasHeight = Number(newSize.height);
       this.decode(); this.paint();

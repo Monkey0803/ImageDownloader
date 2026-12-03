@@ -1,7 +1,8 @@
 /** Adapted from TwoFactor/common/components/AppMenu: one native bindMenu renderer. */
+import { ScreenMetrics } from '../theme/Metrics';
 import { MenuItemSpec, MenuSpec } from './MenuSpec';
 import { Glyph } from './Icons';
-import { Font, Palette, Radius, Space } from '../theme/Tokens';
+import { Control, Font, Palette, Radius, Space } from '../theme/Tokens';
 
 @Builder
 function MenuRow(item: MenuItemSpec) {
@@ -14,16 +15,19 @@ function MenuRow(item: MenuItemSpec) {
       Text(item.label)
         .fontSize(Font.body)
         .fontColor(item.danger ? Palette.warning : Palette.fontPrimary)
-        .maxLines(1)
+        .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .layoutWeight(1)
     }
-    .width('100%').height('100%')
+    .width('100%')
     .padding({ left: Space.s12, right: Space.s12 })
     .alignItems(VerticalAlign.Center)
-    .borderRadius(16)
+    .borderRadius(Radius.r12)
   }
-  .width('100%').height(48)
+  .width('100%').constraintSize({ minHeight: Control.row })
+  .padding({ top: Space.s12, bottom: Space.s12 })
+  .opacity(item.enabled ? 1 : 0.4)
+  .accessibilityText(item.label)
   .onClick((): void => { if (item.enabled) { item.action(); } })
 }
 
@@ -35,6 +39,6 @@ export function AppMenu(spec: MenuSpec) {
         .enabled(item.enabled)
     }, (item: MenuItemSpec) => item.id)
   }
-  .width(spec.width)
-  .radius(Radius.r20)
+  .width(Math.min(spec.width, ScreenMetrics.overlayWidth()))
+  .radius(Radius.r16)
 }

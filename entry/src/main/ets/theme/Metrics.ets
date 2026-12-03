@@ -1,5 +1,6 @@
 import { display } from '@kit.ArkUI';
-import { Layout, Space } from './Tokens';
+import { Control, Layout, Space } from './Tokens';
+import { ResponsiveLayout } from '../util/ResponsiveLayout';
 import { safeArea, SafeAreaController } from '../service/SafeAreaController';
 
 /**
@@ -48,7 +49,7 @@ export class ScreenMetrics {
    * 设置页是一层。数值都来自 design tokens，不在页面里写死。
    */
   static topInset(safeTop: number, tall: boolean): number {
-    return safeTop + (tall ? Layout.tbLayerSecondary : Layout.tbLayerNormal) + Layout.tbGap;
+    return safeTop + ScreenMetrics.titleHeight(tall) + Layout.tbGap;
   }
 
   /**
@@ -59,7 +60,7 @@ export class ScreenMetrics {
    * 紧贴胶囊下方的第一个内容（工具栏、扩张状态文字）就会被压进标题栏覆盖区。
    */
   static topInsetForDiscover(safeTop: number): number {
-    return safeTop + Layout.tbAddressBar + Layout.tbTitlePad * 2 + Layout.tbGap;
+    return safeTop + ScreenMetrics.addressBarHeight() + Layout.tbTitlePad * 2 + Layout.tbGap;
   }
 
   /**
@@ -74,7 +75,7 @@ export class ScreenMetrics {
 
   /** 浮动页签栏连安全区一共占掉多少高度。 */
   static tabBarSpace(safeBottom: number): number {
-    return SafeAreaController.contentBottom(Layout.tabBarHeight + Layout.tabBarTopPad, safeBottom);
+    return SafeAreaController.contentBottom(ScreenMetrics.navHeight() + Layout.tabBarTopPad, safeBottom);
   }
 
   /**
@@ -82,11 +83,56 @@ export class ScreenMetrics {
    * （发现页要再让开选择条与握姿胶囊）。
    */
   static bottomInset(safeBottom: number, extra: number): number {
-    return ScreenMetrics.tabBarSpace(safeBottom) + Space.s12 + extra;
+    return ScreenMetrics.tabBarSpace(safeBottom) + Space.s8 + extra;
+  }
+
+  static titleHeight(tall: boolean): number {
+    return ResponsiveLayout.titleHeight(tall, safeArea.fontScale);
+  }
+
+  static addressBarHeight(): number {
+    return Math.max(Layout.tbAddressBar, ResponsiveLayout.fieldHeight(safeArea.fontScale));
+  }
+
+  static fieldHeight(): number {
+    return ResponsiveLayout.fieldHeight(safeArea.fontScale);
+  }
+
+  static navHeight(): number {
+    return ResponsiveLayout.navHeight(safeArea.fontScale);
+  }
+
+  static overlayTopInset(): number {
+    return Math.max(safeArea.safeTop, safeArea.captionTop) + Space.s12;
+  }
+
+  static libraryHeaderHeight(): number {
+    // Reserve the native title-region Search material backdrop's extra 16vp vertical extent.
+    const searchHeight: number = ScreenMetrics.fieldHeight() + Space.s16;
+    return ScreenMetrics.libraryControlsHeight() + Space.s8 + searchHeight;
+  }
+
+  static libraryControlsHeight(): number {
+    // A narrow toolbar may replace the segment with a native Select at field height.
+    return Math.max(ScreenMetrics.fieldHeight(),
+      ResponsiveLayout.segmentItemHeight(true, safeArea.fontScale) + Space.s4);
   }
 
   static sideInset(safeSide: number): number {
-    return Math.max(Layout.pagePad, safeSide + Space.s8);
+    return Math.max(ResponsiveLayout.pagePadding(ScreenMetrics.width()), safeSide + Space.s8);
+  }
+
+  static overlayWidth(maximum: number = Control.sheetMax): number {
+    return ResponsiveLayout.overlayWidth(ScreenMetrics.width(), safeArea.safeLeft, safeArea.safeRight, maximum);
+  }
+
+  static sheetHeight(): number {
+    return ResponsiveLayout.sheetHeight(ScreenMetrics.height(), safeArea.safeTop,
+      safeArea.safeBottom, safeArea.keyboardHeight);
+  }
+
+  static tabSideMargin(): number {
+    return ResponsiveLayout.tabSideMargin(ScreenMetrics.width(), safeArea.safeLeft, safeArea.safeRight);
   }
 
   /**

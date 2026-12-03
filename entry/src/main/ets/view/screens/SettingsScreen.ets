@@ -93,8 +93,8 @@ export struct SettingsScreen {
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
       Scroll(this.scroller) {
-        Column({ space: Space.s20 }) {
-          Column({ space: Space.s10 }) {
+        Column({ space: Space.s16 }) {
+          Column({ space: Space.s8 }) {
             SectionHead({ heading: '外观' })
             Card({ pad: 0 }) {
               // 切深浅色时图标跟着换（sun ↔ moon），所以 glyph 必须是 @Param。
@@ -116,7 +116,7 @@ export struct SettingsScreen {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
 
-          Column({ space: Space.s10 }) {
+          Column({ space: Space.s8 }) {
             SectionHead({ heading: '显示效果', meta: 'HarmonyOS',
               actionLabel: this.advancedAppearanceOpen ? '收起高级设置' : '高级设置',
               onAction: (): void => { this.advancedAppearanceOpen = !this.advancedAppearanceOpen; } })
@@ -244,7 +244,7 @@ export struct SettingsScreen {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
 
-          Column({ space: Space.s10 }) {
+          Column({ space: Space.s8 }) {
             SectionHead({ heading: '安全' })
             Card({ pad: 0 }) {
               Column() {
@@ -283,7 +283,7 @@ export struct SettingsScreen {
           }
           .width('100%').alignItems(HorizontalAlign.Start)
 
-          Column({ space: Space.s10 }) {
+          Column({ space: Space.s8 }) {
             SectionHead({ heading: '下载' })
             Card({ pad: 0 }) {
               Column() {
@@ -364,7 +364,7 @@ export struct SettingsScreen {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
 
-          Column({ space: Space.s10 }) {
+          Column({ space: Space.s8 }) {
             SectionHead({ heading: '编辑' })
             Card({ pad: 0 }) {
               ListRow({
@@ -387,7 +387,7 @@ export struct SettingsScreen {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
 
-          Column({ space: Space.s10 }) {
+          Column({ space: Space.s8 }) {
             // 写盘失败时这句话顶掉占用说明：状态可能保不住，比「占用多少」重要得多。
             SectionHead({
               heading: '数据',

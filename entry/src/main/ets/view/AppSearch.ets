@@ -8,12 +8,13 @@
  * 沉浸光感：Search 不在应用级 UIMaterial 自动清单内，必须在标题栏等生效区域做组件级
  * systemMaterial；写法与 TwoFactor 一致——Stack 承载材质背景，内部 Search 透明。
  * 注意：普通组件的组件级材质只在 Navigation 标题栏 / End 位 TabBar 生效，页面内容区
- * 设置后既无视觉效果也不报错；本工程调用点均在内容区，该分支目前是预留能力，视觉回落 chip。
+ * 设置后既无视觉效果也不报错；图库标题区可开启该分支，普通内容区调用保持关闭。
  */
 import { SymbolGlyphModifier } from '@kit.ArkUI';
 import { DownloadStore } from '../service/DownloadStore';
 import { MaterialController } from '../service/MaterialController';
-import { Palette } from '../theme/Tokens';
+import { ScreenMetrics } from '../theme/Metrics';
+import { Font, Palette } from '../theme/Tokens';
 
 @ComponentV2
 export struct AppSearch {
@@ -63,12 +64,13 @@ export struct AppSearch {
     Search({ value: this.text, placeholder: this.placeholder, controller: this.controller })
       .id(this.inputId)
       .width('100%')
-      .height($r('app.float.form_field_height'))
+      .constraintSize({ minHeight: ScreenMetrics.fieldHeight() })
       .borderRadius($r('app.float.radius_chip'))
       .backgroundColor(background)
       .placeholderColor(this.placeholderColor())
-      .placeholderFont({ size: $r('app.float.font_size_body') })
-      .textFont({ size: $r('app.float.font_size_body') })
+      .placeholderFont({ size: Font.body.toString() + 'fp' })
+      .textFont({ size: Font.body.toString() + 'fp' })
+      .minFontScale(1).maxFontScale(2)
       .fontColor(this.textColor())
       .caretStyle({ color: Palette.brand })
       .selectedBackgroundColor(Palette.brandSoft)
@@ -99,7 +101,7 @@ export struct AppSearch {
         this.SearchField(Color.Transparent)
       }
       .width('100%')
-      .height($r('app.float.form_field_height'))
+      .constraintSize({ minHeight: ScreenMetrics.fieldHeight() })
       .backgroundColor($r('app.color.hm_value_chip_background'))
       .borderRadius($r('app.float.radius_chip'))
       .systemMaterial(MaterialController.glassMaterial(this.materialEnabled()))

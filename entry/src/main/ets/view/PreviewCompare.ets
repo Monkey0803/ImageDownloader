@@ -1,6 +1,7 @@
 import { PreviewAsset } from '../model/PreviewAsset';
 import { ComparisonPaneViewModel } from '../viewmodel/ComparisonPaneViewModel';
 import { Font, Palette, Space } from '../theme/Tokens';
+import { ScreenMetrics } from '../theme/Metrics';
 import { ZoomablePreviewImage } from './ImageSurface';
 import { PreviewStrip, PreviewThumbnail } from './PreviewStrip';
 import { IconButton, PillButton } from './Widgets';
@@ -94,7 +95,7 @@ export struct PreviewCompare {
         }.width('100%').padding(Space.s12)
       }
       .width('100%')
-      .padding({ top: Space.s16, bottom: Space.s24 })
+      .padding({ top: ScreenMetrics.overlayTopInset(), bottom: Space.s24 })
       .linearGradient(PreviewChrome.topGradient())
       .hitTestBehavior(HitTestMode.None)
       if (this.pickerShown && this.candidates().length > 0) {

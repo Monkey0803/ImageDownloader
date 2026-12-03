@@ -35,7 +35,7 @@ export struct LibraryOrganizeSheet {
           PillButton({ label: '查看本组', small: true, variant: 'tonal',
             onAction: (): void => { this.library.openDuplicateGroup(group); this.onOpenGroup(); } })
         }.alignItems(HorizontalAlign.Start).width('100%')
-          .padding({ top: Space.s6, bottom: Space.s6 })
+          .padding({ top: Space.s8, bottom: Space.s8 })
       }, (group: DuplicateGroup) => group.key)
     }
   }
@@ -69,7 +69,7 @@ export struct LibraryOrganizeSheet {
       AppSegmentButton({
         labels: SECTION_LABELS,
         selectedIndex: SECTION_IDS.indexOf(this.section),
-        config: { dense: true, width: segmentCapsuleWidth(SECTION_LABELS, Font.caption, Space.s12) },
+        config: { dense: true, width: segmentCapsuleWidth(SECTION_LABELS, Font.aux, Space.s12) },
         onSelectedIndexChange: (index: number): void => {
           this.section = SECTION_IDS[index];
         }

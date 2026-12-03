@@ -1354,7 +1354,7 @@ function libraryVmHarness(config = {}) {
     confirmations = [];
     viewerCalls = [];
     say = value => { this.messages.push(value); };
-    confirm = (title, message, label, action) => { this.confirmations.push({ title, message, label, action }); };
+    confirm = (title, message, label, action, destructive = false) => { this.confirmations.push({ title, message, label, action, destructive }); };
     openViewer = (item, rename, ids, posterUri) => {
       this.viewerCalls.push({ id: item.id, rename, ids, posterUri });
     };
@@ -2127,4 +2127,13 @@ caseTest('filtered date headings invalidate their displayed count while image id
   assert.equal(filtered.count, 1);
   assert.notEqual(filtered.key, heading.key, 'LazyForEach must not reuse the old heading count');
   assert.equal(rows().find(row => row.image?.id === 'a').key, imageKey);
+});
+
+caseTest('delete confirmations request danger presentation while retry keeps normal presentation', () => {
+  const v = libraryVmHarness();
+  v.vm.permanentlyDeleteTrash('owned-test-id');
+  v.vm.clearTrash();
+  v.vm.retryArchiveDelivery({ receipt: { status: 'interrupted' } });
+  assert.deepEqual(v.port.confirmations.map(item => item.destructive), [true, true, false]);
+  assert.deepEqual(v.port.messages, []); // Merely presenting a confirmation must not execute it.
 });

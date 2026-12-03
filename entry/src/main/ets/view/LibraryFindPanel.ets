@@ -12,7 +12,7 @@ export struct LibraryFindPanel {
   @Require @Param library: LibraryViewModel;
 
   build() {
-    Column({ space: Space.s10 }) {
+    Column({ space: Space.s12 }) {
       Text('文字索引').fontSize(Font.body).fontWeight(FontWeight.Bold).fontColor(Palette.fontPrimary)
       if (!this.library.catalogReady) {
         Text(this.library.catalogError.length > 0 ? this.library.catalogError : '正在读取整理信息…')
@@ -30,12 +30,12 @@ export struct LibraryFindPanel {
         AppSegmentButton({
           labels: OCR_SCOPE_LABELS,
           selectedIndex: Math.max(0, OCR_SCOPES.indexOf(this.library.ocrScope)),
-          config: { dense: true, width: segmentCapsuleWidth(OCR_SCOPE_LABELS, Font.caption, Space.s12) },
+          config: { dense: true, width: segmentCapsuleWidth(OCR_SCOPE_LABELS, Font.aux, Space.s12) },
           onSelectedIndexChange: (index: number): void => {
             this.library.ocrScope = OCR_SCOPES[index];
           }
         })
-        Row({ space: Space.s6 }) {
+        Row({ space: Space.s8 }) {
           PillButton({ label: this.library.ocrAnalyzing ? '识别中…' : '建立文字索引', small: true,
             variant: 'primary', active: !this.library.ocrAnalyzing,
             onAction: (): void => { this.library.startOcr(this.library.ocrScope, false); } })
@@ -44,7 +44,7 @@ export struct LibraryFindPanel {
               onAction: (): void => { this.library.cancelAnalysis(); } })
           }
         }.width('100%')
-        Row({ space: Space.s6 }) {
+        Row({ space: Space.s8 }) {
           PillButton({ label: '重试失败', small: true, variant: 'ghost',
             active: !this.library.ocrAnalyzing,
             onAction: (): void => { this.library.retryFailedOcr(); } })

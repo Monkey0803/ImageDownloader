@@ -1,6 +1,8 @@
+import { PillButton } from './Widgets';
+import { SheetStyle } from '../theme/SheetStyle';
 import { common } from '@kit.AbilityKit';
 import { appLock, AppLockError } from '../service/AppLockService';
-import { Palette, Radius, Space, Font } from '../theme/Tokens';
+import { Control, Palette, Radius, Space, Font } from '../theme/Tokens';
 
 /** 覆盖当前页面，直到系统凭证认证通过。 */
 @ComponentV2
@@ -18,7 +20,7 @@ export struct AppLockVeil {
 
   private confirmRecovery(): void {
     const available: boolean = appLock.canAuthenticate();
-    this.getUIContext().showAlertDialog({
+    this.getUIContext().showAlertDialog(SheetStyle.confirmation({
       title: '关闭应用锁',
       message: available
         ? '关闭应用锁仍需通过设备认证。'
@@ -27,7 +29,7 @@ export struct AppLockVeil {
       secondaryButton: { value: '继续', action: (): void => {
         appLock.disable(this.context(), !available).catch((): void => {});
       } }
-    });
+    }));
   }
 
   build() {
@@ -45,15 +47,12 @@ export struct AppLockVeil {
           Text(this.errorText()).fontSize(Font.aux).fontColor(Palette.warning)
             .textAlign(TextAlign.Center)
         }
-        Button('解锁', { type: ButtonType.Capsule })
-          .width(220).height(48).backgroundColor(Palette.brand).fontColor(Palette.white)
-          .enabled(!appLock.authenticating)
-          .onClick((): void => { appLock.unlock(this.context()).catch((): void => {}); })
-        Button('关闭应用锁', { type: ButtonType.Capsule })
-          .width(220).height(44).backgroundColor(Palette.bg)
-          .fontColor(Palette.fontSecondary)
-          .borderRadius(Radius.full)
-          .onClick((): void => { this.confirmRecovery(); })
+        Column({ space: Space.s8 }) {
+          PillButton({ label: '解锁', variant: 'primary', block: true, active: !appLock.authenticating,
+            onAction: (): void => { appLock.unlock(this.context()).catch((): void => {}); } })
+          PillButton({ label: '关闭应用锁', block: true,
+            onAction: (): void => { this.confirmRecovery(); } })
+        }.width(220)
       }
     }
     .width('100%').height('100%')

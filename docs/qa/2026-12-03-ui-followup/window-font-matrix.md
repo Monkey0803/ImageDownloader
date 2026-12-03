@@ -1,0 +1,52 @@
+# 精确窗口与字号 GUI 矩阵
+
+本报告只将应用实际遥测、截图、hierarchy及操作结果作为通过依据。目标为320/360/600/840vp × 应用字号1/1.3/2；系统字号滑块未改变。各宽度使用独立拥有的模拟器，始终仅运行一个Matrix实例，不更改用户既有实例。
+
+本轮验收截止6d06/46c2。此后另一会话“排查红框内灰色区域”修改Index并持续重建；当前输出目录的后续主包不纳入本轮通过结论。这里的“四个Matrix已停止”指本轮收尾时的状态，另一会话随后在10061端口启动的实例不属于本轮操作。
+
+## 结果与证据
+
+| 实际窗口vp | 字号 | 状态 | 四根页面与预览编辑证据 |
+| --- | --- | --- | --- |
+| 320×720 | 1 | pass_layout | [发现](../../../.screenshots/ui-followup-20261203/matrix/320/final-f1-discover.jpeg) · [任务](../../../.screenshots/ui-followup-20261203/matrix/320/final-f1-tasks.jpeg) · [图库](../../../.screenshots/ui-followup-20261203/matrix/320/segment-final-f1-gallery.jpeg) · [设置](../../../.screenshots/ui-followup-20261203/matrix/320/final-f1-settings.jpeg) · [预览](../../../.screenshots/ui-followup-20261203/matrix/320/preview-final-f1-viewer.jpeg) · [编辑](../../../.screenshots/ui-followup-20261203/matrix/320/final-f1-editor.jpeg) |
+| 320×720 | 1.3 | pass_layout | [发现](../../../.screenshots/ui-followup-20261203/matrix/320/final-f13-discover.jpeg) · [任务](../../../.screenshots/ui-followup-20261203/matrix/320/final-f13-tasks.jpeg) · [图库](../../../.screenshots/ui-followup-20261203/matrix/320/segment-final-f13-gallery.jpeg) · [设置](../../../.screenshots/ui-followup-20261203/matrix/320/final-f13-settings.jpeg) · [预览](../../../.screenshots/ui-followup-20261203/matrix/320/preview-final-f13-viewer.jpeg) · [编辑](../../../.screenshots/ui-followup-20261203/matrix/320/final-f13-editor.jpeg) |
+| 320×720 | 2 | pass_layout | [发现](../../../.screenshots/ui-followup-20261203/matrix/320/final-f2-discover.jpeg) · [任务](../../../.screenshots/ui-followup-20261203/matrix/320/final-f2-tasks.jpeg) · [图库](../../../.screenshots/ui-followup-20261203/matrix/320/segment-final-f2-gallery.jpeg) · [设置](../../../.screenshots/ui-followup-20261203/matrix/320/final-f2-settings.jpeg) · [预览](../../../.screenshots/ui-followup-20261203/matrix/320/preview-final-f2-viewer.jpeg) · [编辑](../../../.screenshots/ui-followup-20261203/matrix/320/final-f2-editor.jpeg) |
+| 360×720 | 1 | pass_layout | [发现](../../../.screenshots/ui-followup-20261203/matrix/360/final-f1-discover.jpeg) · [任务](../../../.screenshots/ui-followup-20261203/matrix/360/final-f1-tasks.jpeg) · [图库](../../../.screenshots/ui-followup-20261203/matrix/360/segment-final-f1r-gallery.jpeg) · [设置](../../../.screenshots/ui-followup-20261203/matrix/360/final-f1-settings.jpeg) · [预览](../../../.screenshots/ui-followup-20261203/matrix/360/preview-final-f1-viewer.jpeg) · [编辑](../../../.screenshots/ui-followup-20261203/matrix/360/final-f1-editor.jpeg) |
+| 360×720 | 1.3 | pass_layout | [发现](../../../.screenshots/ui-followup-20261203/matrix/360/final-f13-discover.jpeg) · [任务](../../../.screenshots/ui-followup-20261203/matrix/360/final-f13-tasks.jpeg) · [图库](../../../.screenshots/ui-followup-20261203/matrix/360/segment-final-f13-gallery.jpeg) · [设置](../../../.screenshots/ui-followup-20261203/matrix/360/final-f13-settings.jpeg) · [预览](../../../.screenshots/ui-followup-20261203/matrix/360/preview-final-f13-viewer.jpeg) · [编辑](../../../.screenshots/ui-followup-20261203/matrix/360/final-f13-editor.jpeg) |
+| 360×720 | 2 | pass_layout | [发现](../../../.screenshots/ui-followup-20261203/matrix/360/final-f2-discover.jpeg) · [任务](../../../.screenshots/ui-followup-20261203/matrix/360/final-f2-tasks.jpeg) · [图库](../../../.screenshots/ui-followup-20261203/matrix/360/segment-final-f2-gallery.jpeg) · [设置](../../../.screenshots/ui-followup-20261203/matrix/360/final-f2-settings.jpeg) · [预览](../../../.screenshots/ui-followup-20261203/matrix/360/preview-final-f2-viewer.jpeg) · [编辑](../../../.screenshots/ui-followup-20261203/matrix/360/final-f2-editor.jpeg) |
+| 600×800 | 1 | pass_layout | [发现](../../../.screenshots/ui-followup-20261203/matrix/600/final-f1-discover.jpeg) · [任务](../../../.screenshots/ui-followup-20261203/matrix/600/final-f1-tasks.jpeg) · [图库](../../../.screenshots/ui-followup-20261203/matrix/600/segment-final-f1-gallery.jpeg) · [设置](../../../.screenshots/ui-followup-20261203/matrix/600/final-f1-settings.jpeg) · [预览](../../../.screenshots/ui-followup-20261203/matrix/600/preview-final-f1-viewer.jpeg) · [编辑](../../../.screenshots/ui-followup-20261203/matrix/600/final-f1-editor.jpeg) |
+| 600×800 | 1.3 | pass_layout | [发现](../../../.screenshots/ui-followup-20261203/matrix/600/final-f13-discover.jpeg) · [任务](../../../.screenshots/ui-followup-20261203/matrix/600/final-f13-tasks.jpeg) · [图库](../../../.screenshots/ui-followup-20261203/matrix/600/segment-final-f13-gallery.jpeg) · [设置](../../../.screenshots/ui-followup-20261203/matrix/600/final-f13-settings.jpeg) · [预览](../../../.screenshots/ui-followup-20261203/matrix/600/preview-final-f13-viewer.jpeg) · [编辑](../../../.screenshots/ui-followup-20261203/matrix/600/final-f13-editor.jpeg) |
+| 600×800 | 2 | pass_layout | [发现](../../../.screenshots/ui-followup-20261203/matrix/600/final-f2-discover.jpeg) · [任务](../../../.screenshots/ui-followup-20261203/matrix/600/final-f2-tasks.jpeg) · [图库](../../../.screenshots/ui-followup-20261203/matrix/600/segment-modifier-f2-gallery.jpeg) · [设置](../../../.screenshots/ui-followup-20261203/matrix/600/final-f2-settings.jpeg) · [预览](../../../.screenshots/ui-followup-20261203/matrix/600/preview-final-f2-viewer.jpeg) · [编辑](../../../.screenshots/ui-followup-20261203/matrix/600/final-f2-editor.jpeg) |
+| 840×900 | 1 | pass_layout | [发现](../../../.screenshots/ui-followup-20261203/matrix/840/final-f1-discover.jpeg) · [任务](../../../.screenshots/ui-followup-20261203/matrix/840/final-f1-tasks.jpeg) · [图库](../../../.screenshots/ui-followup-20261203/matrix/840/segment-final-f1r-gallery.jpeg) · [设置](../../../.screenshots/ui-followup-20261203/matrix/840/final-f1-settings.jpeg) · [预览](../../../.screenshots/ui-followup-20261203/matrix/840/preview-final-f1-viewer.jpeg) · [编辑](../../../.screenshots/ui-followup-20261203/matrix/840/final-f1-editor.jpeg) |
+| 840×900 | 1.3 | pass_layout | [发现](../../../.screenshots/ui-followup-20261203/matrix/840/final-f13-discover.jpeg) · [任务](../../../.screenshots/ui-followup-20261203/matrix/840/final-f13-tasks.jpeg) · [图库](../../../.screenshots/ui-followup-20261203/matrix/840/segment-final-f13-gallery.jpeg) · [设置](../../../.screenshots/ui-followup-20261203/matrix/840/final-f13-settings.jpeg) · [预览](../../../.screenshots/ui-followup-20261203/matrix/840/preview-final-f13-viewer.jpeg) · [编辑](../../../.screenshots/ui-followup-20261203/matrix/840/final-f13-editor.jpeg) |
+| 840×900 | 2 | pass_layout | [发现](../../../.screenshots/ui-followup-20261203/matrix/840/final-f2-discover.jpeg) · [任务](../../../.screenshots/ui-followup-20261203/matrix/840/final-f2-tasks.jpeg) · [图库](../../../.screenshots/ui-followup-20261203/matrix/840/segment-final-f2-gallery.jpeg) · [设置](../../../.screenshots/ui-followup-20261203/matrix/840/final-f2-settings.jpeg) · [预览](../../../.screenshots/ui-followup-20261203/matrix/840/preview-final-f2-viewer.jpeg) · [编辑](../../../.screenshots/ui-followup-20261203/matrix/840/final-f2-editor.jpeg) |
+
+每张JPEG均有同名JSON hierarchy与-summary.json；每格actual读取UIContext窗口尺寸/pxPerVp、配置fontScale、maxFontScale及跟随系统标记。完整字段、分段字形像素边界、各阶段HAP SHA及选项切换证据在[矩阵JSON](../../../.screenshots/ui-followup-20261203/matrix/window-font-matrix.json)。宽高请求始终为0，没有把截图像素冒充vp，也没有使用受限的recover/resize结果充当目标宽度。
+
+## 修复复验
+
+- 320vp/2x原设置主题被Select覆盖、编辑标题单字六行与原比例截断、任务文件名丢扩展名，均在f76包复验解除，早期f2-*截图保留。编辑选择1:1并另存成功，未覆盖300×400原图。
+- 最终预览使用302b包补验所有12格；320/360额外覆盖实况+1/3页码三字号，详情/关闭实点。320/2x counter打开跳转面板并选择第二张，回读2/3成功；*.png与*.livp后缀完整保留。
+- 原生Segment文字此前在1/1.3/2倍均57×33px；0072包TextModifier修复后600/840图片字形按比例增长，选项均实际切到压缩包再回图片。手机图库以0072包单独补验，窄空间保留Select降级。
+
+## 验证边界
+
+- 矩阵检查四根页面、透明PNG预览/编辑的布局及关键入口；每格通过GUI切换tab、预览详情与关闭、无改动编辑返回。基础矩阵中320/2x对owned QA执行裁剪另存；画笔、矩形、旋转与标注另存的补验见收尾。
+- 320/2x重命名弹层可打开和取消；输入焦点触发首次小艺输入法条款，未接受条款，因此实际键盘遮挡保持未验证。
+- 本矩阵是竖屏、浅色布局结果，不能替代所有主题/横屏/分屏、下载失败重试、多选、防窥、材质、动效或HDR/实况音视频的独立验收。
+- 早期测试包准备在锁屏/未初始化状态下中断或状态不可读，解锁并正常启动后重新inspect/prepare成功；invalid-empty-revisit不计有效GUI结果。高内存压力下HDC/空文件回执及840一次连接丢失只记环境故障，不记为应用失败。
+
+## 包与清理
+
+- 基础布局/编辑：f76包 `f76f0cb265b9e70c29d995407bae0e11d87fb28da2c216098ceac94aacdd9a67`；840基础布局及所有最终Viewer：302b包 `302b1975a6f84d455901b77e549b199643094e0cc6bb64344b2cfda696688b3b`。分段修复阶段仅分段文字改变，之后编辑工具热区的更改见收尾。未变化部分复用对应证据，不宣称早期截图来自最终包。
+- 分段修复阶段主包0072：`0072d920e832690447d293e78ef5ef09abf06f77f59898add61184c4592b476e`；测试模块9656：`9656e0a54b314cd8943151540b630e10909af4445ee02ac16b2b91d358b624cb`。
+- 840在3110测试包上209/209通过，见[完整日志](../../../.screenshots/ui-followup-20261203/matrix/840/device-tests-final.log)；最终46c2测试包在320设备209/209通过（Failure/Error/Ignore均0），见[完整日志](../../../.screenshots/ui-followup-20261203/matrix/320/device-tests-final-46c2.log)。
+- 每实例fixture使用inspect得到实际baseline后prepare；仅cleanup该run manifest拥有的6张样例，保留编辑副本。所有临时应用字号最后ui-restore到1、stop手势服务；仅卸测试模块保留数据，然后停止拥有的Matrix VM。
+- 原验收模拟器5555的6个样例已清理，两个编辑副本1796274651708_1、1796273719296_1完整保留；分段阶段已覆盖0072主包、默认字号、原主题，末次又覆盖6d06主包，见收尾。证据[分段阶段图库](../../../.screenshots/ui-followup-20261203/simulator/final-0072-gallery.jpeg)，[清理后ID检查](../../../.screenshots/ui-followup-20261203/simulator/cleanup-final/inspect-after.log)。
+
+## 最终编辑补验与收尾
+
+- 0072包对owned透明PNG执行画笔红线、矩形绘制、撤销矩形、旋转90度，预设蓝色可选择、粗细滚轮可打开并取消；见[画笔+矩形](../../../.screenshots/ui-followup-20261203/matrix/320/editor-extra-rectangle-drawn.jpeg)、[撤销](../../../.screenshots/ui-followup-20261203/matrix/320/editor-extra-undone.jpeg)、[旋转](../../../.screenshots/ui-followup-20261203/matrix/320/editor-extra-rotated.jpeg)。独立保存copy `1796277576101_1`，图库实际打开[成品预览](../../../.screenshots/ui-followup-20261203/matrix/320/editor-copy-viewer.jpeg)保留旋转与红线，[详情](../../../.screenshots/ui-followup-20261203/matrix/320/editor-copy-detail.jpeg)回读400×300；原图重新打开仍300×400且无笔迹。保存文件另有[PNG证据](../../../.screenshots/ui-followup-20261203/matrix/320/editor-extra-saved-copy.png)。
+- 此次发现320工具行六个按钮为46×48vp；最终6d06包改48×48并横滚，实测前五144×144px、横滑后末端144×144px（density3），最后重置按钮已实际点击。见[首态](../../../.screenshots/ui-followup-20261203/matrix/320/editor-48-ready.jpeg)、[横滑末端](../../../.screenshots/ui-followup-20261203/matrix/320/editor-48-scrolled.jpeg)、[点击重置后](../../../.screenshots/ui-followup-20261203/matrix/320/editor-48-reset-tapped.jpeg)。
+- 最终main SHA256 `6d068dbb7296b1944286ee930ead90f7cd9351b85008e5e6981823066a4ec761`；test `46c21cdf5e12fe63f45c2806d93c044b5d098729fff8eb5e59fdb3703a4b731d`。最后变动仅编辑工具行48vp，矩阵原证据按各阶段SHA保留。
+- 320最后6张manifest-owned QA已cleanup，inspect仅剩两个编辑副本 `1796277576101_1`、`1796275419802_1`；ui-restore实际fontScale=1、stop服务、仅卸entry_test并保留数据。四个自有Matrix实例均已停止。5555最后覆盖6d06 main、未装test，冷启默认字号及原主题，保留两份原先编辑副本。最终截图传输时5555掉线，单次重试返回Device not found；6d06安装与冷启均已成功，但未取得该包最终截图，不重启用户实例。

@@ -1,3 +1,4 @@
+import { uiMotion } from '../service/UiMotionController';
 import { PreviewOverlayState } from '../model/PreviewOverlayState';
 import { PREVIEW_LIFECYCLE } from '../model/PreviewLifecycle';
 import { common } from '@kit.AbilityKit';
@@ -7,7 +8,7 @@ import { PreviewOrientation } from '../service/PreviewOrientation';
 import { foldState } from '../service/FoldState';
 import { ActionOutcome } from '../service/FileActions';
 import { StoreNotice } from '../service/DownloadStore';
-import { Palette, Space } from '../theme/Tokens';
+import { Motion, Palette, Space } from '../theme/Tokens';
 import { SheetStyle } from '../theme/SheetStyle';
 import { ToastLatch } from '../util/Toast';
 import { NoticeDialogLatch } from '../util/NoticeDialog';
@@ -67,14 +68,14 @@ struct Viewer {
    * 画面始终不透明，也避免默认缩放动画把图库、网页和页签条同时露出来。
    */
   pageTransition() {
-    PageTransitionEnter({ duration: 220, curve: Curve.EaseOut }).translate({ x: '100%', y: 0 })
-    PageTransitionExit({ duration: 200, curve: Curve.EaseIn }).translate({ x: '100%', y: 0 })
+    PageTransitionEnter({ duration: uiMotion.duration(Motion.overlay), curve: Curve.EaseOut }).translate({ x: '100%', y: 0 })
+    PageTransitionExit({ duration: uiMotion.duration(Motion.normal), curve: Curve.EaseIn }).translate({ x: '100%', y: 0 })
   }
 
   aboutToAppear(): void {
     this.orientation.enter(this.context());
     foldState.subscribe(this.foldListener);
-    this.toast.bind(this.getUIContext());
+    this.toast.bind(this.getUIContext(), (): number => SCREEN_INSETS.safeBottom + 80);
     this.notice.bind(this.getUIContext(), (): void => { this.noticeCard() },
       (): number => SCREEN_INSETS.safeTop + 56, (text: string): void => { this.say(text); });
     const params: ViewerRequest = this.getUIContext().getRouter().getParams() as ViewerRequest;
@@ -193,7 +194,7 @@ struct Viewer {
       return;
     }
     const missingFile: boolean = this.vm.missingOriginal();
-    this.getUIContext().showAlertDialog({
+    this.getUIContext().showAlertDialog(SheetStyle.confirmation({
       title: missingFile ? '删除图库记录' : '删除图片',
       message: missingFile ? '本地文件已不存在，将移除这条图库记录，无法从最近删除恢复；已导出的副本不受影响。' :
         '图片将移入最近删除，30 天内可恢复；已导出的副本不受影响。',
@@ -211,7 +212,7 @@ struct Viewer {
           } catch (error) { this.say(String(error)); }
         }
       }
-    });
+    }));
   }
 
   private recoverMissing(): void {
@@ -244,12 +245,12 @@ struct Viewer {
           }
         })
       }
-      .padding({ top: Space.s20 })
+      .padding({ top: Space.s24 })
     }
     .width('100%')
     .height('100%')
     .justifyContent(FlexAlign.Center)
-    .padding({ left: Space.s20, right: Space.s20 })
+    .padding({ left: Space.s24, right: Space.s24 })
     .backgroundColor(Palette.bg)
   }
 
@@ -299,21 +300,21 @@ struct Viewer {
           onSaveToGallery: (): void => {
             const prompt: string = this.vm.savePrompt();
             if (prompt === 'again') {
-              this.getUIContext().showAlertDialog({ title: '再保存一份',
+              this.getUIContext().showAlertDialog(SheetStyle.confirmation({ title: '再保存一份',
                 message: '这张图片此前已存入系统相册，是否再保存一份？',
                 backgroundColor: SheetStyle.background(),
                 systemMaterial: SheetStyle.dialogMaterial(),
                 primaryButton: { value: '取消', action: (): void => {} },
                 secondaryButton: { value: '再保存', action: (): void => { this.vm.saveToGallery(true); } }
-              });
+              }));
             } else if (prompt === 'interrupted') {
-              this.getUIContext().showAlertDialog({ title: '再次另存',
+              this.getUIContext().showAlertDialog(SheetStyle.confirmation({ title: '再次另存',
                 message: '上次保存结果未确认。请先检查目标位置，避免产生重复副本。',
                 backgroundColor: SheetStyle.background(),
                 systemMaterial: SheetStyle.dialogMaterial(),
                 primaryButton: { value: '取消', action: (): void => {} },
                 secondaryButton: { value: '仍要另存', action: (): void => { this.vm.saveToGallery(); } }
-              });
+              }));
             } else { this.vm.saveToGallery(); }
           },
           onShare: (): void => {

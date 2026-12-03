@@ -40,7 +40,7 @@ import windowAvoidPolicyTest from './WindowAvoidPolicy.test';
 
 export default function testsuite() {
   const realMode = abilityDelegatorRegistry.getArguments().parameters['-s realFixture'];
-  if (realMode === 'prepare' || realMode === 'cleanup') { realDeviceFixtureTest(); return; }
+  if (realMode === 'prepare' || realMode === 'cleanup' || realMode === 'inspect') { realDeviceFixtureTest(); return; }
   const scaleMode = abilityDelegatorRegistry.getArguments().parameters['-s scaleFixture'];
   if (scaleMode === 'prepare' || scaleMode === 'restore') { scaleFixtureTest(); return; }
   if (abilityDelegatorRegistry.getArguments().parameters['-s batchPagesUi'] === 'true') {

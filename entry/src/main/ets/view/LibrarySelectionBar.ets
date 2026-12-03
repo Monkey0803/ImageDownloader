@@ -1,5 +1,6 @@
+import { SCREEN_INSETS, ScreenMetrics } from '../theme/Metrics';
 import { LibraryViewModel } from '../viewmodel/LibraryViewModel';
-import { Font, Layout, Palette, Radius, Shadow, Space } from '../theme/Tokens';
+import { Control, Font, Layout, Palette, Radius, Shadow, Space } from '../theme/Tokens';
 import { AppMenu } from './AppMenu';
 import { MenuItemSpec, MenuSpec } from './MenuSpec';
 import { Glyph } from './Icons';
@@ -63,8 +64,8 @@ export struct LibrarySelectionBar {
     Button({ type: ButtonType.Circle }) {
       Glyph({ glyph: 'list', glyphSize: 20, glyphTone: Palette.fontPrimary, glyphWeight: 1.8 })
     }
-    .width(40)
-    .height(40)
+    .width(Control.iconButton)
+    .height(Control.iconButton)
     .backgroundColor(Color.Transparent)
     .accessibilityText('更多操作')
     .bindMenu(this.moreMenu(), { placement: Placement.TopRight })
@@ -115,7 +116,7 @@ export struct LibrarySelectionBar {
       .shadow(Shadow.float())
     }
     .width('100%')
-    .padding({ left: Layout.pagePad, right: Layout.pagePad, bottom: this.bottomSpace })
+    .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft), right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight), bottom: this.bottomSpace })
     .hitTestBehavior(HitTestMode.Transparent)
   }
 }

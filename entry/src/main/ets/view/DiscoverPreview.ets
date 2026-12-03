@@ -250,7 +250,7 @@ export struct DiscoverPreview {
     .alignItems(HorizontalAlign.Center)
     .width('100%')
     .constraintSize({ maxWidth: 340 })
-    .padding(Space.s20)
+    .padding(Space.s16)
     .borderRadius(Radius.r8)
     .backgroundColor('#E6222222')
     .hitTestBehavior(HitTestMode.Default)
@@ -366,7 +366,7 @@ export struct DiscoverPreview {
             variant: this.discover.downloadState(this.current()!) === 'active' ? 'tonal' : 'primary',
             active: this.discover.downloadState(this.current()!) !== 'active',
             onAction: (): void => { this.discover.requestInspectedDownload(); } })
-          Row({ space: Space.s6 }) {
+          Row({ space: Space.s8 }) {
             PictureSelectionButton({ selected: this.current()!.selected, diameter: 44,
               unselectedTone: Palette.white,
               onAction: (): void => { this.toggleCurrentSelection(); } })

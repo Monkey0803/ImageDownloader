@@ -13,11 +13,13 @@
  * limitations under the License.
  */
 
-import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
+import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { webview } from '@kit.ArkWeb';
+import { uiMotion } from '../service/UiMotionController';
 import { safeArea } from '../service/SafeAreaController';
+import { SystemBars } from '../service/SystemBars';
 import { foldState } from '../service/FoldState';
 import { DownloadStore } from '../service/DownloadStore';
 import { ShareInbox } from '../service/ShareInbox';
@@ -36,6 +38,8 @@ export default class EntryAbility extends UIAbility {
   private mainWindow: window.Window | undefined = undefined;
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    this.updateFontScale(this.context.config);
+    uiMotion.attach();
     PreviewReadingStore.initialize(this.context.filesDir);
     LIBRARY_CATALOG.initialize(this.context.filesDir).catch((): void => {
       // Index listens to the catalog and presents its recoverable read error.
@@ -64,7 +68,17 @@ export default class EntryAbility extends UIAbility {
     WidgetLaunch.receive(want);
   }
 
+  onConfigurationUpdate(config: Configuration): void {
+    this.updateFontScale(config);
+    SystemBars.refreshTheme(this.context);
+  }
+
+  private updateFontScale(config: Configuration): void {
+    safeArea.updateFontScale(config.fontSizeScale ?? 1);
+  }
+
   onDestroy(): void {
+    uiMotion.detach();
     Toast.release();
     FloatDownload.stop();
     PREVIEW_LIFECYCLE.setForeground(false);
@@ -103,6 +117,7 @@ export default class EntryAbility extends UIAbility {
       EntryAbility.applyFullScreen(main);
       this.mainWindow = main;
       safeArea.attach(main);
+      SystemBars.refreshTheme(this.context);
     } catch (err) {
       hilog.error(DOMAIN, 'testTag', 'Failed to read the main window. Cause: %{public}s', JSON.stringify(err));
     }
@@ -136,6 +151,9 @@ export default class EntryAbility extends UIAbility {
   }
 
   onForeground(): void {
+    this.updateFontScale(this.context.config);
+    SystemBars.refreshTheme(this.context);
+    uiMotion.refresh();
     appLock.onForeground();
     PREVIEW_LIFECYCLE.setForeground(true);
     DownloadStore.setForeground(true);

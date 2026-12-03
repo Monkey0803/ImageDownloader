@@ -1,6 +1,6 @@
 import { BusinessError } from '@kit.BasicServicesKit';
 import { DiscoverViewModel } from '../viewmodel/DiscoverViewModel';
-import { Font, Layout, Palette, Radius, Shadow, Space } from '../theme/Tokens';
+import { Control, Font, Layout, Palette, Radius, Shadow, Space } from '../theme/Tokens';
 import { Glyph } from './Icons';
 import { IconButton, PillButton } from './Widgets';
 import { SCREEN_INSETS, ScreenMetrics } from '../theme/Metrics';
@@ -23,7 +23,7 @@ export struct DiscoverTitleBar {
         .fontColor(Palette.fontPrimary)
         .backgroundColor(Color.Transparent)
         .padding(0)
-        .height(36)
+        .constraintSize({ minHeight: Control.field })
         .layoutWeight(1)
         .onChange((value: string): void => { this.discover.address = value; })
         .onSubmit((): void => { this.discover.visit(); })
@@ -34,25 +34,25 @@ export struct DiscoverTitleBar {
       }
       PasteButton({ icon: PasteIconStyle.LINES, buttonType: ButtonType.Capsule })
         .iconSize(16).iconColor(Palette.brand).backgroundColor(Palette.brandSoft)
-        .width(32).height(32)
+        .width(Control.buttonSmall).height(Control.buttonSmall)
         .onClick((_event: ClickEvent, result: PasteButtonOnClickResult,
           error?: BusinessError<void>): void => {
           if (result === PasteButtonOnClickResult.SUCCESS) { this.discover.pasteAddress(); }
           else { this.discover.pasteAuthorizationFailed(error?.code ?? 0); }
         })
-      PillButton({ icon: 'arrowRight', variant: 'primary', small: true,
+      PillButton({ label: '', icon: 'arrowRight', variant: 'primary', small: true,
         active: this.discover.address.trim().length > 0,
         onAction: (): void => { this.discover.visit(); } })
     }
-    .width('100%').height(Layout.tbAddressBar)
-    .padding({ left: Space.s14, right: Space.s4 })
+    .width('100%').height(ScreenMetrics.addressBarHeight())
+    .padding({ left: Space.s12, right: Space.s4 })
     .borderRadius(Radius.full)
     .backgroundColor(Palette.card)
     .shadow(Shadow.card())
   }
 
   build() {
-    Row({ space: Space.s6 }) {
+    Row({ space: Space.s8 }) {
       if (this.browserOpen) {
         Column() { this.addressEntry() }.layoutWeight(1)
         IconButton({ glyph: this.discover.isBookmarked() ? 'bookmarkFill' : 'bookmark',
@@ -66,7 +66,7 @@ export struct DiscoverTitleBar {
         Text('查看图片').fontSize(Font.body).fontWeight(FontWeight.Bold).fontColor(Palette.fontPrimary)
       }
     }
-    .width('100%').height(Layout.tbAddressBar)
+    .width('100%').height(ScreenMetrics.addressBarHeight())
     .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
       right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
   }

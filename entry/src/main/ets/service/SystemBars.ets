@@ -14,6 +14,27 @@ export class SystemBars {
   private static owners: Set<string> = new Set<string>();
   private static pending: Promise<void> = Promise.resolve();
   private static saved: window.SystemBarProperties | undefined = undefined;
+  private static themedForeground: string | undefined = undefined;
+
+  /** Resolve the active resource theme; immersive owners retain their white foreground. */
+  static refreshTheme(context: common.UIAbilityContext): void {
+    try {
+      const color: number = context.resourceManager.getColorByNameSync('font_primary');
+      SystemBars.themedForeground = '#' + (color >>> 0).toString(16).padStart(8, '0');
+    } catch (error) { return; }
+    if (SystemBars.owners.size > 0) { return; }
+    SystemBars.pending = SystemBars.pending.then(async (): Promise<void> => {
+      if (SystemBars.owners.size > 0) { return; }
+      try {
+        const target: window.Window = await window.getLastWindow(context);
+        if (SystemBars.owners.size > 0) { return; }
+        await target.setWindowSystemBarProperties({
+          statusBarContentColor: SystemBars.themedForeground,
+          navigationBarContentColor: SystemBars.themedForeground
+        });
+      } catch (error) {}
+    }).catch((): void => {});
+  }
 
   /** 进入沉浸式预览：第一个 owner 负责保存内容色、切白并隐藏系统栏。 */
   static enter(owner: string, context: common.UIAbilityContext): void {
@@ -56,8 +77,8 @@ export class SystemBars {
         await SystemBars.setBar(target, 'navigationIndicator', true);
         if (saved !== undefined) {
           await target.setWindowSystemBarProperties({
-            statusBarContentColor: saved.statusBarContentColor,
-            navigationBarContentColor: saved.navigationBarContentColor
+            statusBarContentColor: SystemBars.themedForeground ?? saved.statusBarContentColor,
+            navigationBarContentColor: SystemBars.themedForeground ?? saved.navigationBarContentColor
           });
         }
       } catch (error) {

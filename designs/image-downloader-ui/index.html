@@ -449,6 +449,15 @@ ul { margin: 0; padding: 0; list-style: none; }
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, rgba(0,0,0,0.35) 82%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 55%, rgba(0,0,0,0.35) 82%, transparent 100%);
 }
+.device:is([data-light-effect="off"], [data-mat-type="none"])
+  .screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"]) .titlebar::before {
+  bottom: var(--tb-fade);
+  background: var(--bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
 .titlebar__row {
   position: relative;
   height: calc(var(--tb-pad-top) + var(--tb-row));
@@ -1717,6 +1726,8 @@ img.is-loading { background: var(--card-sunken); }
   -webkit-font-smoothing: antialiased;
 }
 </style>
+<link rel="stylesheet" href="ui-palette.css">
+<link rel="stylesheet" href="ui-spec.css">
 </head>
 <body>
 <div id="root"></div>

@@ -6,7 +6,7 @@
 
 | File | Why |
 |------|-----|
-| `entry/src/main/ets/pages/Index.ets` | `@Entry` **外壳**：单个 HdsNavigation / NavPathStack、HdsTabs、Toast、浮层、装配 ViewModel、订阅商店 |
+| `entry/src/main/ets/pages/Index.ets` | `@Entry` **外壳**：单个 Navigation / NavPathStack、HdsTabs、Toast、浮层、装配 ViewModel、订阅商店 |
 | `entry/src/main/ets/viewmodel/*.ets` | 主页面、Viewer、预览工具、双图对比、动图帧保存及 ImageEditor 的 `@ObservedV2` ViewModel |
 | `entry/src/main/ets/view/screens/*.ets` | 四个 `@ComponentV2` 页面：Discover / Tasks / Library / Settings（展示与事件转发） |
 | `entry/src/main/ets/pages/Viewer.ets` | 第二个 `@Entry`：图片大图预览，独立页面（系统返回键只认页面栈；图库进来可左右滑动换图） |
@@ -14,6 +14,21 @@
 | `entry/src/main/ets/theme/Tokens.ets` | 设计令牌；颜色在 `resources/{base,dark}/element/color.json` |
 | `entry/src/main/ets/theme/Metrics.ets` | 页面几何：安全区 + 标题栏 / 页签栏 / 滚动阈值（`ScreenMetrics`） |
 | `entry/src/main/resources/base/profile/main_pages.json` | 页面路由，新增页面时必须同步更新 |
+
+## UI 规范与窗口适配
+
+UI 的尺寸、字号、色值、交互状态与验收规则统一以根目录 `AGENTS.md` 为准。资源 `float.json` / 浅深色 `color.json` 是令牌来源，运行 `node scripts/sync-ui-tokens.cjs` 更新生成物，不手改 `UiValues.ets`。
+
+- 主包与测试模块均支持 phone / tablet。使用当前窗口的 `UIContext.px2vp/vp2px` 测量尺寸，不能由截图像素或 DisplayManager 密度推定应用窗口宽度。
+- 发现页保留 `Index` 地址栏浮层；任务、图库、设置使用同一路由栈上的原生 `Navigation` 可调高度标题区，承载现有标题组件与沉浸光感。`Metrics` 统一计算标题高度、原生 Search 额外空间和列表顶部占位；全屏布局下标题容器与高度只累计一次 `safeTop`。HDS 自定义标题槽在 MINI/FULL 下均不能可靠承载 2 倍字号，不改回固定槽，也不在内容区伪挂材质。底部仍为 HdsTabs，批量子页面保留 HdsNavDestination。
+- 预览、对比与编辑的沉浸式头部通过 `Metrics.overlayTopInset()` 避让状态栏和窗口 caption；`getWindowDecorHeight()` 返回 vp，不能再次 px2vp。窗口状态、尺寸、安全区变化由 `SafeAreaController` 订阅并在销毁时释放。
+- 字号随系统，最高 2 倍；宽度 320/360/600/840vp 与字号 1/1.3/2 的最新紧凑 GUI 回归记录在 `docs/qa/2026-12-03-ui-compact/`，历史完整媒体回归见 `docs/qa/2026-12-03-ui-followup/`。测试控制器与可清理媒体夹具仅在 `ohosTest` 中，不进入主包。
+- 紧凑几何统一由 `UiValues` → `ResponsiveLayout` → `ScreenMetrics` 提供：页边距 12/16/24、网格间距 6；普通/小按钮 40/32，图标默认 40 且尊重调用尺寸，选择按钮 36、预览胶囊 40/44、预览纵排工具 52、编辑工具 44、紧凑分段 28/32。不得再用统一 48vp 最小外层撑大按钮。大字号按文字行高增高，输入框仍最小 48。
+- 标题、Search 与列表占位共享几何；图库控件行取输入框与分段实际高度的最大值，并保留原生 Search 材质外沿避让。底栏默认 56、大字号可增至 64；`SafeAreaController.updateFontScale()` 同步刷新缓存，不能等窗口 resize 才更新滚动底部占位。
+- `SystemBars` 统一串行设置系统栏前景：`ThemeController` 和 Ability 的主题/前台回调刷新语义主文字色；沉浸预览期间保留白色，最后一个沉浸持有者退出后恢复最新主题色，避免手动深色仍显示黑色状态栏。
+- `UiPort.confirm()` 的可选 `destructive` 只控制危险确认文字颜色；删除、清空调用显式传入，取消及业务回调语义不变。
+- `ResponsiveLayout.stackedDetails` 统一判断窄屏大字排布：窗口宽度除以字号比例小于 300 时，设置复用 `StackedRow`、任务详情与操作分行、编辑标题与按钮分行；不得靠降低字号维持横排。操作超宽时换行或横向滚动，保留完整操作名。
+- `AppSegmentButton` 保留每项 `TextModifier.minFontScale(1).maxFontScale(2)`。仅传 `LengthMetrics.fp` 不足以覆盖原生分段自身的缩放上限；须量化实际文字随字号变化，不能用控件占位变大代替文字放大，设备证据见上述回归报告。
 
 ## 分层
 

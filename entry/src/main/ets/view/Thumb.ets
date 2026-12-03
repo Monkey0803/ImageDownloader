@@ -5,7 +5,7 @@ import { LivePhoto } from '../service/LivePhoto';
 import { StillFrames } from '../service/StillFrames';
 import { THUMBNAIL_MOTION, ThumbnailMotionLease } from '../service/ThumbnailMotionBudget';
 import { ThumbnailImages, ThumbnailRequest, ThumbnailResult } from '../service/ThumbnailImages';
-import { Palette, Radius, Space } from '../theme/Tokens';
+import { Font, Palette, Radius, Space } from '../theme/Tokens';
 import { Glyph } from './Icons';
 import { PreviewGeometry, PreviewSize } from '../util/PreviewGeometry';
 
@@ -271,7 +271,7 @@ export struct Thumb {
           })
       } else {
         Text(this.fallbackText.length > 0 ? this.fallbackText : this.label)
-          .fontSize(10)
+          .fontSize(Font.caption)
           .fontWeight(FontWeight.Bold)
           .fontColor(Palette.fontTertiary)
       }
@@ -297,14 +297,14 @@ export struct Thumb {
               Glyph({ glyph: this.badgeGlyph, glyphSize: 13, glyphTone: Palette.white, glyphWeight: 2.4 })
             } else {
               Text(this.badge)
-                .fontSize(10)
-                .lineHeight(17)
+                .fontSize(Font.caption)
+                .lineHeight(Font.captionLine)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(Palette.white)
             }
           }
           .height(17)
-          .padding({ left: Space.s6, right: Space.s6 })
+          .padding({ left: Space.s8, right: Space.s8 })
           .borderRadius(Radius.full)
           .backgroundColor('#6B000000')
           .accessibilityText(this.badgeGlyph.length > 0 ? '实况照片' : this.badge)
