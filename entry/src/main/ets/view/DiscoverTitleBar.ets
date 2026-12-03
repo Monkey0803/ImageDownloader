@@ -23,7 +23,7 @@ export struct DiscoverTitleBar {
         .fontColor(Palette.fontPrimary)
         .backgroundColor(Color.Transparent)
         .padding(0)
-        .constraintSize({ minHeight: Control.field })
+        .height(ScreenMetrics.searchHeight())
         .layoutWeight(1)
         .onChange((value: string): void => { this.discover.address = value; })
         .onSubmit((): void => { this.discover.visit(); })

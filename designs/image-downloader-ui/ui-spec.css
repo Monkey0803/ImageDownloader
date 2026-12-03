@@ -49,3 +49,5 @@ body { font-size: 14px; line-height: 20px; }
 
 .screen[data-titlebar="normal"] { --tb-layer: 48px; }
 .screen[data-titlebar="secondary"] { --tb-layer: 64px; }
+
+.search { height: auto; min-height: 40px; }

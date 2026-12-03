@@ -64,7 +64,7 @@ export struct AppSearch {
     Search({ value: this.text, placeholder: this.placeholder, controller: this.controller })
       .id(this.inputId)
       .width('100%')
-      .constraintSize({ minHeight: ScreenMetrics.fieldHeight() })
+      .height(ScreenMetrics.searchHeight())
       .borderRadius($r('app.float.radius_chip'))
       .backgroundColor(background)
       .placeholderColor(this.placeholderColor())
@@ -101,7 +101,7 @@ export struct AppSearch {
         this.SearchField(Color.Transparent)
       }
       .width('100%')
-      .constraintSize({ minHeight: ScreenMetrics.fieldHeight() })
+      .height(ScreenMetrics.searchHeight())
       .backgroundColor($r('app.color.hm_value_chip_background'))
       .borderRadius($r('app.float.radius_chip'))
       .systemMaterial(MaterialController.glassMaterial(this.materialEnabled()))

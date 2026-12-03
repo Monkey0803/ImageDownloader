@@ -140,10 +140,16 @@ test('compact headers, fields and navigation reserve scaled text height', () => 
   assert.equal(ui.titleHeight(true, 1), 64);
   assert.equal(ui.fieldHeight(1), 48);
   assert.equal(ui.fieldHeight(2), 56);
+  assert.equal(ui.searchHeight(1), 40);
+  assert.equal(ui.settingSelectHeight(1), 32);
+  assert.equal(ui.searchHeight(2), 48);
+  assert.equal(ui.settingSelectHeight(2), 48);
   assert.equal(ui.navHeight(1), 56);
   assert.equal(ui.navHeight(2), 64);
   for (const scale of [1, 1.3, 2]) {
     assert.ok(ui.titleHeight(true, scale) >= 28 * scale + 18 * scale + 18);
+    assert.ok(ui.searchHeight(scale) >= 20 * scale + 8);
+    assert.ok(ui.settingSelectHeight(scale) >= 20 * scale + 8);
     assert.ok(ui.navHeight(scale) >= 20 + 2 + 16 * scale + 8);
   }
 });

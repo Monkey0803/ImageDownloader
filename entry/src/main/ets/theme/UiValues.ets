@@ -38,7 +38,7 @@ export class Layout {
   static readonly tbLayerNormal: number = 48;
   static readonly tbLayerSecondary: number = 64;
   static readonly tbLibraryHeader: number = 104;
-  static readonly tbAddressBar: number = 48;
+  static readonly tbAddressBar: number = 40;
   static readonly tbTitlePad: number = 8;
   static readonly tabBarHeight: number = 56;
   static readonly tabBarTopPad: number = 8;
@@ -99,6 +99,8 @@ export class Control {
   static readonly segmentItem: number = 28;
   static readonly segmentFrame: number = 32;
   static readonly field: number = 48;
+  static readonly search: number = 40;
+  static readonly settingSelect: number = 32;
 }
 
 export class Motion {

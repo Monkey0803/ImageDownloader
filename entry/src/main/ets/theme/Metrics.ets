@@ -91,11 +91,19 @@ export class ScreenMetrics {
   }
 
   static addressBarHeight(): number {
-    return Math.max(Layout.tbAddressBar, ResponsiveLayout.fieldHeight(safeArea.fontScale));
+    return Math.max(Layout.tbAddressBar, ScreenMetrics.searchHeight());
   }
 
   static fieldHeight(): number {
     return ResponsiveLayout.fieldHeight(safeArea.fontScale);
+  }
+
+  static searchHeight(): number {
+    return ResponsiveLayout.searchHeight(safeArea.fontScale);
+  }
+
+  static settingSelectHeight(): number {
+    return ResponsiveLayout.settingSelectHeight(safeArea.fontScale);
   }
 
   static navHeight(): number {
@@ -108,13 +116,13 @@ export class ScreenMetrics {
 
   static libraryHeaderHeight(): number {
     // Reserve the native title-region Search material backdrop's extra 16vp vertical extent.
-    const searchHeight: number = ScreenMetrics.fieldHeight() + Space.s16;
+    const searchHeight: number = ScreenMetrics.searchHeight() + Space.s16;
     return ScreenMetrics.libraryControlsHeight() + Space.s8 + searchHeight;
   }
 
   static libraryControlsHeight(): number {
-    // A narrow toolbar may replace the segment with a native Select at field height.
-    return Math.max(ScreenMetrics.fieldHeight(),
+    // A narrow toolbar may replace the segment with a native Select at its own compact height.
+    return Math.max(Control.iconButton, ScreenMetrics.settingSelectHeight(),
       ResponsiveLayout.segmentItemHeight(true, safeArea.fontScale) + Space.s4);
   }
 

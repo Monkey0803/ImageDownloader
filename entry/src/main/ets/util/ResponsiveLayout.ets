@@ -27,6 +27,14 @@ export class ResponsiveLayout {
     return Math.max(Control.field, ResponsiveLayout.scaledLine(Font.bodyLine, fontScale) + Space.s16);
   }
 
+  static searchHeight(fontScale: number): number {
+    return Math.max(Control.search, ResponsiveLayout.scaledLine(Font.bodyLine, fontScale) + Space.s8);
+  }
+
+  static settingSelectHeight(fontScale: number): number {
+    return Math.max(Control.settingSelect, ResponsiveLayout.scaledLine(Font.bodyLine, fontScale) + Space.s8);
+  }
+
   static navHeight(fontScale: number): number {
     return Math.ceil(Math.max(Layout.tabBarHeight, Control.icon + Space.s2
       + ResponsiveLayout.scaledLine(Font.captionLine, fontScale) + Space.s8) / Space.s4) * Space.s4;

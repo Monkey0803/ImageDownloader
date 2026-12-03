@@ -351,7 +351,7 @@ export struct DiscoverScreen {
             .fontColor(this.discover.filterText ? Palette.fontPrimary : Palette.fontSecondary)
         }
         .width('100%')
-        .height($r('app.float.form_field_height'))
+        .height(ScreenMetrics.searchHeight())
         .padding({ left: Space.s12, right: Space.s12 })
         .borderRadius($r('app.float.radius_chip'))
         .backgroundColor($r('app.color.hm_value_chip_background'))

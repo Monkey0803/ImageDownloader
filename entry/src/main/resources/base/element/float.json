@@ -142,7 +142,7 @@
     },
     {
       "name": "ui_layout_tbAddressBar",
-      "value": "48"
+      "value": "40"
     },
     {
       "name": "ui_layout_tbTitlePad",
@@ -375,6 +375,14 @@
     {
       "name": "ui_control_field",
       "value": "48"
+    },
+    {
+      "name": "ui_control_search",
+      "value": "40"
+    },
+    {
+      "name": "ui_control_settingSelect",
+      "value": "32"
     }
   ]
 }
