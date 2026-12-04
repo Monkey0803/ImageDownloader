@@ -1289,8 +1289,8 @@ function imageToolsHarness(config = {}) {
   return { ImageTools, events, files, descriptors };
 }
 
-test('preview rotation restores the original preference before the next preview enters', async () => {
-  let preference = 0;
+test('preview rotation ignores the control-panel lock and restores it on exit', async () => {
+  let preference = 8;
   const changes = [];
   const target = {
     getPreferredOrientation: () => preference,
@@ -1299,7 +1299,7 @@ test('preview rotation restores the original preference before the next preview 
   const PreviewOrientation = loader({
     '@kit.AbilityKit': {},
     '@kit.ArkUI': { window: {
-      Orientation: { UNSPECIFIED: 0, AUTO_ROTATION_RESTRICTED: 8 },
+      Orientation: { UNSPECIFIED: 0, AUTO_ROTATION: 5, AUTO_ROTATION_RESTRICTED: 8 },
       getLastWindow: async () => target
     } }
   })(path.join(source, 'service/PreviewOrientation.ets')).PreviewOrientation;
@@ -1310,8 +1310,33 @@ test('preview rotation restores the original preference before the next preview 
   second.enter({});
   second.leave();
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(changes, [8, 0, 8, 0]);
-  assert.equal(preference, 0);
+  assert.deepEqual(changes, [5, 8, 5, 8]);
+  assert.equal(preference, 8);
+});
+
+test('fold change re-applies unrestricted preview rotation and still restores the lock', async () => {
+  let preference = 8;
+  const changes = [];
+  const target = {
+    getPreferredOrientation: () => preference,
+    setPreferredOrientation: async (value) => { preference = value; changes.push(value); }
+  };
+  const PreviewOrientation = loader({
+    '@kit.AbilityKit': {},
+    '@kit.ArkUI': { window: {
+      Orientation: { UNSPECIFIED: 0, AUTO_ROTATION: 5, AUTO_ROTATION_RESTRICTED: 8 },
+      getLastWindow: async () => target
+    } }
+  })(path.join(source, 'service/PreviewOrientation.ets')).PreviewOrientation;
+  const preview = new PreviewOrientation();
+  preview.enter({});
+  preview.reapplyOnFoldChange();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(changes, [5, 0, 5]);
+  preview.leave();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(changes, [5, 0, 5, 8]);
+  assert.equal(preference, 8);
 });
 
 test('image details use codec metadata, and OCR serializes init-recognize-release lifetimes', async () => {
