@@ -91,8 +91,6 @@ function TabBar(props) {
           >
             <span style={{ position: 'relative', display: 'grid', placeItems: 'center' }}>
               <Icon name={item.icon} size={23} stroke={active === item.key ? 2 : 1.7} />
-              {item.badge > 0 ?
-                <span className="tabbar__badge tnum">{item.badge}</span> : null}
             </span>
             <span className="tabbar__label" lang="zh">{item.label}</span>
           </button>

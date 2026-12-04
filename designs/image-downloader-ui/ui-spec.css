@@ -15,7 +15,7 @@ body { font-size: 14px; line-height: 20px; }
 .titlebar__title { font-size: 20px; line-height: 28px; font-weight: 500; }
 .titlebar__sub { font-size: 12px; line-height: 18px; }
 .section-head__title, .empty__title { font-size: 16px; line-height: 22px; font-weight: 500; }
-.tabbar__label, .tabbar__badge, .dock__hint, .tiny { font-size: 12px; line-height: 16px; }
+.tabbar__label, .dock__hint, .tiny { font-size: 12px; line-height: 16px; }
 .tabbar__bar { width: min(calc(100% - var(--page-pad) * 2), 240px); }
 .btn { min-height: 40px; height: auto; padding: 6px 18px; font-size: 15px;
   line-height: 21px; font-weight: 700; white-space: normal; }

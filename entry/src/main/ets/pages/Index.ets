@@ -909,19 +909,6 @@ struct Index {
       Stack({ alignContent: Alignment.Center }) {
         Glyph({ glyph: item.glyph, glyphSize: Control.icon, glyphWeight: this.currentTab === index ? 2 : 1.7,
           glyphTone: this.currentTab === index ? Palette.tabSelected : Palette.fontPrimary })
-        if (index === TAB_TASKS && (this.tasks.running > 0 || this.tasks.justCompleted > 0)) {
-          if (this.tasks.running > 0) {
-            Text(this.tasks.running > 99 ? '99' : this.tasks.running.toString())
-              .fontSize(Font.caption).fontColor(Palette.bg).backgroundColor(Palette.warning)
-              .borderRadius(Radius.full).padding({ left: 3, right: 3 })
-              .offset({ x: 12, y: -10 })
-          } else {
-            Text('完成' + (this.tasks.justCompleted > 99 ? '' : this.tasks.justCompleted.toString()))
-              .fontSize(Font.caption).fontColor(Palette.bg).backgroundColor(Palette.confirm)
-              .borderRadius(Radius.full).padding({ left: 4, right: 4 })
-              .offset({ x: 16, y: -10 })
-          }
-        }
       }.width(26).height(26)
       Text(item.label).fontSize(Font.tab).lineHeight(Font.captionLine)
         .fontColor(this.currentTab === index ? Palette.tabSelected : Palette.fontPrimary)

@@ -471,10 +471,7 @@ function App() {
         /> : null}
 
       {!(tab === 'discover' && discoverResultsOpen) && !(tab === 'settings' && settingsCategory) ? <TabBar
-        items={TAB_ITEMS.map((item) => ({
-          ...item,
-          badge: item.key === 'tasks' ? activeCount(downloads, batchViews) : 0,
-        }))}
+        items={TAB_ITEMS}
         active={tab}
         onSelect={(next) => { setDiscoverResultsOpen(false); setTab(next); }}
       /> : null}
@@ -550,12 +547,6 @@ function uniqueZipName(name, existing) {
     count += 1;
   }
   return candidate;
-}
-
-function activeCount(allTasks, batches) {
-  const running = allTasks.filter((task) =>
-    task.status === 'running' || task.status === 'starting' || task.status === 'queued').length;
-  return running + batches.length;
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(<App />);
