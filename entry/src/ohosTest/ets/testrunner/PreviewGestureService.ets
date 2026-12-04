@@ -47,7 +47,7 @@ export class PreviewGestureService {
       if (!initial.operation.startsWith('ui-')) { throw new Error('Startup command must be an opt-in UI operation'); }
       this.write(commandPath, startup);
       await delegator.startAbility({ bundleName: 'com.example.imagedownloader', abilityName: 'EntryAbility' });
-      await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 1500); });
+      await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, initial.operation === 'ui-open' ? 3500 : 1500); });
     }
     await delegator.print(`PreviewGestureRunner ready: ${commandPath}\n`);
     while (this.running) {

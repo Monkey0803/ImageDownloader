@@ -3,7 +3,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 const { loader } = require('./lib/arkts-test-loader.cjs');
 
-function harness({ denied = false, top = 'EntryAbility', initialStatus = 1 } = {}) {
+function harness({ denied = false, top = 'EntryAbility', initialStatus = 1, layoutFullScreen = false } = {}) {
   const files = new Map();
   const config = { fontSizeScale: 1 };
   let status = initialStatus, rect = { left: 0, top: 20, width: 960, height: 1800 };
@@ -11,7 +11,7 @@ function harness({ denied = false, top = 'EntryAbility', initialStatus = 1 } = {
   const context = { vp2px: x => x * 2, px2vp: x => x / 2,
     getMaxFontScale: () => 2, isFollowingSystemFontScale: () => true,
     getRouter: () => ({ pushUrl: async options => { requests.push(options); } }) };
-  const main = { getUIContext: () => context, getWindowProperties: () => ({ windowRect: rect }),
+  const main = { getUIContext: () => context, getWindowProperties: () => ({ windowRect: rect, isLayoutFullScreen: layoutFullScreen }),
     getWindowStatus: () => status, getWindowLimitsVP: () => ({ minWidth: 320, maxWidth: 1440 }),
     recover: async () => { if (denied) throw new Error('floating unsupported'); if (status === 3) throw new Error('already floating'); status = 3; },
     resizeAsync: async (w, h) => { rect = { ...rect, width: Math.max(640, w), height: h }; },
@@ -30,13 +30,17 @@ function harness({ denied = false, top = 'EntryAbility', initialStatus = 1 } = {
   const control = new QaUiWindowControl();
   const execute = command => control.execute({ fontScale: 0, widthVp: 0, heightVp: 0, ids: [], ...command }, '/cache')
     .then(JSON.parse);
-  return { execute, files, config, requests };
+  const executeRaw = json => control.execute(JSON.parse(json), '/cache').then(JSON.parse);
+  return { execute, executeRaw, files, config, requests };
 }
 
 test('UI capture is read-only and reports actual UIContext units', async () => {
   const h = harness(); const actual = await h.execute({ operation: 'ui-inspect' });
   assert.equal(actual.widthVp, 480); assert.equal(actual.pxPerVp, 2);
+  assert.equal(actual.layoutFullScreen, false);
   assert.equal(actual.followsSystemFont, true); assert.equal(h.files.size, 0);
+  const immersive = await harness({ layoutFullScreen: true }).execute({ operation: 'ui-inspect' });
+  assert.equal(immersive.layoutFullScreen, true);
 });
 
 test('UI configure preserves the first baseline across matrix cells and restores the font', async () => {
@@ -73,6 +77,31 @@ test('UI direct routes are limited to owned QA fixtures and existing media pages
   await assert.rejects(h.execute({ operation: 'ui-open', page: '../other', assetId: 'perfqa-run-ui-1' }), /owned/);
   await h.execute({ operation: 'ui-open', page: 'pages/Viewer', assetId: 'perfqa-run-ui-1', ids: ['perfqa-run-ui-2'] });
   assert.equal(h.requests.length, 1); assert.equal(h.requests[0].params.id, 'perfqa-run-ui-1');
+});
+
+test('legacy raw UI route JSON can omit the optional font scale', async () => {
+  const h = harness();
+  await h.executeRaw('{"operation":"ui-open","page":"pages/Viewer","assetId":"perfqa-run-ui-1","ids":[]}');
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.config.fontSizeScale, 1); assert.equal(h.files.size, 0);
+});
+
+test('UI owned route can apply and restore a font in the same startup command', async () => {
+  const h = harness();
+  await assert.rejects(h.execute({ operation: 'ui-open', page: 'pages/ImageEditor',
+    assetId: 'perfqa-run-ui-1', fontScale: 3 }), /fontScale/);
+  await assert.rejects(h.execute({ operation: 'ui-open', page: 'pages/ImageEditor',
+    assetId: 'user-id', fontScale: 2 }), /owned/);
+  assert.equal(h.files.size, 0); assert.equal(h.config.fontSizeScale, 1);
+  const opened = await h.execute({ operation: 'ui-open', page: 'pages/ImageEditor',
+    assetId: 'perfqa-run-ui-1', fontScale: 2 });
+  assert.equal(opened.fontScale, 2); assert.equal(opened.requestedFontScale, 2);
+  assert.equal(h.requests.length, 1);
+  assert.equal(JSON.parse(h.files.get('/cache/ui-window-original.json')).fontScale, 1);
+  await h.execute({ operation: 'ui-open', page: 'pages/Viewer', assetId: 'perfqa-run-ui-1', fontScale: 1.3 });
+  assert.equal(JSON.parse(h.files.get('/cache/ui-window-original.json')).fontScale, 1);
+  await h.execute({ operation: 'ui-restore' });
+  assert.equal(h.config.fontSizeScale, 1); assert.equal(h.files.size, 0);
 });
 
 for (const initialStatus of [1, 2, 3]) test('UI restores original window mode ' + initialStatus, async () => {

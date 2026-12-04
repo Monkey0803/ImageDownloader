@@ -29,8 +29,20 @@ function Img(props) {
 /* ---------- floating title bar ---------- */
 function Titlebar(props) {
   const { title, subtitle, actions } = props;
+  const titleRef = useRef(null);
+  useEffect(() => {
+    const header = titleRef.current;
+    const screen = header && header.closest('.screen');
+    const scroll = screen && screen.querySelector('.scroll');
+    if (!scroll) return;
+    const update = () => header.style.setProperty('--title-scroll-progress',
+      Math.min(1, Math.max(0, scroll.scrollTop / 20)));
+    update();
+    scroll.addEventListener('scroll', update, { passive: true });
+    return () => scroll.removeEventListener('scroll', update);
+  }, []);
   return (
-    <header className="titlebar" data-component="titlebar">
+    <header ref={titleRef} className="titlebar" data-component="titlebar">
       <div className="titlebar__row">
         <div className="titlebar__text">
           <h2 className="titlebar__title" lang="zh">{title}</h2>

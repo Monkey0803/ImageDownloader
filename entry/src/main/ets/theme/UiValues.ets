@@ -43,7 +43,7 @@ export class Layout {
   static readonly tabBarHeight: number = 56;
   static readonly tabBarTopPad: number = 8;
   static readonly homeIndicator: number = 0;
-  static readonly tabBarWidth: number = 360;
+  static readonly tabBarWidth: number = 240;
   static readonly gridGap: number = 6;
   static readonly pagePadMedium: number = 16;
   static readonly pagePadWide: number = 24;

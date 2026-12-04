@@ -1,0 +1,536 @@
+> hvigor [32mFinished :entry:clean... after 1 ms [39m
+> hvigor [32mFinished :entry:default@PreBuild... after 81 ms [39m
+> hvigor [32mFinished :entry:default@CreateModuleInfo... after 1 ms [39m
+> hvigor [32mFinished :entry:default@GenerateMetadata... after 2 ms [39m
+> hvigor [32mFinished :entry:default@ConfigureCmake... after 7 ms [39m
+> hvigor [32mFinished :entry:default@MergeProfile... after 13 ms [39m
+> hvigor [32mFinished :entry:default@CreateBuildProfile... after 1 ms [39m
+> hvigor [32mFinished :entry:default@PreCheckSyscap... after 1 ms [39m
+> hvigor [32mFinished :entry:default@GeneratePkgSdkInfo... after 1 ms [39m
+> hvigor [32mFinished :entry:default@ProcessIntegratedHsp... after 1 ms [39m
+> hvigor [32mFinished :entry:default@MakePackInfo... after 4 ms [39m
+> hvigor [32mFinished :entry:default@SyscapTransform... after 1 ms [39m
+> hvigor [32mFinished :entry:default@BuildNativeWithCmake... after 8 s 879 ms [39m
+> hvigor [32mFinished :entry:default@GeneratePkgContextInfo... after 13 ms [39m
+> hvigor [32mFinished :entry:default@ProcessProfile... after 148 ms [39m
+> hvigor [32mFinished :entry:default@ProcessRouterMap... after 2 ms [39m
+> hvigor [32mFinished :entry:default@ProcessShareConfig... after 1 ms [39m
+> hvigor [32mFinished :entry:default@ProcessStartupConfig... after 1 ms [39m
+> hvigor [32mFinished :entry:default@ProcessResource... after 1 ms [39m
+> hvigor [32mFinished :entry:default@GenerateLoaderJson... after 4 ms [39m
+> hvigor [32mFinished :entry:default@CompileResource... after 886 ms [39m
+> hvigor [32mFinished :entry:default@BuildJS... after 2 ms [39m
+> hvigor [33mWARN: When performing compilation for the arm64-v8a architecture:
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=/Applications/DevEco-Studio.app/Contents/sdk/default/hms/native/BiSheng' [-Wunused-command-line-argument][33m[39m
+[39m
+> hvigor [32mFinished :entry:default@BuildNativeWithNinja... after 1 s 785 ms [39m
+> hvigor [32mFinished :entry:default@ProcessLibs... after 111 ms [39m
+> hvigor [32mFinished :entry:default@DoNativeStrip... after 47 ms [39m
+> hvigor [32mFinished :entry:default@CacheNativeLibs... after 2 ms [39m
+> hvigor [33mWARN: [33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/oh_modules/.ohpm/@monkey0803+toast-kit@2.1.0/oh_modules/@monkey0803/toast-kit/src/main/ets/ToastTypes.d.ets:2:1
+ Switching off type checks with in-place comments is not allowed (arkts-strict-typing-required)
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/oh_modules/.ohpm/@monkey0803+toast-kit@2.1.0/oh_modules/@monkey0803/toast-kit/src/main/ets/Toast.d.ets:2:1
+ Switching off type checks with in-place comments is not allowed (arkts-strict-typing-required)
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/oh_modules/.ohpm/@monkey0803+toast-kit@2.1.0/oh_modules/@monkey0803/toast-kit/src/main/ets/ToastController.d.ets:2:1
+ Switching off type checks with in-place comments is not allowed (arkts-strict-typing-required)
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/oh_modules/.ohpm/@monkey0803+toast-kit@2.1.0/oh_modules/@monkey0803/toast-kit/Index.d.ets:2:1
+ Switching off type checks with in-place comments is not allowed (arkts-strict-typing-required)
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN: For details about ArkTS syntax errors, see FAQs[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/GripSensor.ets:58:20
+ The system capacity of this api 'motion' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/GripSensor.ets:58:27
+ The system capacity of this api 'HoldingHandStatus' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/GripSensor.ets:58:45
+ The system capacity of this api 'LEFT_HAND_HELD' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/GripSensor.ets:61:20
+ The system capacity of this api 'motion' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/GripSensor.ets:61:27
+ The system capacity of this api 'HoldingHandStatus' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/GripSensor.ets:61:45
+ The system capacity of this api 'RIGHT_HAND_HELD' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/GripSensor.ets:64:20
+ The system capacity of this api 'motion' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/GripSensor.ets:64:27
+ The system capacity of this api 'HoldingHandStatus' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/GripSensor.ets:64:45
+ The system capacity of this api 'BOTH_HANDS_HELD' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/GripSensor.ets:67:20
+ The system capacity of this api 'motion' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/GripSensor.ets:67:27
+ The system capacity of this api 'HoldingHandStatus' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/GripSensor.ets:67:45
+ The system capacity of this api 'NOT_HELD' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:27:33
+ The system capacity of this api 'dlpAntiPeep' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:27:45
+ The system capacity of this api 'DlpAntiPeepStatus' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:27:63
+ The system capacity of this api 'HIDE' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:171:26
+ The system capacity of this api 'dlpAntiPeep' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:171:38
+ The system capacity of this api 'getDlpAntiPeepInfo' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:171:63
+ The system capacity of this api 'dlpAntiPeep' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:171:75
+ The system capacity of this api 'DlpAntiPeepStatus' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:171:93
+ The system capacity of this api 'HIDE' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:200:63
+ The system capacity of this api 'dlpAntiPeep' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:200:75
+ The system capacity of this api 'requestAntiPeepOptions' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:202:22
+ The system capacity of this api 'dlpAntiPeep' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:202:34
+ The system capacity of this api 'AntiPeepOptionsResult' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AntiPeep.ets:202:56
+ The system capacity of this api 'FAIL' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:77:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:77:35
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:78:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:78:49
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:79:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:86:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:88:11
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:88:48
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:89:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:92:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:102:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:110:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:111:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditJournal.ets:123:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/LibraryCatalog.ets:52:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/LibraryCatalog.ets:52:47
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/LibraryCatalog.ets:54:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/LibraryCatalog.ets:55:49
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/LibraryCatalog.ets:72:29
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/LibraryCatalog.ets:145:30
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/LibraryCatalog.ets:151:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/LibraryCatalog.ets:155:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/LibraryCatalog.ets:305:33
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:34:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:34:40
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:36:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:37:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:59:30
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:61:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:62:20
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:63:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:72:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:72:38
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:141:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:141:61
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:159:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:159:53
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:175:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/TrashStore.ets:177:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:497:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:544:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:554:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:984:11
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:1250:19
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:1257:19
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:1259:20
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:1259:61
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:1263:20
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:1263:61
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:1494:17
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:1992:39
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:1994:46
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/DownloadStore.ets:1995:40
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/FloatDownload.ets:74:24
+ To use this API, you need to apply for the permissions: ohos.permission.FLOAT_VIEW
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AppLockService.ets:169:55
+ The system capacity of this api 'createRandom' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/AppLockService.ets:169:70
+ The system capacity of this api 'generateRandomSync' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/Clipboard.ets:37:44
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/Clipboard.ets:47:26
+ To use this API, you need to apply for the permissions: ohos.permission.READ_PASTEBOARD [since 12]
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/Clipboard.ets:53:24
+ 'hasMimeType' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/theme/Metrics.ets:24:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/theme/Metrics.ets:39:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/LibraryImageReader.ets:20:58
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/LibraryImageReader.ets:23:30
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ImageTools.ets:51:25
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ImageTools.ets:97:81
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ImageTools.ets:131:83
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ImageTools.ets:175:69
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:46:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:138:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:138:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:143:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:145:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:145:29
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:172:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:180:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:183:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:183:29
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:184:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:187:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:196:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:197:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ZipArchiveService.ets:198:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/ThumbnailImages.ets:132:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/view/Widgets.ets:841:49
+ The system capacity of this api 'TextInputController' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/view/AppSegmentButton.ets:111:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/view/AppSegmentButton.ets:112:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/view/AppSegmentButton.ets:117:25
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/view/AppSegmentButton.ets:122:25
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/view/AppSegmentButton.ets:127:48
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/pages/Viewer.ets:175:23
+ 'getLength' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /private/var/folders/1l/w6pk9h3s0qngrvcn8rckvn2m6ghtt9/T/image-downloader-commit-85_axb26/entry/src/main/ets/service/EditExport.ets:128:40
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33m[39m [33mArkTS:WARN Property 'sourceMapsPath' not found in '@monkey0803/toast-kit'.[39m [33m[39m[39m[39m
+[39m
+> hvigor [32mFinished :entry:default@CompileArkTS... after 9 s 140 ms [39m
+> hvigor [32mFinished :entry:default@GeneratePkgModuleJson... after 1 ms [39m
+> hvigor [32mFinished :entry:default@ProcessCompiledResources... after 1 ms [39m
+> hvigor [32mFinished :entry:default@PackageHap... after 274 ms [39m
+> hvigor [32mFinished :entry:default@PackingCheck... after 2 ms [39m
+> hvigor [32mFinished :entry:default@SignHap... after 834 ms [39m
+> hvigor [32mFinished :entry:default@CollectDebugSymbol... after 1 ms [39m
+> hvigor [32mFinished :entry:assembleHap... after 1 ms [39m
+> hvigor [32mBUILD SUCCESSFUL in 22 s 422 ms [39m
+
+34 tasks in total: 34 executed, 0 up-to-date

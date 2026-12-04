@@ -31,6 +31,7 @@ class QaUiWindowTelemetry {
   fontScale: number = 1;
   maxFontScale: number = 1;
   followsSystemFont: boolean = false;
+  layoutFullScreen: boolean = false;
   status: window.WindowStatusType = window.WindowStatusType.UNDEFINED;
   limits: window.WindowLimits | undefined = undefined;
   requestedWidthVp: number = 0;
@@ -49,6 +50,16 @@ export class QaUiWindowControl {
     const rect: window.Rect = main.getWindowProperties().windowRect;
     return rect.left === original.left && rect.top === original.top
       && rect.width === original.width && rect.height === original.height;
+  }
+
+  private rememberOriginal(main: window.Window, fontScale: number, snapshotPath: string): void {
+    if (fs.accessSync(snapshotPath)) { return; }
+    const original: QaUiWindowSnapshot = new QaUiWindowSnapshot();
+    const rect: window.Rect = main.getWindowProperties().windowRect;
+    original.fontScale = fontScale;
+    original.status = main.getWindowStatus();
+    original.left = rect.left; original.top = rect.top; original.width = rect.width; original.height = rect.height;
+    this.write(snapshotPath, JSON.stringify(original));
   }
 
   async execute(command: QaUiWindowCommand, cache: string): Promise<string> {
@@ -72,14 +83,7 @@ export class QaUiWindowControl {
         window.WindowStatusType.MAXIMIZE, window.WindowStatusType.FLOATING].includes(main.getWindowStatus())) {
         throw new Error('Cannot resize a window whose original mode cannot be restored');
       }
-      if (!fs.accessSync(snapshotPath)) {
-        const original: QaUiWindowSnapshot = new QaUiWindowSnapshot();
-        const rect: window.Rect = main.getWindowProperties().windowRect;
-        original.fontScale = ability.context.config.fontSizeScale ?? 1;
-        original.status = main.getWindowStatus();
-        original.left = rect.left; original.top = rect.top; original.width = rect.width; original.height = rect.height;
-        this.write(snapshotPath, JSON.stringify(original));
-      }
+      this.rememberOriginal(main, ability.context.config.fontSizeScale ?? 1, snapshotPath);
       application.setFontSizeScale(command.fontScale);
       telemetry.requestedFontScale = command.fontScale;
       if (command.widthVp > 0) {
@@ -127,11 +131,21 @@ export class QaUiWindowControl {
         || command.ids.some((id: string): boolean => !/^perfqa-[a-zA-Z0-9-]+-ui-\d+$/.test(id))) {
         throw new Error('Only owned UI fixtures can be opened by the test runner');
       }
+      const requestedFont: number = command.fontScale ?? 0;
+      if (requestedFont !== 0) {
+        if (![1, 1.3, 2].includes(requestedFont)) { throw new Error('Use fontScale 1/1.3/2'); }
+        this.rememberOriginal(main, ability.context.config.fontSizeScale ?? 1, snapshotPath);
+        application.setFontSizeScale(requestedFont);
+        telemetry.requestedFontScale = requestedFont;
+        await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 700); });
+      }
       const params: ViewerRequest = { id: command.assetId, ids: command.ids, rename: true };
       await context.getRouter().pushUrl({ url: command.page, params: params });
     } else if (command.operation !== 'ui-inspect') { throw new Error('Unknown UI window operation'); }
     await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 700); });
-    const rect: window.Rect = main.getWindowProperties().windowRect;
+    const properties: window.WindowProperties = main.getWindowProperties();
+    const rect: window.Rect = properties.windowRect;
+    telemetry.layoutFullScreen = properties.isLayoutFullScreen;
     telemetry.widthVp = context.px2vp(rect.width); telemetry.heightVp = context.px2vp(rect.height);
     if (telemetry.requestedWidthVp > 0 && Math.abs(telemetry.widthVp - telemetry.requestedWidthVp) > 0.5
       && telemetry.resizeError.length === 0) {

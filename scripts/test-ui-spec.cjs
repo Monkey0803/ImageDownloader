@@ -50,6 +50,14 @@ test('UI margins and capped tab width adapt across all acceptance widths', () =>
     const margin = ui.tabSideMargin(width, 0, 0);
     assert.ok(width - margin * 2 <= Layout.tabBarWidth);
     assert.ok(margin >= ui.pagePadding(width));
+    assert.equal(ui.tabBarWidth(width, 0, 0), 240);
+    for (const scale of [1, 1.3, 2]) {
+      const actual = ui.tabBarWidth(width, 0, 0, scale);
+      assert.equal(actual + ui.tabSideMargin(width, 0, 0, scale) * 2, width);
+      assert.ok(actual / 4 >= Font.tab * 2 * scale + 16, 'labels retain horizontal space');
+      assert.ok(actual <= width - ui.pagePadding(width) * 2);
+    }
+    assert.equal(ui.tabBarWidth(width, 0, 0, 2), 256);
   }
   assert.ok(ui.tabSideMargin(600, 130, 0) >= 130);
   assert.equal(Control.height, 48);

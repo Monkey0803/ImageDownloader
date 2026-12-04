@@ -16,7 +16,7 @@ body { font-size: 14px; line-height: 20px; }
 .titlebar__sub { font-size: 12px; line-height: 18px; }
 .section-head__title, .empty__title { font-size: 16px; line-height: 22px; font-weight: 500; }
 .tabbar__label, .tabbar__badge, .dock__hint, .tiny { font-size: 12px; line-height: 16px; }
-.tabbar__bar { width: min(calc(100% - var(--page-pad) * 2), 360px); }
+.tabbar__bar { width: min(calc(100% - var(--page-pad) * 2), 240px); }
 .btn { min-height: 40px; height: auto; padding: 6px 18px; font-size: 15px;
   line-height: 21px; font-weight: 700; white-space: normal; }
 .btn--sm { min-height: 32px; height: auto; padding: 4px 12px; font-size: 13px; line-height: 18px; }
@@ -51,3 +51,36 @@ body { font-size: 14px; line-height: 20px; }
 .screen[data-titlebar="secondary"] { --tb-layer: 64px; }
 
 .search { height: auto; min-height: 40px; }
+
+/* HDS MINI uses a fixed 56vp main slot. Captions fit inside at default size;
+   the app moves scaled captions to bottomBuilder when the main slot is full. */
+.screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"]) {
+  --tb-layer: 56px;
+}
+.screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"]) .titlebar__row {
+  height: 56px;
+  padding: 0 var(--page-pad);
+  align-items: center;
+}
+.screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"]) .titlebar__text {
+  gap: 2px;
+}
+
+/* The HDS main slot already includes the old settings title-to-content gap. */
+.screen[data-screen-label="设置"] { --tb-gap: 0px; }
+
+/* HDS owns the scrolling backdrop; the app mask covers its measured bottomBuilder only. */
+.screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"]) .titlebar::before {
+  bottom: var(--tb-fade);
+  opacity: var(--title-scroll-progress, 0);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Match the app's solid floating-tab fallback when material is disabled. */
+.device:is([data-light-effect="off"], [data-mat-type="none"]) .tabbar__bar {
+  background: var(--card);
+  background-blend-mode: normal;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

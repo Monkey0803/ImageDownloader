@@ -36,6 +36,7 @@ const DOMAIN = 0x0000;
 export default class EntryAbility extends UIAbility {
   /** 主窗口引用；避让区与键盘监听由 SafeAreaController 统一持有。 */
   private mainWindow: window.Window | undefined = undefined;
+  private windowStageRequest: number = 0;
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     this.updateFontScale(this.context.config);
@@ -93,28 +94,28 @@ export default class EntryAbility extends UIAbility {
     // Main window is created, set main page for this ability
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onWindowStageCreate');
     Toast.init(windowStage);
+    const request: number = ++this.windowStageRequest;
 
     windowStage.loadContent('pages/Index', (err) => {
+      if (request !== this.windowStageRequest) { return; }
       if (err.code) {
         hilog.error(DOMAIN, 'testTag', 'Failed to load the content. Cause: %{public}s', JSON.stringify(err));
         return;
       }
+      // UIContext 在内容挂载后才保证可用；此时读取并订阅避让，避免冷启动的无效测量。
+      this.publishInsets(windowStage);
       hilog.info(DOMAIN, 'testTag', 'Succeeded in loading the content.');
     });
-    this.publishInsets(windowStage);
   }
 
   /**
-   * Let the page draw under the system bars, then publish the inset heights.
-   *
-   * The insets are read from the live window instead of being hard-coded, so
-   * the layout adapts to any device. HDS handles the title bar's top safe area;
-   * SafeAreaController supplies live content and floating tab clearances.
+   * Observe live avoid areas without changing the window's layout mode.
+   * Page roots extend their backgrounds with expandSafeArea; HDS owns title avoidance,
+   * and custom overlays use the same measured inset values exactly once.
    */
   private publishInsets(windowStage: window.WindowStage): void {
     try {
       const main: window.Window = windowStage.getMainWindowSync();
-      EntryAbility.applyFullScreen(main);
       this.mainWindow = main;
       safeArea.attach(main);
       SystemBars.refreshTheme(this.context);
@@ -127,17 +128,9 @@ export default class EntryAbility extends UIAbility {
     });
   }
 
-  private static async applyFullScreen(main: window.Window): Promise<void> {
-    try {
-      await main.setWindowLayoutFullScreen(true);
-    } catch (err) {
-      hilog.error(DOMAIN, 'testTag', 'Failed to enable full-screen layout. Cause: %{public}s', JSON.stringify(err));
-    }
-    safeArea.refresh();
-  }
-
   onWindowStageDestroy(): void {
-    // Main window is destroyed, release UI related resources
+    // Ignore a late loadContent callback after this stage has been destroyed.
+    this.windowStageRequest++;
     foldState.detach();
     if (this.mainWindow !== undefined) {
       try {

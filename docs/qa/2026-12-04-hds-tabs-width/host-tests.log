@@ -1,0 +1,19 @@
+✔ UI details stack before large text loses space to thumbnails and setting controls (0.38925ms)
+✔ UI generated values and prototype palette match owning resources (38.352875ms)
+✔ UI overlays fit narrow, wide and cutout windows without minimum-width overflow (0.48775ms)
+✔ UI sheet maximum follows keyboard and actual usable height (0.203667ms)
+✔ UI margins and capped tab width adapt across all acceptance widths (0.908458ms)
+✔ UI segment widths reserve actual glyph space at default and large font scales (0.268084ms)
+✔ UI font scaling is explicitly enabled and presentation fonts use shared tokens (10.405083ms)
+✔ UI reduced-motion subscription updates duration and releases the same callback (11.793958ms)
+✔ UI themes share resource names and opaque text pairs meet 4.5:1 contrast (0.934708ms)
+✔ compact control geometry restores original button sizes while retaining large text (0.265292ms)
+✔ compact headers, fields and navigation reserve scaled text height (0.144959ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 368.4305

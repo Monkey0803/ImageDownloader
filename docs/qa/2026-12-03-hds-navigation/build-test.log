@@ -1,0 +1,513 @@
+> hvigor [32mUP-TO-DATE :entry:ohosTest@PreBuild...  [39m
+> hvigor [32mFinished :entry:ohosTest@CreateModuleInfo... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@GenerateMetadata...  [39m
+> hvigor [32mFinished :entry:ohosTest@ConfigureCmake... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@MergeProfile...  [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@CreateBuildProfile...  [39m
+> hvigor [32mFinished :entry:ohosTest@PreCheckSyscap... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@GeneratePkgContextInfo...  [39m
+> hvigor [32mFinished :entry:ohosTest@GeneratePkgSdkInfo... after 1 ms [39m
+> hvigor [32mFinished :entry:ohosTest@ProcessIntegratedHsp... after 1 ms [39m
+> hvigor [32mFinished :entry:ohosTest@BuildNativeWithCmake... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@MakePackInfo...  [39m
+> hvigor [32mFinished :entry:ohosTest@SyscapTransform... after 6 ms [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@ProcessProfile...  [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@ProcessRouterMap...  [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@ProcessShareConfig...  [39m
+> hvigor [32mFinished :entry:ohosTest@ProcessStartupConfig... after 1 ms [39m
+> hvigor [32mFinished :entry:ohosTest@BuildNativeWithNinja... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@ProcessResource...  [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@GenerateLoaderJson...  [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@ProcessLibs...  [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@CompileResource...  [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@DoNativeStrip...  [39m
+> hvigor [32mFinished :entry:ohosTest@OhosTestBuildJS... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@CacheNativeLibs...  [39m
+> hvigor [33mWARN: [33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:77:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:77:35
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:78:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:78:49
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:79:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:86:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:88:11
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:88:48
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:89:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:92:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:102:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:110:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:111:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditJournal.ets:123:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/LibraryCatalog.ets:52:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/LibraryCatalog.ets:52:47
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/LibraryCatalog.ets:54:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/LibraryCatalog.ets:55:49
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/LibraryCatalog.ets:72:29
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/LibraryCatalog.ets:145:30
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/LibraryCatalog.ets:151:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/LibraryCatalog.ets:155:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/LibraryCatalog.ets:305:33
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:34:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:34:40
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:36:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:37:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:59:30
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:61:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:62:20
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:63:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:72:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:72:38
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:141:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:141:61
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:159:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:159:53
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:175:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/TrashStore.ets:177:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:498:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:545:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:555:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:988:11
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:1254:19
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:1261:19
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:1263:20
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:1263:61
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:1267:20
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:1267:61
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:1498:17
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:1996:39
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:1998:46
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/DownloadStore.ets:1999:40
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/AppLockService.ets:169:55
+ The system capacity of this api 'createRandom' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/AppLockService.ets:169:70
+ The system capacity of this api 'generateRandomSync' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/DownloadStore.test.ets:43:51
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/DownloadStore.test.ets:44:52
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/DownloadStore.test.ets:45:51
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/DownloadStore.test.ets:46:51
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/DownloadStore.test.ets:47:51
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/DownloadStore.test.ets:51:50
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/DownloadStore.test.ets:52:53
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/DownloadStore.test.ets:53:53
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/DownloadStore.test.ets:54:53
+ The system capacity of this api 'request' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/StatePersistence.test.ets:9:6
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/StatePersistence.test.ets:14:25
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/StatePersistence.test.ets:14:52
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/StatePersistence.test.ets:15:6
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/ScaleFixture.test.ets:16:35
+ 'createModuleContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/ScaleFixture.test.ets:52:57
+ 'createModuleContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/RealDeviceFixture.test.ets:26:28
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/RealDeviceFixture.test.ets:27:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/RealDeviceFixture.test.ets:28:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/RealDeviceFixture.test.ets:46:87
+ 'createModuleContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/RealDeviceFixture.test.ets:101:37
+ 'createModuleContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/theme/Metrics.ets:24:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/theme/Metrics.ets:39:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/FloatDownload.ets:74:24
+ To use this API, you need to apply for the permissions: ohos.permission.FLOAT_VIEW
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/TrashStore.test.ets:8:28
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/TrashStore.test.ets:9:6
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/TrashStore.test.ets:9:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/LibraryImageReader.ets:20:58
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/LibraryImageReader.ets:23:30
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/EditExport.ets:128:40
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/ImageEdit.test.ets:38:28
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/ImageEdit.test.ets:39:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/ImageEdit.test.ets:39:61
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/EditRegistration.test.ets:22:28
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/EditRegistration.test.ets:23:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/EditRegistration.test.ets:23:53
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/EditRegistration.test.ets:27:11
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/EditRegistration.test.ets:28:25
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/EditRegistration.test.ets:30:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/EditRegistration.test.ets:30:28
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/EditRegistration.test.ets:30:84
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/EditRegistration.test.ets:32:6
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/EditRegistration.test.ets:38:6
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/EditRegistration.test.ets:43:55
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/EditRegistration.test.ets:56:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/LibraryFixtures.test.ets:27:34
+ 'createModuleContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:46:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:138:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:138:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:143:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:145:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:145:29
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:172:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:180:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:183:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:183:29
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:184:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:187:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:196:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:197:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/main/ets/service/ZipArchiveService.ets:198:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/ZipArchive.test.ets:11:53
+ 'createModuleContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/ZipArchive.test.ets:13:6
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/ZipArchive.test.ets:17:41
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/ZipArchive.test.ets:18:30
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/ZipArchive.test.ets:19:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/ZipArchive.test.ets:19:63
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/HdrDecode.test.ets:16:57
+ 'createModuleContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/test/LivePhoto.test.ets:10:57
+ 'createModuleContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/OpenHarmonyTestRunner.ets:43:76
+ 'createModuleContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/OpenHarmonyTestRunner.ets:73:81
+ 'decodeWithStream' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:44:30
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:45:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:45:58
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:49:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:56:37
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:61:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:62:37
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:72:91
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:75:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:77:40
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:79:32
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:97:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:98:60
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:100:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:102:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:102:91
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:103:24
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:104:24
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:106:24
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:108:24
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:112:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:122:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:131:33
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:134:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/UiWindowControl.ets:144:29
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/PreviewGestureService.ets:49:23
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/PreviewGestureService.ets:54:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/PreviewGestureService.ets:141:18
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/PreviewGestureService.ets:141:48
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/PreviewGestureService.ets:148:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/PreviewGestureService.ets:152:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/PreviewGestureService.ets:153:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/huxiaohui/Documents/YostarWork/Github/HM/ImageDownloader/entry/src/ohosTest/ets/testrunner/PreviewGestureService.ets:153:58
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33m[39m [33mArkTS:WARN Property 'sourceMapsPath' not found in '@monkey0803/toast-kit'.[39m [33m[39m[39m[39m
+[39m
+> hvigor [32mFinished :entry:ohosTest@OhosTestCompileArkTS... after 2 s 44 ms [39m
+> hvigor [32mFinished :entry:ohosTest@OhosTestCopyMockConfigJson... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:ohosTest@GeneratePkgModuleJson...  [39m
+> hvigor [32mFinished :entry:ohosTest@ProcessCompiledResources... after 1 ms [39m
+> hvigor [32mFinished :entry:ohosTest@PackageHap... after 356 ms [39m
+> hvigor [32mFinished :entry:ohosTest@PackingCheck... after 4 ms [39m
+> hvigor [32mFinished :entry:ohosTest@SignHap... after 1 s 262 ms [39m
+> hvigor [32mFinished :entry:ohosTest@CollectDebugSymbol... after 1 ms [39m
+> hvigor [32mFinished :entry:assembleHap... after 1 ms [39m
+> hvigor [32mBUILD SUCCESSFUL in 5 s 180 ms [39m
+
+34 tasks in total: 18 executed, 16 up-to-date

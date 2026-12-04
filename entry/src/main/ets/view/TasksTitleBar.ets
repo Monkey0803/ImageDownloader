@@ -8,7 +8,7 @@ import { IconButton } from './Widgets';
 import { Glyph } from './Icons';
 import { MenuItemSpec, MenuSpec } from './MenuSpec';
 
-/** Task title and actions hosted by the native Navigation custom-title region. */
+/** Task title and actions hosted in the fixed HDS MINI stack slot; scaled captions move to bottomBuilder. */
 @ComponentV2
 export struct TasksTitleBar {
   @Require @Param tasks: TasksViewModel;
@@ -41,7 +41,7 @@ export struct TasksTitleBar {
       Column({ space: Space.s2 }) {
         Text('任务').fontSize(Font.title).lineHeight(Font.titleLine)
           .fontWeight(FontWeight.Medium).fontColor(Palette.fontPrimary)
-        if (!this.tasks.searching) {
+        if (!this.tasks.searching && ScreenMetrics.rootInlineCaption()) {
           Text(this.tasks.caption()).fontSize(Font.caption).lineHeight(Font.captionLine).fontColor(Palette.fontSecondary)
             .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         }
@@ -61,7 +61,7 @@ export struct TasksTitleBar {
         .bindMenu(this.clearMenu(), { placement: Placement.BottomRight })
       }
     }
-    .width('100%').height(ScreenMetrics.titleHeight(true))
+    .width('100%').height(ScreenMetrics.hdsMainTitleHeight())
     .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
       right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
     .alignItems(VerticalAlign.Center)

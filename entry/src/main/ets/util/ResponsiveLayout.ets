@@ -6,6 +6,16 @@ export class ResponsiveLayout {
     return Number.parseFloat(line) * Math.max(1, fontScale);
   }
 
+  /** Add only the part of an inset that the component's layout has not already avoided. */
+  static remainingSafeInset(inset: number, avoided: number): number {
+    return Math.max(0, inset - Math.max(0, avoided));
+  }
+
+  /** Convert a window-relative fold boundary into an actual content viewport. */
+  static contentBoundary(boundary: number, origin: number, length: number): number {
+    return Math.max(0, Math.min(length, boundary - origin));
+  }
+
   static buttonHeight(small: boolean, fontScale: number): number {
     return Math.max(small ? Control.buttonSmall : Control.button,
       ResponsiveLayout.scaledLine(small ? Font.buttonSmallLine : Font.buttonLine, fontScale)
@@ -68,9 +78,15 @@ export class ResponsiveLayout {
     return Math.max(0, Math.min(maximum, width - left - right - Space.s12 * 2));
   }
 
-  static tabSideMargin(width: number, left: number, right: number): number {
+  static tabSideMargin(width: number, left: number, right: number, fontScale: number = 1): number {
     const inset: number = Math.max(ResponsiveLayout.pagePadding(width), left, right);
-    return Math.max(inset, (width - Layout.tabBarWidth) / 2);
+    // 四个双字页签；大字号至少保留每项文字宽度与左右各8vp，沿用原高度/字号。
+    const desired: number = Math.max(Layout.tabBarWidth, (Font.tab * 2 * Math.max(1, fontScale) + Space.s8 * 2) * 4);
+    return Math.max(inset, (width - desired) / 2);
+  }
+
+  static tabBarWidth(width: number, left: number, right: number, fontScale: number = 1): number {
+    return Math.max(0, width - ResponsiveLayout.tabSideMargin(width, left, right, fontScale) * 2);
   }
 
   static sheetHeight(height: number, top: number, bottom: number, keyboard: number): number {

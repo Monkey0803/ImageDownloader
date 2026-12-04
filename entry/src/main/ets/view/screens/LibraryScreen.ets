@@ -39,6 +39,10 @@ export struct LibraryScreen {
   @Local private albumRenameId: string = '';
   @Local private motionScrolling: boolean = false;
 
+  private contentTopInset(): number {
+    return ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight());
+  }
+
   @Monitor('active', 'foreground')
   private onVisibilityChanged(): void {
     if (!this.active || !this.foreground) { this.motionScrolling = false; }
@@ -287,7 +291,7 @@ export struct LibraryScreen {
       .height('100%')
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
-      .contentStartOffset(ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight()))
+      .contentStartOffset(this.contentTopInset())
       .contentEndOffset(SCREEN_INSETS.contentBottomInsetVp + (this.library.selecting ? 76 : Space.s12))
       .padding({
         left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),

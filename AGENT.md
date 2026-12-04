@@ -20,11 +20,12 @@
 UI 的尺寸、字号、色值、交互状态与验收规则统一以根目录 `AGENTS.md` 为准。资源 `float.json` / 浅深色 `color.json` 是令牌来源，运行 `node scripts/sync-ui-tokens.cjs` 更新生成物，不手改 `UiValues.ets`。
 
 - 主包与测试模块均支持 phone / tablet。使用当前窗口的 `UIContext.px2vp/vp2px` 测量尺寸，不能由截图像素或 DisplayManager 密度推定应用窗口宽度。
-- 发现页保留 `Index` 地址栏浮层；任务、图库、设置使用同一路由栈上的原生 `Navigation` 可调高度标题区，承载现有标题组件与沉浸光感。`Metrics` 统一计算标题高度、原生 Search 额外空间和列表顶部占位；全屏布局下标题容器与高度只累计一次 `safeTop`。HDS 自定义标题槽在 MINI/FULL 下均不能可靠承载 2 倍字号，不改回固定槽，也不在内容区伪挂材质。底部仍为 HdsTabs，批量子页面保留 HdsNavDestination。
-- 预览、对比与编辑的沉浸式头部通过 `Metrics.overlayTopInset()` 避让状态栏和窗口 caption；`getWindowDecorHeight()` 返回 vp，不能再次 px2vp。窗口状态、尺寸、安全区变化由 `SafeAreaController` 订阅并在销毁时释放。
+- 全屏背景使用各主页面根容器的100%尺寸、背景与显式 `expandSafeArea(SYSTEM, TOP/BOTTOM)`，不在 EntryAbility 强制全局 `setWindowLayoutFullScreen`。`loadContent` 成功、UIContext 可用后挂载安全区/折叠监听，窗口阶段代次防止销毁后的晚回调重挂；主题系统栏前景色和预览显隐仍由 SystemBars 管理。组件模式回归见 `docs/qa/2026-12-04-expand-safe-area/`。
+- 发现页保留 `Index` 地址栏浮层；根外壳使用同一路由栈的 `HdsNavigation`，底部仍为 HdsTabs，批量子页面保留 HdsNavDestination。HDS MINI 主标题槽固定 56vp（系统 API 尺寸例外），`stackBuilder` 只承载该高度内的现有标题与操作；内置主标题在本机 1/1.3/2 字号下字形未放大，因此不能直接代替项目 fp 标题。默认字号主副标题能放入 56vp；放大后副标题经 `bottomBuilder` 单独增高，图库分段与 Search 始终在 bottomBuilder。`Metrics` 统一计算主标题、附加区域、原生 Search 外沿与滚动占位，普通窗口的组件安全布局已避让标题顶部，根标题与批量子页 `avoidLayoutSafeArea=false`，正文占位只累计一次。标题背板由 HDS 与当前页签的 `bindToScrollable` 管理，材质开启时使用从实际滚动原点起20vp的 GRADIENT_BLUR：List / WaterFlow 传入同一 contentStartOffset 的负值作为阈值起点，Scroll起点为0，maskExtraHeight=0，由HDS覆盖包含bottomBuilder的完整TitleBar，不额外向正文延伸蒙层；关闭或不可用时同步设置 BlurStrategy.DISABLE、关闭热控并使用语义实色，bottomBuilder 复用原容器显式补满同一高度的背景（开启时透明），Tabs 同步禁用模糊，并由原标签背景拼成实色胶囊（SDK 26.0.0 的 floating 背景不响应链式 barBackgroundColor；标签显式clip(false)避免圆角裁掉大字号文字），不能仅设置 MaterialType.NONE。不再在 builder 中手绘材质或维护额外滚动进度。
+- 预览、对比的沉浸式头部通过 `Metrics.overlayTopInset()` 避让状态栏和窗口 caption；编辑器测量内部Column的实际高度与窗口坐标，只补尚未由布局避让的顶部/底部安全区，画布及工具上限按实际可用区计算，折痕转换到Column坐标；`getWindowDecorHeight()` 返回 vp，不能再次 px2vp。窗口状态、尺寸、安全区变化由 `SafeAreaController` 订阅并在销毁时释放。
 - 字号随系统，最高 2 倍；宽度 320/360/600/840vp 与字号 1/1.3/2 的最新紧凑 GUI 回归记录在 `docs/qa/2026-12-03-ui-compact/`，历史完整媒体回归见 `docs/qa/2026-12-03-ui-followup/`。测试控制器与可清理媒体夹具仅在 `ohosTest` 中，不进入主包。
 - 紧凑几何统一由 `UiValues` → `ResponsiveLayout` → `ScreenMetrics` 提供：页边距 12/16/24、网格间距 6；普通/小按钮 40/32，图标默认 40 且尊重调用尺寸，选择按钮 36、预览胶囊 40/44、预览纵排工具 52、编辑工具 44、紧凑分段 28/32。不得再用统一 48vp 最小外层撑大按钮。大字号按文字行高增高，普通输入框仍最小 48；搜索/地址栏默认 40、设置下拉控件默认 32，分别使用独立几何，字号放大时按正文行高增高。
-- 标题、Search 与列表占位共享几何；图库控件行取输入框与分段实际高度的最大值，并保留原生 Search 材质外沿避让。底栏默认 56、大字号可增至 64；`SafeAreaController.updateFontScale()` 同步刷新缓存，不能等窗口 resize 才更新滚动底部占位。
+- 标题、Search 与列表占位共享几何；图库控件行取输入框与分段实际高度的最大值，并保留原生 Search 材质外沿避让。底栏居中宽度默认 240vp，2 倍字号按四个标签的文字与内边距放宽至 256vp，通过 HDS floating 的 small/medium/large barWidth 显式同步；默认高度 56、大字号可增至 64；`SafeAreaController.updateFontScale()` 同步刷新缓存，不能等窗口 resize 才更新滚动底部占位。
 - `SystemBars` 统一串行设置系统栏前景：`ThemeController` 和 Ability 的主题/前台回调刷新语义主文字色；沉浸预览期间保留白色，最后一个沉浸持有者退出后恢复最新主题色，避免手动深色仍显示黑色状态栏。
 - `UiPort.confirm()` 的可选 `destructive` 只控制危险确认文字颜色；删除、清空调用显式传入，取消及业务回调语义不变。
 - `ResponsiveLayout.stackedDetails` 统一判断窄屏大字排布：窗口宽度除以字号比例小于 300 时，设置复用 `StackedRow`、任务详情与操作分行、编辑标题与按钮分行；不得靠降低字号维持横排。操作超宽时换行或横向滚动，保留完整操作名。

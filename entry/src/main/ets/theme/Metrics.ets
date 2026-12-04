@@ -1,5 +1,5 @@
 import { display } from '@kit.ArkUI';
-import { Control, Layout, Space } from './Tokens';
+import { Control, Font, Layout, Space } from './Tokens';
 import { ResponsiveLayout } from '../util/ResponsiveLayout';
 import { safeArea, SafeAreaController } from '../service/SafeAreaController';
 
@@ -49,7 +49,12 @@ export class ScreenMetrics {
    * 设置页是一层。数值都来自 design tokens，不在页面里写死。
    */
   static topInset(safeTop: number, tall: boolean): number {
-    return safeTop + ScreenMetrics.titleHeight(tall) + Layout.tbGap;
+    return safeTop + ScreenMetrics.rootTitleHeight(tall) + Layout.tbGap;
+  }
+
+  /** HDS 56vp 主槽已覆盖旧设置标题48vp+间距8vp，正文不再重复追加间距。 */
+  static topInsetForSettings(safeTop: number): number {
+    return safeTop + ScreenMetrics.hdsMainTitleHeight();
   }
 
   /**
@@ -84,6 +89,19 @@ export class ScreenMetrics {
    */
   static bottomInset(safeBottom: number, extra: number): number {
     return ScreenMetrics.tabBarSpace(safeBottom) + Space.s8 + extra;
+  }
+
+  /** HDS MINI 主标题区域由系统固定为 56vp；附加内容单独放 bottomBuilder。 */
+  static hdsMainTitleHeight(): number { return 56; }
+
+  static rootInlineCaption(): boolean {
+    return ResponsiveLayout.scaledLine(Font.titleLine, safeArea.fontScale) + Space.s2
+      + ResponsiveLayout.scaledLine(Font.subtitleLine, safeArea.fontScale) <= ScreenMetrics.hdsMainTitleHeight();
+  }
+
+  static rootTitleHeight(withCaption: boolean): number {
+    return ScreenMetrics.hdsMainTitleHeight() + (withCaption && !ScreenMetrics.rootInlineCaption()
+      ? ResponsiveLayout.scaledLine(Font.subtitleLine, safeArea.fontScale) + Space.s8 : 0);
   }
 
   static titleHeight(tall: boolean): number {
@@ -139,8 +157,12 @@ export class ScreenMetrics {
       safeArea.safeBottom, safeArea.keyboardHeight);
   }
 
+  static tabBarWidth(): number {
+    return ResponsiveLayout.tabBarWidth(ScreenMetrics.width(), safeArea.safeLeft, safeArea.safeRight, safeArea.fontScale);
+  }
+
   static tabSideMargin(): number {
-    return ResponsiveLayout.tabSideMargin(ScreenMetrics.width(), safeArea.safeLeft, safeArea.safeRight);
+    return ResponsiveLayout.tabSideMargin(ScreenMetrics.width(), safeArea.safeLeft, safeArea.safeRight, safeArea.fontScale);
   }
 
   /**

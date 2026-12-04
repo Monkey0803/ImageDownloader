@@ -441,7 +441,7 @@ export struct SettingsScreen {
         .padding({
           left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
           right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
-          top: ScreenMetrics.topInset(SCREEN_INSETS.safeTop, false),
+          top: ScreenMetrics.topInsetForSettings(SCREEN_INSETS.safeTop),
           bottom: SCREEN_INSETS.contentBottomInsetVp + Space.s12
         })
       }

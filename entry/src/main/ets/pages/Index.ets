@@ -3,10 +3,11 @@ import { PREVIEW_LIFECYCLE } from '../model/PreviewLifecycle';
 import { common } from '@kit.AbilityKit';
 import { LengthMetrics } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { HdsNavDestination, HdsNavigationTitleBarStyle, HdsTabs,
+import { HdsNavigation, HdsNavigationTitleMode, HdsNavigationTitleBarOptions,
+  HdsNavDestination, HdsNavigationTitleBarStyle, HdsTabs,
   HdsTabsController, HdsTabsFloatingStyle,
   HdsTitleBarContentStyle, SystemMaterialParams,
-  TitleBarStyleOptions, TextStyleMode, ScrollEffectType, BottomBuilderShowType, hdsMaterial } from '@kit.UIDesignKit';
+  TitleBarStyleOptions, TextStyleMode, ScrollEffectType, BlurStrategy, BottomBuilderShowType, hdsMaterial } from '@kit.UIDesignKit';
 import { DownloadItem } from '../model/Models';
 import { TAB_DISCOVER, TAB_LIBRARY, TAB_TASKS, TAB_SETTINGS } from '../model/Navigation';
 import { DownloadStore, StoreNotice } from '../service/DownloadStore';
@@ -482,7 +483,8 @@ struct Index {
     return this.currentTab === TAB_LIBRARY
       ? ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight()) + Space.s8
       : (this.currentTab === TAB_DISCOVER ? ScreenMetrics.topInsetForDiscover(SCREEN_INSETS.safeTop)
-        : ScreenMetrics.topInset(SCREEN_INSETS.safeTop, this.currentTab === TAB_TASKS)) + Space.s8;
+        : this.currentTab === TAB_SETTINGS ? ScreenMetrics.topInsetForSettings(SCREEN_INSETS.safeTop)
+          : ScreenMetrics.topInset(SCREEN_INSETS.safeTop, !this.tasks.searching)) + Space.s8;
   }
 
   // ------------------------------------------------------------------ 返回顶部
@@ -584,19 +586,21 @@ struct Index {
 
   private tabsStyle(): HdsTabsFloatingStyle {
     const plan: HdsShellPlan = this.shellPlan();
+    const barWidth: number = ScreenMetrics.tabBarWidth();
     const style: HdsTabsFloatingStyle = {
-      barBottomMargin: plan.bottomMargin, thermoCtrl: true,
+      barWidth: { smallWidth: barWidth, mediumWidth: barWidth, largeWidth: barWidth },
+      barBottomMargin: plan.bottomMargin, thermoCtrl: plan.tabMaterial,
       barSideMargin: ScreenMetrics.tabSideMargin(),
       adaptToHandedness: DownloadStore.gripEnabled
     };
     style.systemMaterialEffect = MaterialController.hdsParams(this.settings.materialType, this.settings.materialLevel,
       plan.tabMaterial);
-    if (plan.tabMaterial) { style.gradientMask = { maskColor: Color.Transparent }; }
+    style.gradientMask = { maskColor: Color.Transparent };
     return style;
   }
 
-  /** 子页面保留 HDS 标题栏样式；根页使用可调高度的原生 Navigation 标题区承载材质。 */
-  private titleStyle(scrollEffect: boolean = true): TitleBarStyleOptions {
+  /** 根页与子页面共用 HDS 标题材质；模糊边界不向内容区额外延伸。 */
+  private titleStyle(scrollEffect: boolean = true, scrollStart: number = 0): TitleBarStyleOptions {
     const content: HdsTitleBarContentStyle = {
       titleStyle: { mainTitleColor: Palette.fontPrimary, subTitleColor: Palette.fontSecondary },
       menuStyle: { textColor: Palette.fontPrimary, iconColor: Palette.fontPrimary },
@@ -606,30 +610,33 @@ struct Index {
     const enabled: boolean = this.shellPlan().titleMaterial && !this.device.peeking;
     const material: SystemMaterialParams = MaterialController.hdsParams(this.settings.materialType,
       this.settings.materialLevel, enabled);
+    const materialActive: boolean = material.materialType !== hdsMaterial.MaterialType.NONE;
     // 材质生效时让玻璃材质自己当背板；材质不可用时滚动后补不透明底色，保证标题仍可读。
     const backdrop: ResourceColor = material.materialType === hdsMaterial.MaterialType.NONE
       ? Palette.bg : Color.Transparent;
     const original: HdsNavigationTitleBarStyle = {
-      contentStyle: content, backgroundStyle: { backgroundColor: Color.Transparent }
+      contentStyle: content, backgroundStyle: { backgroundColor: Color.Transparent, maskExtraHeight: 0 }
     };
     const scrolled: HdsNavigationTitleBarStyle = {
-      contentStyle: content, backgroundStyle: { backgroundColor: backdrop }
+      contentStyle: content, backgroundStyle: { backgroundColor: backdrop, maskExtraHeight: 0 }
     };
     const style: TitleBarStyleOptions = scrollEffect
       ? {
-        originalStyle: original, scrollEffectStyle: scrolled, thermoCtrl: true,
+        originalStyle: original, scrollEffectStyle: scrolled, thermoCtrl: materialActive,
+        blurStrategy: materialActive ? BlurStrategy.ADAPTIVE : BlurStrategy.DISABLE,
         systemMaterialEffect: material,
         scrollEffectOpts: {
           enableScrollEffect: true,
-          scrollEffectType: ScrollEffectType.IMMERSIVE_GRADIENT_BLUR,
-          blurEffectiveStartOffset: LengthMetrics.vp(0),
-          blurEffectiveEndOffset: LengthMetrics.vp(20)
+          scrollEffectType: materialActive ? ScrollEffectType.GRADIENT_BLUR : ScrollEffectType.COMMON_BLUR,
+          blurEffectiveStartOffset: LengthMetrics.vp(scrollStart),
+          blurEffectiveEndOffset: LengthMetrics.vp(scrollStart + 20)
         }
       }
       : {
         // 没有绑定滚动容器时不要开热控与渐变模糊遮罩：MaskBlur 会越过标题栏下边界
         // 往内容区多铺一段（实测约 32vp），压在地址栏下方第一个内容上。
         originalStyle: scrolled, scrollEffectStyle: scrolled, thermoCtrl: false,
+        blurStrategy: materialActive ? BlurStrategy.ADAPTIVE : BlurStrategy.DISABLE,
         systemMaterialEffect: material
       };
     return style;
@@ -650,88 +657,106 @@ struct Index {
       onOpenBrowser: (): void => { this.browserOpen = true; this.discover.resumeBrowser(); } })
   }
 
-  /** 图库附加控件与主标题共享原生 Navigation 自定义标题区。 */
+  /** 图库附加控件放在 HDS bottomBuilder，与主标题共享系统材质区域。 */
   @Builder
   private libraryTitleContent() {
     LibraryTitleBar({ library: this.library, settings: this.settings })
   }
 
   @Builder
-  private tasksTitleContent() {
-    TasksTitleBar({ tasks: this.tasks, settings: this.settings })
+  private rootMainContent() {
+    if (this.device.peeking) {
+      Text($r('app.string.privacy_title_hidden')).fontSize(Font.title).lineHeight(Font.titleLine)
+        .fontColor(Palette.fontPrimary).width('100%')
+        .height(ScreenMetrics.hdsMainTitleHeight())
+        .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
+          right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
+    } else if (this.currentTab === TAB_TASKS) {
+      TasksTitleBar({ tasks: this.tasks, settings: this.settings })
+    } else {
+      Row({ space: Space.s12 }) {
+        Column({ space: Space.s2 }) {
+          Text(this.currentTab === TAB_LIBRARY ? '图库' : '设置')
+            .fontSize(Font.title).lineHeight(Font.titleLine).fontWeight(FontWeight.Medium)
+            .fontColor(Palette.fontPrimary).maxLines(1)
+          if (this.currentTab === TAB_LIBRARY && ScreenMetrics.rootInlineCaption()) {
+            Text(this.titleCaption()).fontSize(Font.subtitle).lineHeight(Font.subtitleLine)
+              .fontColor(Palette.fontSecondary).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+        if (this.currentTab === TAB_LIBRARY) {
+          PillButton({ label: this.library.selecting ? '完成' : '选择',
+            onAction: (): void => {
+              if (this.library.selecting) { this.library.endSelection(); }
+              else { this.library.startSelection(); }
+            } })
+        }
+      }.width('100%').height(ScreenMetrics.hdsMainTitleHeight())
+        .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
+          right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
+    }
+  }
+
+  private rootScrollers(): Scroller[] {
+    if (this.currentTab === TAB_TASKS) { return [this.tasks.scrollController()]; }
+    if (this.currentTab === TAB_LIBRARY) { return [this.library.scrollController()]; }
+    return this.currentTab === TAB_SETTINGS ? [this.settingsScroller] : [];
+  }
+
+  /** List/WaterFlow 的初始原点为负 contentStartOffset；Scroll 的原点是0。 */
+  private rootScrollStart(): number {
+    if (this.currentTab === TAB_TASKS) {
+      return -ScreenMetrics.topInset(SCREEN_INSETS.safeTop, !this.tasks.searching);
+    }
+    if (this.currentTab === TAB_LIBRARY) {
+      return -ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight());
+    }
+    return 0;
+  }
+
+  private rootTitleOptions(): HdsNavigationTitleBarOptions {
+    return {
+      // 普通窗口已把 HDS 标题放在状态栏下；不再追加窗口全屏方案的 safeTop。
+      avoidLayoutSafeArea: false, enableComponentSafeArea: false,
+      padding: { start: LengthMetrics.vp(ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft)),
+        end: LengthMetrics.vp(ScreenMetrics.sideInset(SCREEN_INSETS.safeRight)) },
+      style: this.titleStyle(true, this.rootScrollStart()),
+      content: {
+        stackBuilder: (): void => { this.rootMainContent(); },
+        bottomBuilder: { builder: (): void => { this.rootBottomContent(); },
+          height: Math.max(0, this.rootHeaderHeight() - ScreenMetrics.hdsMainTitleHeight()),
+          showType: BottomBuilderShowType.DIRECTLY_SHOW }
+      }
+    };
   }
 
   @Builder
-  private standardTitleContent() {
-    Row({ space: Space.s12 }) {
-      Column({ space: Space.s2 }) {
-        Text(this.currentTab === TAB_LIBRARY ? '图库' : '设置')
-          .fontSize(Font.title).lineHeight(Font.titleLine).fontWeight(FontWeight.Medium)
-          .fontColor(Palette.fontPrimary).maxLines(2)
-        if (this.titleCaption().length > 0) {
-          Text(this.titleCaption()).fontSize(Font.subtitle).lineHeight(Font.subtitleLine)
-            .fontColor(Palette.fontSecondary).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+  private rootBottomContent() {
+    Column({ space: Space.s8 }) {
+      if (!this.device.peeking) {
+        if (!ScreenMetrics.rootInlineCaption()
+          && (this.currentTab === TAB_LIBRARY || (this.currentTab === TAB_TASKS && !this.tasks.searching))) {
+          Text(this.currentTab === TAB_TASKS ? this.tasks.caption() : this.titleCaption())
+            .fontSize(Font.subtitle).lineHeight(Font.subtitleLine).fontColor(Palette.fontSecondary)
+            .width('100%').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+            .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
+              right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
         }
-      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      if (this.currentTab === TAB_LIBRARY) {
-        PillButton({ label: this.library.selecting ? '完成' : '选择',
-          onAction: (): void => {
-            if (this.library.selecting) { this.library.endSelection(); }
-            else { this.library.startSelection(); }
-          } })
+        if (this.currentTab === TAB_LIBRARY) { this.libraryTitleContent() }
       }
-    }
-    .width('100%').height(ScreenMetrics.titleHeight(this.currentTab === TAB_LIBRARY))
-    .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-      right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
+    }.width('100%').height(Math.max(0, this.rootHeaderHeight() - ScreenMetrics.hdsMainTitleHeight()))
+      .alignItems(HorizontalAlign.Start)
+      // HDS 关闭普通模糊时不为 bottomBuilder 绘制实色，复用现有容器补降级底色。
+      .backgroundColor(this.shellPlan().titleMaterial && !this.device.peeking ? Color.Transparent : Palette.bg)
   }
 
   private rootHeaderHeight(): number {
     if (this.currentTab === TAB_DISCOVER) {
       return ScreenMetrics.addressBarHeight() + Layout.tbTitlePad * 2;
     }
-    return ScreenMetrics.titleHeight(this.currentTab !== TAB_SETTINGS)
+    return ScreenMetrics.rootTitleHeight(this.currentTab === TAB_LIBRARY
+      || (this.currentTab === TAB_TASKS && !this.tasks.searching))
       + (this.currentTab === TAB_LIBRARY ? Space.s8 + ScreenMetrics.libraryHeaderHeight() : 0);
-  }
-
-  @Builder
-  private rootHeaderContent() {
-    Column() {
-      if (this.device.peeking) {
-        Text($r('app.string.privacy_title_hidden')).fontSize(Font.title)
-          .fontColor(Palette.fontPrimary).width('100%')
-      } else if (this.currentTab === TAB_DISCOVER) {
-        Column() { this.discoverTitleContent() }
-          .padding({ top: Layout.tbTitlePad, bottom: Layout.tbTitlePad })
-      } else if (this.currentTab === TAB_TASKS) {
-        this.tasksTitleContent()
-      } else {
-        this.standardTitleContent()
-        if (this.currentTab === TAB_LIBRARY) {
-          Column() { this.libraryTitleContent() }.margin({ top: Space.s8 })
-        }
-      }
-    }.width('100%').height(this.rootHeaderHeight()).alignItems(HorizontalAlign.Start)
-  }
-
-  private rootHeaderOptions(): NavigationTitleOptions {
-    const enabled: boolean = this.currentTab !== TAB_DISCOVER && !this.device.peeking
-      && this.settings.lightEffect && this.settings.materialType !== 'none';
-    const material: SystemUiMaterial | undefined = MaterialController.glassMaterial(enabled);
-    const active: boolean = MaterialController.uiActive(enabled) && material !== undefined;
-    return {
-      barStyle: BarStyle.STACK,
-      backgroundColor: active ? Color.Transparent : Palette.bg,
-      backgroundBlurStyle: active ? BlurStyle.COMPONENT_THICK : BlurStyle.NONE,
-      systemMaterial: material
-    };
-  }
-
-  @Builder
-  private nativeRootHeaderContent() {
-    Column() { this.rootHeaderContent() }
-      .width('100%').height(this.rootHeaderHeight() + SCREEN_INSETS.safeTop)
-      .padding({ top: SCREEN_INSETS.safeTop })
   }
 
   @Builder
@@ -758,6 +783,13 @@ struct Index {
         .fontColor(this.currentTab === index ? Palette.tabSelected : Palette.fontPrimary)
     }
     .width('100%').height(ScreenMetrics.navHeight())
+    // SDK 26.0.0 的 floating 背景不响应 barBackgroundColor；原标签填充拼成实色胶囊。
+    .backgroundColor(this.shellPlan().tabMaterial ? Color.Transparent : Palette.card)
+    .borderRadius({ topLeft: index === TAB_DISCOVER ? ScreenMetrics.navHeight() / 2 : 0,
+      bottomLeft: index === TAB_DISCOVER ? ScreenMetrics.navHeight() / 2 : 0,
+      topRight: index === TAB_SETTINGS ? ScreenMetrics.navHeight() / 2 : 0,
+      bottomRight: index === TAB_SETTINGS ? ScreenMetrics.navHeight() / 2 : 0 })
+    .clip(false)
     .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
     .onClick((): void => { this.selectTab(index); })
     .accessibilityText(item.label).accessibilitySelected(this.currentTab === index)
@@ -772,7 +804,7 @@ struct Index {
           if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
         }.width('100%').height('100%')
       }
-      .titleBar({ avoidLayoutSafeArea: true, enableComponentSafeArea: true,
+      .titleBar({ avoidLayoutSafeArea: false, enableComponentSafeArea: true,
         style: this.titleStyle(),
         content: { title: {
           mainTitle: this.device.peeking ? $r('app.string.privacy_title_hidden')
@@ -806,7 +838,7 @@ struct Index {
 
   build() {
     Stack() {
-    Navigation(this.stack) {
+    HdsNavigation(this.stack) {
       Stack({ alignContent: Alignment.Bottom }) {
         HdsTabs({ controller: this.tabs }) {
           TabContent() {
@@ -850,15 +882,22 @@ struct Index {
         .scrollable(false).animationDuration(0)
         .barHeight(this.shellPlan().showTabs ? ScreenMetrics.navHeight() : 0)
         .barFloatingStyle(this.tabsStyle())
+        .blurStrategy(this.shellPlan().tabMaterial ? BlurStrategy.ADAPTIVE : BlurStrategy.DISABLE)
+        .barBackgroundColor(this.shellPlan().tabMaterial ? Color.Transparent : Palette.card)
         .onChange((index: number): void => { this.selectTab(index, true); })
         .onAppear((): void => { this.tabsReady = true; this.tabs.changeIndex(this.currentTab); })
         .width('100%').height('100%')
 
       if (!this.previewOpen && this.currentTab === TAB_DISCOVER) {
         // Discover retains its existing address-bar overlay; other tabs use the native title region.
-        Column() { this.rootHeaderContent() }
+        Column() {
+          if (this.device.peeking) {
+            Text($r('app.string.privacy_title_hidden')).fontSize(Font.title)
+              .fontColor(Palette.fontPrimary).width('100%')
+          } else { this.discoverTitleContent() }
+        }
           .width('100%').height(this.rootHeaderHeight() + SCREEN_INSETS.safeTop)
-          .padding({ top: SCREEN_INSETS.safeTop })
+          .padding({ top: SCREEN_INSETS.safeTop + Layout.tbTitlePad, bottom: Layout.tbTitlePad })
           .backgroundColor(Palette.bg).position({ x: 0, y: 0 })
       }
 
@@ -931,10 +970,9 @@ struct Index {
     }
     .navDestination(this.pageMap)
     .mode(NavigationMode.Stack)
-    .titleMode(NavigationTitleMode.Mini)
-    .title({ builder: (): void => { this.nativeRootHeaderContent(); },
-      height: this.rootHeaderHeight() + SCREEN_INSETS.safeTop },
-      this.rootHeaderOptions())
+    .titleMode(HdsNavigationTitleMode.MINI)
+    .titleBar(this.rootTitleOptions())
+    .bindToScrollable(this.rootScrollers())
     .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
     .hideBackButton(true)
     .hideTitleBar(this.previewOpen || this.currentTab === TAB_DISCOVER)

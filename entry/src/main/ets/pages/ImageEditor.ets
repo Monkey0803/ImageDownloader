@@ -51,6 +51,9 @@ struct ImageEditor {
   /** 工具区实测高度：普通态画布高度用「视口 - 头部 - 工具区」算，不依赖 layoutWeight。 */
   @Local private toolsHeight: number = 0;
   private leaving: boolean = false;
+  /** expandSafeArea only extends drawing; measure the inner Column's real layout viewport. */
+  @Local private contentHeight: number = 0;
+  @Local private contentTop: number = 0;
 
   aboutToAppear(): void {
     const port: EditorRuntimePort = new EditorRuntimePort();
@@ -188,18 +191,48 @@ struct ImageEditor {
     return foldState.hoverSplit();
   }
 
-  private viewportHeight(): number {
+  private windowViewportHeight(): number {
     return foldState.viewportHeight > 0 ? foldState.viewportHeight : ScreenMetrics.height();
   }
 
+  private layoutTop(): number {
+    return this.contentHeight > 0 ? this.contentTop : Math.max(SCREEN_INSETS.safeTop, SCREEN_INSETS.captionTop);
+  }
+
+  private viewportHeight(): number {
+    return this.contentHeight > 0 ? this.contentHeight
+      : Math.max(0, this.windowViewportHeight() - this.layoutTop() - SCREEN_INSETS.safeBottom);
+  }
+
+  private headerTopPadding(): number {
+    return ResponsiveLayout.remainingSafeInset(Math.max(SCREEN_INSETS.safeTop, SCREEN_INSETS.captionTop),
+      this.layoutTop()) + Space.s12;
+  }
+
+  private toolsBottomPadding(): number {
+    return ResponsiveLayout.remainingSafeInset(SCREEN_INSETS.safeBottom,
+      this.windowViewportHeight() - this.layoutTop() - this.viewportHeight()) + Space.s8;
+  }
+
   private upperRegionHeight(): number {
-    return Math.max(0, foldState.upperBottom(this.viewportHeight()));
+    return ResponsiveLayout.contentBoundary(foldState.upperBottom(this.windowViewportHeight()),
+      this.layoutTop(), this.viewportHeight());
   }
 
   private creaseGapHeight(): number {
-    const height: number = this.viewportHeight();
+    const height: number = this.windowViewportHeight();
+    const lower: number = ResponsiveLayout.contentBoundary(foldState.lowerTop(height),
+      this.layoutTop(), this.viewportHeight());
     // 列间距在两个方向上各占一份，这里扣掉，保证工具区顶边正好落在 lowerTop。
-    return Math.max(0, foldState.lowerTop(height) - foldState.upperBottom(height) - Space.s8 * 2);
+    return Math.max(0, lower - this.upperRegionHeight() - Space.s8 * 2);
+  }
+
+  /** 保留原180vp工具区上限，短窗口/悬停态按实测剩余区域收缩，内部仍可滚动。 */
+  private toolsMaxHeight(): number {
+    const available: number = this.hoverSplit()
+      ? this.viewportHeight() - (this.headerHeight + this.canvasHeight() + this.creaseGapHeight() + Space.s8 * 3)
+      : this.viewportHeight() - this.headerHeight - Space.s8 * 2;
+    return Math.max(0, Math.min(180, available));
   }
 
   /** 悬停态画布高度：上区边界扣掉头部实测高度与一个列间距。 */
@@ -268,8 +301,8 @@ struct ImageEditor {
           Text(this.notice).fontSize(Font.caption).fontColor(Palette.fontSecondary)
         }
       }.width('100%').padding({ left: Space.s12, right: Space.s12,
-        bottom: SCREEN_INSETS.safeBottom + Space.s8 })
-    }.width('100%').constraintSize({ maxHeight: 180 })
+        bottom: this.toolsBottomPadding() })
+    }.width('100%').constraintSize({ maxHeight: this.toolsMaxHeight() })
       .onAreaChange((oldValue: Area, newValue: Area): void => {
         this.toolsHeight = Number(newValue.height);
       })
@@ -297,7 +330,7 @@ struct ImageEditor {
           }.width('100%')
         }
         .width('100%')
-        .padding({ left: Space.s12, right: Space.s12, top: ScreenMetrics.overlayTopInset() })
+        .padding({ left: Space.s12, right: Space.s12, top: this.headerTopPadding() })
         .onAreaChange((oldValue: Area, newValue: Area): void => {
           this.headerHeight = Number(newValue.height);
         })
@@ -335,6 +368,14 @@ struct ImageEditor {
         }
       }
       .width('100%').height('100%').backgroundColor(Palette.bg)
+      .onAreaChange((oldValue: Area, newValue: Area): void => {
+        const measuredHeight: number = Number(newValue.height);
+        const measuredTop: number = Number(newValue.globalPosition.y);
+        if (Number.isFinite(measuredHeight) && measuredHeight > 0 && Number.isFinite(measuredTop)) {
+          this.contentHeight = measuredHeight;
+          this.contentTop = measuredTop;
+        }
+      })
       if (!appLock.ready || appLock.locked) { AppLockVeil() }
     }
     .width('100%').height('100%').backgroundColor(Palette.bg)

@@ -19,6 +19,10 @@ export struct TasksScreen {
   /** 页面可见且应用在前台。 */
   @Param foreground: boolean = true;
 
+  private contentTopInset(): number {
+    return ScreenMetrics.topInset(SCREEN_INSETS.safeTop, !this.tasks.searching);
+  }
+
   /** 已结束任务只在状态混合时显示胶囊；筛选到单一状态时整列同质，胶囊是重复信息。 */
   private showStatus(task: DownloadItem): boolean {
     if (this.tasks.isActiveStatus(task.status)) { return true; }
@@ -198,9 +202,7 @@ export struct TasksScreen {
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
       // 搜索态标题只剩一行，搜索框可以贴近标题栏下沿。
-      .contentStartOffset(this.tasks.searching
-        ? ScreenMetrics.topInset(SCREEN_INSETS.safeTop, false) - Space.s12
-        : ScreenMetrics.topInset(SCREEN_INSETS.safeTop, true))
+      .contentStartOffset(this.contentTopInset())
       .contentEndOffset(SCREEN_INSETS.contentBottomInsetVp + Space.s12)
       .padding({
         left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
