@@ -146,6 +146,8 @@ export class ZipItem {
 /** A ZIP-in-progress: the batch groups its member downloads. */
 @ObservedV2
 export class BatchItem {
+  /** Enqueue-time save plan; transferred to the final ZIP without reading new defaults. */
+  @Trace receipt: SaveReceipt = new SaveReceipt();
   @Trace id: string = '';
   @Trace name: string = '';
   @Trace sourcePage: string = '';

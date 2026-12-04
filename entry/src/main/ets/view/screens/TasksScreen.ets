@@ -6,7 +6,7 @@ import { Font, Palette, Radius, Space } from '../../theme/Tokens';
 import { ScreenMetrics, SCREEN_INSETS } from '../../theme/Metrics';
 import { BatchCard, TaskCard } from '../Cards';
 import { AppSearch } from '../AppSearch';
-import { EmptyState, PillButton, SectionHead, SettingSelect } from '../Widgets';
+import { EmptyState, PersistentNotice, PillButton, SectionHead, SettingSelect } from '../Widgets';
 
 /** Task filters stay at the top; the cards below are created only when visible. */
 @ComponentV2
@@ -18,6 +18,9 @@ export struct TasksScreen {
   @Param active: boolean = true;
   /** 页面可见且应用在前台。 */
   @Param foreground: boolean = true;
+  @Param completionNotice: string = '';
+  @Event onNoticeAction: () => void = (): void => {};
+  @Event onNoticeDismiss: () => void = (): void => {};
 
   private contentTopInset(): number {
     return ScreenMetrics.topInset(SCREEN_INSETS.safeTop, !this.tasks.searching);
@@ -160,6 +163,14 @@ export struct TasksScreen {
         ListItem() {
           this.filters()
         }
+        if (this.completionNotice.length > 0) {
+          ListItem() {
+            Column() {
+              PersistentNotice({ text: this.completionNotice, actionLabel: '查看', inline: true,
+                onAction: this.onNoticeAction, onDismiss: this.onNoticeDismiss })
+            }.width('100%')
+          }
+        }
         LazyForEach(this.tasks.rows, (row: TaskRow) => {
           if (row.kind === 'heading') {
             ListItem() {
@@ -208,7 +219,9 @@ export struct TasksScreen {
         left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
         right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
       })
-      .onDidScroll((): void => { this.tasks.markScrolled(); })
+      .onDidScroll((): void => {
+        this.tasks.markScrolled();
+      })
 
     }.width('100%').height('100%')
   }

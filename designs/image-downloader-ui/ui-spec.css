@@ -33,6 +33,7 @@ body { font-size: 14px; line-height: 20px; }
 .list__aux { font-size: 12px; line-height: 18px; }
 .setting-select { min-height: 32px; max-width: 150px; padding: 4px 8px; border: 0;
   border-radius: 8px; background: var(--card-sunken); color: var(--font-primary); font: inherit; }
+.setting-inline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dialog__title, .sheet__title { font-size: 18px; line-height: 24px; font-weight: 500; }
 .dialog__field { min-height: 48px; font-size: 14px; border-radius: 8px; }
 .empty__body { font-size: 12px; line-height: 18px; }
@@ -57,18 +58,17 @@ body { font-size: 14px; line-height: 20px; }
 
 /* HDS MINI uses a fixed 56vp main slot. Captions fit inside at default size;
    the app moves scaled captions to bottomBuilder when the main slot is full. */
-.screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"]) {
+.screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"], [data-screen-label="查看图片"]) {
   --tb-layer: 56px;
 }
-.screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"]) .titlebar__row {
+.screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"], [data-screen-label="查看图片"]) .titlebar__row {
   height: 56px;
   padding: 0 var(--page-pad);
   align-items: center;
 }
-.screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"]) .titlebar__text {
+.screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"], [data-screen-label="查看图片"]) .titlebar__text {
   gap: 2px;
 }
-
 .titlebar__back { margin-right: 8px; }
 .titlebar__back :is(svg, .hm-symbol) { transform: rotate(180deg); }
 
@@ -82,6 +82,17 @@ body { font-size: 14px; line-height: 20px; }
   -webkit-mask-image: none;
   mask-image: none;
 }
+
+/* Task completion occupies its own row, between filters and task headings. */
+.task-filters { display: flex; gap: 8px; overflow-x: auto; }
+.task-filters .btn { flex-shrink: 0; }
+.task-completion { box-sizing: border-box; display: flex; align-items: center; gap: 8px;
+  width: 100%; max-width: 560px; min-height: 48px; padding: 8px 8px 8px 12px;
+  margin: 8px auto 0; border-radius: 12px; background: var(--card); color: var(--font-primary); }
+.task-completion__text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; line-height: 18px; }
+.task-completion > :is(svg, .hm-symbol) { flex-shrink: 0; color: var(--brand); }
+.task-completion .btn { padding-inline: 8px; white-space: nowrap; color: var(--brand); }
+.discover-completion { margin-block: 8px; }
 
 /* Match the app's solid floating-tab fallback when material is disabled. */
 .device:is([data-light-effect="off"], [data-mat-type="none"]) .tabbar__bar {

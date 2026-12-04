@@ -60,26 +60,36 @@ function MiniBrowser(props) {
 
 function DiscoverScreen(props) {
   const {
-    address, onAddressChange, onOpen, onPaste,
+    address, onAddressChange, onOpen, onPaste, resultsOpen, onShowResults, onBack,
     images, selectedIds, onToggle, onSelectAll, onInvert, onClearAll,
     mode, onModeChange, onDownload,
-    scanning, onRescan, notice,
+    scanning, onRescan, notice, completionNotice, onNoticeAction, onNoticeDismiss,
+    pictureQuality, onPictureQuality, scannedQuality, downloadLocation,
     grip, hand, onFlipHand,
   } = props;
 
   const selectedCount = selectedIds.length;
+  const [selectionOnly, setSelectionOnly] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewLocation, setReviewLocation] = useState(downloadLocation);
+  const visibleImages = selectionOnly ? images.filter((image) => selectedIds.includes(image.id)) : images;
+  const visibleIds = visibleImages.map((image) => image.id);
+  const hiddenSelectedCount = selectedIds.filter((id) => !visibleIds.includes(id)).length;
   const selectedBytes = images
     .filter((image) => selectedIds.indexOf(image.id) >= 0)
     .reduce((sum, image) => sum + image.size, 0);
 
   return (
-    <div className="screen fade-swap" data-screen-label="发现" data-titlebar="secondary">
+    <div className="screen fade-swap" data-screen-label={resultsOpen ? '查看图片' : '发现'}
+      data-titlebar={resultsOpen ? 'normal' : 'secondary'}>
       <Titlebar
-        title="发现"
-        subtitle={scanning ? '正在扫描当前网页…' : undefined}
+        title={resultsOpen ? '查看图片' : '发现'}
+        subtitle={!resultsOpen && scanning ? '正在扫描当前网页…' : undefined}
+        onBack={resultsOpen ? onBack : undefined}
       />
 
       <div className="scroll">
+        {!resultsOpen ? <React.Fragment>
         <SearchPill
           value={address}
           placeholder="输入网页或图片链接"
@@ -99,14 +109,48 @@ function DiscoverScreen(props) {
           onRescan={onRescan}
         />
 
+        <Btn variant="primary" icon="image" onClick={onShowResults}>查看图片 · {images.length} 张</Btn>
+        </React.Fragment> : null}
+
+        {resultsOpen ? <React.Fragment>
+
+        {scannedQuality !== pictureQuality ? <div className="hintrow" lang="zh">
+          <span>取图方式已改变，当前结果仍按旧方式显示。</span>
+          <Btn variant="tonal" onClick={onRescan}>重新扫描以应用</Btn>
+        </div> : null}
+        <div className="hintrow" lang="zh">
+          <span>取图方式</span>
+          <select className="setting-select" value={pictureQuality}
+            onChange={(event) => onPictureQuality(event.target.value)}>
+            <option value="original">原图优先</option>
+            <option value="display">网页显示图</option>
+            <option value="all">全部</option>
+          </select>
+        </div>
+
         <div>
-          <SectionHead title="选择要下载的图片" meta={selectedCount > 0 ? '已选 ' + selectedCount : images.length + ' 张'}>
-            <button className="text-link" type="button" onClick={onSelectAll}>全选</button>
-            <button className="text-link" type="button" onClick={onInvert} disabled={images.length === 0}>反选</button>
-            <button className="text-link" type="button" onClick={onClearAll} disabled={selectedCount === 0}>清空</button>
+          <SectionHead title="选择要下载的图片" meta={selectedCount > 0 ? '已选 ' + selectedCount : images.length + ' 张'} />
+          <SectionHead>
+            <button className="text-link" type="button" onClick={() => onSelectAll(visibleIds)}>全选当前</button>
+            <button className="text-link" type="button" onClick={() => onInvert(visibleIds)} disabled={visibleImages.length === 0}>反选当前</button>
+            <button className="text-link" type="button" onClick={() => { setSelectionOnly(false); onClearAll(); }} disabled={selectedCount === 0}>清空全部</button>
           </SectionHead>
+          {selectedCount > 0 || selectionOnly ? <div className="hintrow" lang="zh">
+            <span>共选 {selectedCount} 张，其中 {hiddenSelectedCount} 张不在当前结果</span>
+            <button className="text-link" type="button" onClick={() => setSelectionOnly(!selectionOnly)}>
+              {selectionOnly ? '查看全部图片' : '查看已选'}
+            </button>
+          </div> : null}
+          {completionNotice ? <div className="task-completion discover-completion" role="status">
+            <Icon name="checkCircle" size={20} />
+            <span className="task-completion__text">{completionNotice}</span>
+            <button className="btn btn--sm" onClick={onNoticeAction}>查看</button>
+            <button className="iconbtn iconbtn--sm" aria-label="关闭提示" onClick={onNoticeDismiss}>
+              <Icon name="close" size={16} />
+            </button>
+          </div> : null}
           <div className="grid-images">
-            {images.map((image, index) =>
+            {visibleImages.map((image, index) =>
               <ImageTile
                 key={image.id}
                 image={image}
@@ -122,9 +166,13 @@ function DiscoverScreen(props) {
           <Icon name="sparkle" size={14} stroke={1.8} />
           <span>扫描只读取当前页面的图片地址；滚动页面后重新扫描可以发现更多。</span>
         </div>
+        <div className="hintrow" lang="zh">
+          <span>保存位置在加入任务时固定，之后修改默认位置只影响新任务；ZIP 不存入系统相册。</span>
+        </div>
+        </React.Fragment> : null}
       </div>
 
-      {grip ?
+      {resultsOpen && grip ?
         <button
           type="button"
           className="grip-chip"
@@ -137,7 +185,7 @@ function DiscoverScreen(props) {
           <span lang="zh">握姿 · <strong>{hand === 'left' ? '左手' : '右手'}</strong></span>
         </button> : null}
 
-      {selectedCount > 0 ?
+      {resultsOpen && selectedCount > 0 ?
         <div className={'dock' + (grip && hand === 'left' ? ' dock--hand-left' : '')} data-component="selection-dock">
           <span className="dock__count">
             <span className="dock__num tnum" lang="zh">已选 {selectedCount} 张</span>
@@ -158,11 +206,28 @@ function DiscoverScreen(props) {
           <Btn
             variant="primary"
             icon="download"
-            onClick={onDownload}
+            onClick={() => { setReviewLocation(downloadLocation); setReviewOpen(true); }}
           >
             下载
           </Btn>
         </div> : null}
+      {resultsOpen && reviewOpen ? <Sheet title="确认下载" onClose={() => setReviewOpen(false)}>
+        <p className="sheet__body" lang="zh">已选 {selectedCount} 张 · {mode === 'zip' ? '打包 ZIP' : '单独文件'}</p>
+        <div className="setting-inline" lang="zh">
+          <span>本次保存位置</span>
+          <select className="setting-select" value={reviewLocation}
+            onChange={(event) => setReviewLocation(event.target.value)}>
+            <option value="app">应用文件</option>
+            <option value="gallery">系统相册</option>
+            <option value="custom">自定义目录</option>
+          </select>
+        </div>
+        <p className="sheet__body" lang="zh">应用内始终保留原件；本次选择不改变默认设置。{mode === 'zip' && reviewLocation === 'gallery' ? 'ZIP 留在应用内。' : ''}</p>
+        <div className="dialog__actions">
+          <Btn variant="ghost" onClick={() => setReviewOpen(false)}>取消</Btn>
+          <Btn variant="primary" onClick={() => { setReviewOpen(false); onDownload(reviewLocation); }}>确认加入任务</Btn>
+        </div>
+      </Sheet> : null}
     </div>
   );
 }

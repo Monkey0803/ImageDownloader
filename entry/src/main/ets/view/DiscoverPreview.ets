@@ -19,6 +19,7 @@ import { PreviewBrowser, PreviewShellState } from './PreviewBrowser';
 export struct DiscoverPreview {
   private orientation: PreviewOrientation = new PreviewOrientation();
   private foldListener: () => void = (): void => { this.orientation.reapplyOnFoldChange(); };
+  private immersiveActive: boolean = false;
   @Require @Param panels: PreviewOverlayState;
   @Param foreground: boolean = true;
   @Require @Param discover: DiscoverViewModel;
@@ -63,6 +64,8 @@ export struct DiscoverPreview {
 
   @Monitor('foreground')
   private onForegroundChanged(monitor: IMonitor): void {
+    if (this.foreground) { this.activateImmersion(); }
+    else { this.deactivateImmersion(); }
     if (!this.foreground) { this.discover.suspendInspection(); }
     else if (this.discover.previewUri.length === 0 && this.discover.previewFailure !== 'cancelled') { this.inspectCurrent(); }
   }
@@ -148,10 +151,7 @@ export struct DiscoverPreview {
   }
 
   aboutToAppear(): void {
-    const context: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    this.orientation.enter(context);
-    foldState.subscribe(this.foldListener);
-    SystemBars.enter('discover-preview', context);
+    if (this.foreground) { this.activateImmersion(); }
     this.browseIds = this.ids.slice();
     this.discover.setPreviewOrder(this.browseIds);
     const at: number = this.browseIds.indexOf(this.startId);
@@ -163,9 +163,24 @@ export struct DiscoverPreview {
 
   aboutToDisappear(): void {
     this.showPoster('');
+    this.deactivateImmersion();
+  }
+
+  private activateImmersion(): void {
+    if (this.immersiveActive) { return; }
+    const context: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    this.orientation.enter(context);
+    foldState.subscribe(this.foldListener);
+    SystemBars.enter('discover-preview', context);
+    this.immersiveActive = true;
+  }
+
+  private deactivateImmersion(): void {
+    if (!this.immersiveActive) { return; }
     foldState.unsubscribe(this.foldListener);
     this.orientation.leave();
     SystemBars.leave('discover-preview', this.getUIContext().getHostContext() as common.UIAbilityContext);
+    this.immersiveActive = false;
   }
 
   private current(): PictureItem | undefined {
@@ -240,7 +255,7 @@ export struct DiscoverPreview {
           : this.discover.downloadState(item) === 'completed' ? '重新下载原文件' : '下载原文件',
           variant: ['size', 'decode'].includes(this.discover.previewFailure) ? 'primary' : 'tonal',
           active: this.discover.downloadState(item) !== 'active',
-          onAction: (): void => { this.discover.requestInspectedDownload(); } })
+          onAction: (): void => { this.panels.reset(); this.discover.requestInspectedDownload(); } })
       }
       if (!this.discover.previewLoading && this.hasSourcePage(item)) {
         PreviewButton({ label: this.discover.previewFailure === 'login' ? '前往来源页确认登录' : '查看来源页', variant: 'tonal',
@@ -365,7 +380,7 @@ export struct DiscoverPreview {
             icon: 'download', small: true,
             variant: this.discover.downloadState(this.current()!) === 'active' ? 'tonal' : 'primary',
             active: this.discover.downloadState(this.current()!) !== 'active',
-            onAction: (): void => { this.discover.requestInspectedDownload(); } })
+            onAction: (): void => { this.panels.reset(); this.discover.requestInspectedDownload(); } })
           Row({ space: Space.s8 }) {
             PictureSelectionButton({ selected: this.current()!.selected, diameter: 44,
               unselectedTone: Palette.white,
@@ -378,7 +393,7 @@ export struct DiscoverPreview {
         if (this.discover.previewEligibleCount(this.ids) > 0) {
           PreviewButton({ label: (this.discover.mode === 'zip' ? '打包已选 ' : '下载已选 ')
             + this.discover.previewEligibleCount(this.ids).toString(), small: true, variant: 'tonal',
-            onAction: (): void => { this.discover.downloadPreviewSelection(this.ids); } })
+            onAction: (): void => { this.panels.reset(); this.discover.openPreviewSelectionReview(this.ids); } })
         } else if (this.selectedIds().length > 0) {
           Text('所选图片已下载或正在下载')
             .fontSize(Font.aux).fontColor('#B3FFFFFF')

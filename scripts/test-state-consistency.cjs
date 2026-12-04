@@ -159,3 +159,33 @@ test('active notice failures still use the fallback', async () => {
   const h = noticeHarness(); h.latch.present('visible'); h.pending[0].reject({ code: 42 }); await settle();
   assert.deepEqual(h.fallback, ['visible']);
 });
+
+
+test('inline completion updates retain shared state without opening a platform dialog', async () => {
+  const h = noticeHarness();
+  h.latch.suspend();
+  h.latch.present('1 张图片已保存到图库', 'library');
+  h.latch.present('2 张图片已保存到图库', 'library');
+  assert.equal(h.pending.length, 0);
+  assert.equal(h.latch.text, '2 张图片已保存到图库');
+  assert.equal(h.latch.label(), '查看');
+  h.latch.resume();
+  assert.equal(h.pending.length, 1, 'leaving tasks presents the same latest notice');
+  h.pending[0].options.builder();
+  assert.deepEqual(h.rendered, ['2 张图片已保存到图库']);
+  h.pending[0].resolve(1); await settle(); h.latch.release();
+});
+
+test('moving an in-flight popup inline closes its stale dialog and dismiss prevents resurrection', async () => {
+  const h = noticeHarness();
+  h.latch.present('已保存', 'library');
+  h.latch.suspend();
+  h.pending[0].resolve(7); await settle();
+  assert.deepEqual(h.closed, [7]);
+  assert.equal(h.pending.length, 1);
+  assert.equal(h.latch.text, '已保存');
+  h.latch.dismiss();
+  h.latch.resume();
+  assert.equal(h.latch.text, ''); assert.equal(h.latch.action, '');
+  assert.equal(h.pending.length, 1, 'a dismissed inline notice stays dismissed across tab changes');
+});

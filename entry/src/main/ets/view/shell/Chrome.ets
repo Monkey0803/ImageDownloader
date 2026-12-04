@@ -4,7 +4,6 @@ import { MaterialController } from '../../service/MaterialController';
 import { Font, Layout, Palette, Radius, Shadow, Space } from '../../theme/Tokens';
 import { ScreenMetrics } from '../../theme/Metrics';
 import { Glyph } from '../Icons';
-import { AppSheet } from '../AppSheet';
 import { MODE_LABELS, PillButton } from '../Widgets';
 import { AppSegmentButton, segmentCapsuleWidth } from '../AppSegmentButton';
 import { SCREEN_INSETS } from '../../theme/Metrics';
@@ -27,59 +26,6 @@ import { SCREEN_INSETS } from '../../theme/Metrics';
 export struct SelectionDock {
   @Require @Param discover: DiscoverViewModel;
   @Require @Param device: DeviceViewModel;
-  @Local private reviewOpen: boolean = false;
-  @Local private reviewSignature: string = '';
-  @Local private reviewChanged: boolean = false;
-
-  @Builder
-  private reviewSheet() {
-    Column({ space: Space.s12 }) {
-      Text('确认下载').fontSize(Font.body).fontWeight(FontWeight.Bold).fontColor(Palette.fontPrimary)
-      Text('已选 ' + this.discover.selectedTotal.toString() + ' 张 · 可加入 '
-        + this.discover.reviewResult().added.toString() + ' 张 · 跳过 '
-        + this.discover.reviewResult().skipped().toString() + ' 张')
-        .fontSize(Font.aux).fontColor(Palette.fontSecondary)
-      Text('方式：' + (this.discover.mode === 'zip' ? '打包 ZIP' : '单独文件')
-        + ' · 位置：' + this.discover.destinationLabel())
-        .fontSize(Font.aux).fontColor(Palette.fontSecondary)
-      if (this.discover.reviewResult().skipped() > 0) {
-        Text('跳过：' + this.discover.skippedSummary())
-          .fontSize(Font.caption).fontColor(Palette.fontTertiary).maxLines(2)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-        PillButton({ label: '查看已下载那张', variant: 'ghost', small: true,
-          onAction: (): void => {
-            this.reviewOpen = false;
-            this.discover.locateSkipped();
-          } })
-      }
-      if (this.discover.mode === 'zip' && this.discover.selectedLivePhotoCount() > 0) {
-        Text('实况照片包将单独下载，不放入 ZIP。')
-          .fontSize(Font.caption).fontColor(Palette.fontSecondary)
-      }
-      Text('预计文件名：' + (this.discover.namePreview().slice(0, 3).join('、') || '无可加入文件'))
-        .fontSize(Font.caption).fontColor(Palette.fontTertiary).maxLines(3)
-      if (this.reviewChanged) {
-        Text('选择或任务状态已变化，请核对更新后的结果后再次确认。')
-          .fontSize(Font.caption).fontColor(Palette.warning)
-      }
-      Row({ space: Space.s8 }) {
-        PillButton({ label: '返回选图', variant: 'ghost',
-          onAction: (): void => { this.reviewOpen = false; } })
-        PillButton({ label: '确认加入任务', variant: 'primary',
-          active: this.discover.reviewResult().added > 0,
-          onAction: (): void => {
-            const current: string = this.discover.reviewSignature();
-            if (current !== this.reviewSignature) {
-              this.reviewSignature = current;
-              this.reviewChanged = true;
-              return;
-            }
-            this.reviewOpen = false;
-            this.discover.enqueue();
-          } })
-      }.width('100%')
-    }.width('100%').alignItems(HorizontalAlign.Start).padding(Space.s16)
-  }
 
   build() {
     Stack() {
@@ -119,9 +65,7 @@ export struct SelectionDock {
         icon: 'download',
         active: this.discover.eligibleSelectedCount() > 0,
         onAction: (): void => {
-          this.reviewSignature = this.discover.reviewSignature();
-          this.reviewChanged = false;
-          this.reviewOpen = true;
+          this.discover.openSelectionReview();
         }
       })
     }
@@ -144,14 +88,6 @@ export struct SelectionDock {
     // 而且这层满屏节点是默认 HitTestMode.Default，会把下面 Scroll 的触摸全部吃掉 —— 结果页
     // 选中一张图后就滑不动。0×0 宿主把半模态从布局里摘出来：只负责挂 sheet，不参与尺寸计算。
     // 见 AGENT.md 坑 23。
-    Column() {
-      AppSheet({ visible: this.reviewOpen, initialSize: SheetSize.FIT_CONTENT,
-        useMaterial: false, onDismiss: (): void => { this.reviewOpen = false; } }) {
-        this.reviewSheet()
-      }
-    }
-    .width(0)
-    .height(0)
     }.width('100%')
   }
 }

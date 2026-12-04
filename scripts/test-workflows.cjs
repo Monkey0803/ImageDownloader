@@ -507,12 +507,14 @@ function discoveryPreviewHarness() {
   const { DownloadAdmission } = loader()(path.join(source, 'service/DownloadAdmission.ets'));
   mocks[path.join(source, 'service/DownloadAdmission.ets')] = loader()(path.join(source, 'service/DownloadAdmission.ets'));
   mocks[path.join(source, 'service/PictureFilters.ets')] = loader()(path.join(source, 'service/PictureFilters.ets'));
+  mocks[path.join(source, 'model/SettingsOptions.ets')] = loader()(path.join(source, 'model/SettingsOptions.ets'));
   const existingFiles = new Set();
-  const store = { downloads: [], exists: (file) => existingFiles.has(file),
-    add: (pictures, url, title, zip, allowCompleted = false) => {
+  const store = { downloads: [], downloadLocation: 'app', customDirUri: '', customDirName: '',
+    exists: (file) => existingFiles.has(file),
+    add: (pictures, url, title, zip, allowCompleted = false, nameMode = 'original', destination) => {
       const plan = DownloadAdmission.plan(pictures, store.downloads, store.exists, allowCompleted);
       if (plan.result.added > 0) {
-        queued.push([plan.items, url, title, zip, allowCompleted]);
+        queued.push([plan.items, url, title, zip, allowCompleted, nameMode, destination]);
         for (const picture of plan.items) {
           store.downloads.push({ url: picture.url, kind: picture.kind, status: 'queued', path: '' });
         }
@@ -527,7 +529,15 @@ function discoveryPreviewHarness() {
   } };
   mocks[path.join(source, 'service/SizeArbiter.ets')] = { SizeArbiter: { measure: async () => 42 } };
   mocks[path.join(source, 'service/PictureFactory.ets')] = {
-    PictureFactory: { fromUrl: (url) => ({ url, selected: true }) }
+    PictureFactory: { fromUrl: (url) => ({ url, selected: true }),
+      merge: (existing, images) => {
+        const byUrl = new Map(existing.map((item) => [item.url, item]));
+        for (const image of images) {
+          if (!byUrl.has(image.url)) byUrl.set(image.url,
+            { uid: image.url, url: image.url, name: image.url, kind: 'image', selected: false });
+        }
+        return [...byUrl.values()];
+      } }
   };
   const VM = loader(mocks)(filename).DiscoverViewModel;
   const vm = new VM();
@@ -979,8 +989,6 @@ test('download admission skips active and saved files, but permits an explicit n
 
 test('discovery shows saved state, filters new results, and confirms a new copy', () => {
   const h = discoveryPreviewHarness();
-  let confirmAction;
-  h.vm.ui.confirm = (_title, _message, _confirm, action) => { confirmAction = action; };
   h.store.downloads.push({ url: 'https://image/a', kind: 'image', status: 'completed', path: '/saved' });
   h.existingFiles.add('/saved');
   h.vm.syncDownloads();
@@ -994,11 +1002,51 @@ test('discovery shows saved state, filters new results, and confirms a new copy'
   h.vm.inspectedUid = 'a';
   h.vm.requestInspectedDownload();
   assert.equal(h.queued.length, 0);
-  assert.equal(typeof confirmAction, 'function');
-  confirmAction();
+  assert.equal(h.vm.reviewKind, 'inspected');
+  h.vm.confirmReview();
   assert.equal(h.queued.length, 1);
   assert.equal(h.queued[0][4], true);
   assert.equal(h.queued[0][0][0].url, 'https://image/a');
+});
+
+test('quality rescan swaps results only on success and preserves matching selections', () => {
+  const h = discoveryPreviewHarness();
+  h.vm.history = [{ url: h.vm.pageUrl, title: h.vm.pageTitle }];
+  const messages = [];
+  h.vm.ui.say = (message) => messages.push(message);
+  h.vm.stopExpansion = () => {};
+  h.vm.closeInspection = () => {};
+  let events;
+  h.vm.scanner = { start: (_browser, _quality, callbacks) => { events = callbacks; }, invalidate: () => {} };
+  h.vm.pictures[0].selected = true;
+  h.vm.scannedQuality = 'original';
+  assert.equal(h.vm.needsQualityRescan('display'), true);
+  h.vm.scan('display', true);
+  events.onError('network unavailable');
+  assert.equal(h.vm.pictures.length, 2);
+  assert.equal(h.vm.scannedQuality, 'original');
+  h.vm.scan('display', true);
+  events.onProgress({ images: [{ url: 'https://image/b' }, { url: 'https://image/c' }] });
+  events.onSettled(2);
+  assert.deepEqual(h.vm.pictures.map((item) => item.url), ['https://image/b', 'https://image/c']);
+  assert.equal(h.vm.pictures[0].selected, true);
+  assert.equal(h.vm.pictures[1].selected, false);
+  assert.equal(h.vm.rescanLostSelection, 1);
+  assert.equal(h.vm.scannedQuality, 'display');
+  assert.equal(h.vm.needsQualityRescan('display'), false);
+  assert.ok(messages.some((message) => message.includes('1 张原选择')));
+});
+
+test('one-time review changes the queued target without changing the default', async () => {
+  const h = discoveryPreviewHarness();
+  h.vm.openSelectionReview();
+  assert.equal(h.vm.reviewLocation, 'app');
+  await h.vm.pickReviewLocation(1);
+  assert.equal(h.vm.reviewLocation, 'gallery');
+  h.vm.confirmReview();
+  assert.equal(h.queued.length, 1);
+  assert.equal(h.queued[0][6].location, 'gallery');
+  assert.equal(h.store.downloadLocation, 'app');
 });
 
 test('discovery does not create an empty ZIP when every selected picture is saved', () => {
@@ -1619,4 +1667,86 @@ test('1000 same-name admissions advance collision suffixes instead of restarting
     assert.equal(name, i === 0 ? 'same.jpg' : 'same (' + (i + 1) + ').jpg');
   }
   assert.ok(probes <= 3000, 'collision probes should scale linearly; got ' + probes);
+});
+
+test('clearing discover selection also clears pictures hidden by a filter', () => {
+  const { vm } = discoveryPreviewHarness();
+  vm.pictures[0].selected = true;
+  vm.filterText = 'b.png';
+  assert.deepEqual(vm.visiblePictures.map(p => p.uid), ['b']);
+  vm.selectAll(false);
+  assert.equal(vm.selectedTotal, 0);
+  assert.ok(vm.pictures.every(p => !p.selected));
+});
+
+test('discover selection reports hidden choices and can show all selected pictures', () => {
+  const { vm } = discoveryPreviewHarness();
+  vm.pictures[0].selected = true;
+  vm.filterText = 'b.png';
+  assert.equal(vm.hiddenSelectedCount, 1);
+  vm.scroller = { scrollTo: () => {} };
+  global.Curve = { FastOutSlowIn: 1 };
+  vm.showSelected();
+  assert.deepEqual(vm.visiblePictures.map(p => p.uid), ['a', 'b']);
+  vm.togglePicture('a');
+  assert.deepEqual(vm.visiblePictures.map(p => p.uid), ['b']);
+  assert.equal(vm.flowRows.totalCount(), 2);
+  assert.equal(vm.flowRows.getData(1).picture.uid, 'b');
+  assert.equal(vm.selectedTotal, 1);
+  vm.selectAll(false);
+  assert.equal(vm.selectionOnly, false);
+  assert.equal(vm.visiblePictures.length, 2);
+});
+
+test('select all and invert affect current discover results while retaining hidden choices', () => {
+  const { vm } = discoveryPreviewHarness();
+  vm.pictures[0].selected = true; vm.pictures[1].selected = false;
+  vm.filterText = 'b.png';
+  vm.selectAll(true);
+  assert.equal(vm.selectedTotal, 2);
+  assert.equal(vm.hiddenSelectedCount, 1);
+  vm.invertSelection();
+  assert.equal(vm.pictures[0].selected, true);
+  assert.equal(vm.pictures[1].selected, false);
+  assert.equal(vm.hiddenSelectedCount, 1);
+  vm.clearFilters();
+  assert.equal(vm.hiddenSelectedCount, 0);
+});
+
+test('ZIP confirmation distinguishes a local archive from album delivery of Live Photos', () => {
+  const h = discoveryPreviewHarness();
+  h.store.downloadLocation = 'gallery'; h.vm.mode = 'zip';
+  assert.match(h.vm.destinationLabel(), /ZIP.*应用内/);
+  h.vm.pictures[1].kind = 'livephoto';
+  assert.match(h.vm.destinationLabel(), /实况.*系统相册/);
+});
+
+test('hidden selection follows format, orientation and already-downloaded filters', () => {
+  const h = discoveryPreviewHarness(); const { vm } = h;
+  Object.assign(vm.pictures[0], { url: 'https://image/a.jpg', width: 1200, height: 800, selected: true });
+  Object.assign(vm.pictures[1], { url: 'https://image/b.png', width: 800, height: 1200, selected: true });
+  vm.filterFormat = 'jpg';
+  assert.equal(vm.hiddenSelectedCount, 1);
+  vm.clearFilters(); vm.quickFilter = 'portrait';
+  assert.deepEqual(vm.visiblePictures.map(p => p.uid), ['b']);
+  assert.equal(vm.hiddenSelectedCount, 1);
+  vm.selectAll(false);
+  assert.equal(vm.selectedTotal, 0);
+  vm.clearFilters(); vm.pictures.forEach(p => { p.selected = true; });
+  h.store.downloads = [{ id: 'saved', url: 'https://image/a.jpg', kind: 'image', status: 'completed', path: '/saved' }];
+  h.existingFiles.add('/saved'); vm.syncDownloads(); vm.onlyNew = true;
+  assert.deepEqual(vm.visiblePictures.map(p => p.uid), ['b']);
+  assert.equal(vm.hiddenSelectedCount, 1);
+  vm.selectAll(false); assert.equal(vm.selectedTotal, 0);
+});
+
+test('a new webpage exits selected-only mode so fresh scan results remain visible', () => {
+  const { vm } = discoveryPreviewHarness();
+  vm.selectionOnly = true;
+  vm.scanner = { invalidate: () => {} }; vm.expansion = { stop: () => {} };
+  vm.navigationStarted();
+  vm.pictures = [{ uid: 'new', url: 'https://image/new.png', name: 'new.png', kind: 'image',
+    selected: false, width: 800, height: 1200 }];
+  assert.equal(vm.selectionOnly, false);
+  assert.deepEqual(vm.visiblePictures.map(p => p.uid), ['new']);
 });

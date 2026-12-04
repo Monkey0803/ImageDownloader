@@ -174,6 +174,8 @@ export struct IconButton {
  */
 @ComponentV2
 export struct PersistentNotice {
+  /** 内嵌模式由自身绘制实色表面；浮窗模式仍由系统容器提供材质。 */
+  @Param inline: boolean = false;
   @Param text: string = '';
   /** 可选的主动作（例如「查看」刚保存的图片）；空串表示只有关闭。 */
   @Param actionLabel: string = '';
@@ -190,7 +192,7 @@ export struct PersistentNotice {
   private hasAction(): boolean { return this.actionLabel.length > 0; }
 
   build() {
-    Row({ space: Space.s12 }) {
+    Row({ space: this.inline ? Space.s8 : Space.s12 }) {
       Stack() {
         Glyph({ glyph: this.hasAction() ? 'checkCircle' : 'alert', glyphSize: 20,
           glyphTone: this.hasAction() ? Palette.brand : Palette.warning, glyphWeight: 1.8 })
@@ -203,9 +205,9 @@ export struct PersistentNotice {
       Text(this.text)
         .fontSize(Font.aux)
         .lineHeight(Font.auxLine)
-        .fontColor(TransparentGlass.foreground())
+        .fontColor(this.inline ? Palette.fontPrimary : TransparentGlass.foreground())
         .layoutWeight(1)
-        .maxLines(2)
+        .maxLines(this.inline ? undefined : 2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       if (this.hasAction()) {
         Text(this.actionLabel)
@@ -221,10 +223,12 @@ export struct PersistentNotice {
           .onClick((): void => { this.onAction(); })
       }
       IconButton({ glyph: 'close', glyphSize: 16, diameter: 32, plain: true,
-        tone: TransparentGlass.foreground(), accessibilityLabel: '关闭提示', onAction: this.onDismiss })
+        tone: this.inline ? Palette.fontPrimary : TransparentGlass.foreground(), accessibilityLabel: '关闭提示', onAction: this.onDismiss })
     }
     .width(this.cardWidth > 0 ? this.cardWidth : '100%')
-    .constraintSize({ minHeight: Control.row })
+    .constraintSize({ minHeight: Control.row, maxWidth: this.inline ? Control.noticeMax : undefined })
+    .backgroundColor(this.inline ? Palette.card : Color.Transparent)
+    .borderRadius(this.inline ? Radius.r12 : 0)
     .padding({ left: Space.s12, right: Space.s8, top: Space.s8, bottom: Space.s8 })
   }
 }

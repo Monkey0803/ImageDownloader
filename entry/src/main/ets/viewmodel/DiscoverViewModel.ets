@@ -5,6 +5,9 @@ import { DownloadItem, PictureItem } from '../model/Models';
 import { PreviewAsset } from '../model/PreviewAsset';
 import { TAB_TASKS } from '../model/Navigation';
 import { DownloadStore } from '../service/DownloadStore';
+import { DeliveryTarget } from '../service/Delivery';
+import { pickFolder, FolderChoice } from '../service/FileActions';
+import { DOWNLOAD_LOCATIONS } from '../model/SettingsOptions';
 import { AdmissionResult, DownloadAdmission, DownloadPresence, DownloadPresenceIndex } from '../service/DownloadAdmission';
 import { LIBRARY_CATALOG } from '../service/LibraryCatalog';
 import { BrowserCollection, BrowserData, BrowserEntry } from '../service/BrowserCollection';
@@ -147,8 +150,24 @@ export class DiscoverViewModel {
   @Trace filterUrl: string = '';
   @Trace filterText: string = '';
   @Trace onlyNew: boolean = false;
+  @Trace selectionOnly: boolean = false;
   @Trace sortOrder: string = 'page';
   @Trace nameMode: string = 'original';
+  @Trace reviewKind: string = '';
+  @Trace reviewLocation: string = 'app';
+  @Trace reviewFolderUri: string = '';
+  @Trace reviewFolderName: string = '';
+  @Trace reviewLocationRevision: number = 0;
+  @Trace reviewUrl: string = '';
+  @Trace reviewIds: string[] = [];
+  @Trace reviewAllowCompleted: boolean = false;
+  @Trace reviewChanged: boolean = false;
+  @Trace reviewPicking: boolean = false;
+  @Trace reviewPictureName: string = '';
+  @Trace scannedQuality: string = '';
+  @Trace rescanLostSelection: number = 0;
+  private reviewSignatureAtOpen: string = '';
+  private reviewGeneration: number = 0;
   @Trace downloadSnapshot: DownloadItem[] = [];
   @Trace quickFilter: string = '';
   @Trace batchOpen: boolean = false;
@@ -346,7 +365,7 @@ export class DiscoverViewModel {
     const height: number = PictureFilters.minimum(this.filterHeight);
     const result: PictureItem[] = this.pictures.filter((item: PictureItem): boolean =>
       PictureFilters.matches(item, this.filterFormat, width, height, this.filterUrl, this.quickFilter, this.filterText)
-        && (!this.onlyNew || this.downloadState(item) === 'new'));
+        && (!this.onlyNew || this.downloadState(item) === 'new') && (!this.selectionOnly || item.selected));
     if (this.sortOrder === 'name') { return result.sort((a: PictureItem, b: PictureItem): number =>
       a.name.localeCompare(b.name)); }
     if (this.sortOrder === 'size') { return result.sort((a: PictureItem, b: PictureItem): number =>
@@ -355,7 +374,7 @@ export class DiscoverViewModel {
   }
 
   @Monitor('pictures', 'filterFormat', 'filterWidth', 'filterHeight', 'filterUrl', 'filterText',
-    'onlyNew', 'sortOrder', 'quickFilter', 'downloadSnapshot')
+    'onlyNew', 'selectionOnly', 'sortOrder', 'quickFilter', 'downloadSnapshot')
   private onFlowInputsChanged(monitor: IMonitor): void { this.updateFlowRows(); }
 
   private updateFlowRows(): void {
@@ -430,16 +449,135 @@ export class DiscoverViewModel {
         item.id + ':' + item.status + ':' + item.path).join('|');
   }
 
+  reviewLocationLabel(): string {
+    if (this.reviewLocation === 'custom') { return this.reviewFolderName || '自定义目录'; }
+    return DOWNLOAD_LOCATIONS.label(this.reviewLocation);
+  }
+
+  private destinationText(location: string, folderName: string, zipped: boolean, live: boolean): string {
+    if (location === 'gallery') {
+      if (zipped) { return live ? 'ZIP 留在应用内；实况照片另存到系统相册'
+        : 'ZIP 留在应用内（压缩包不存入系统相册）'; }
+      return '系统相册';
+    }
+    if (location === 'custom') { return folderName || '自定义目录'; }
+    return '应用文件';
+  }
+
+  reviewDestinationLabel(): string {
+    const zipped: boolean = (this.reviewKind === 'selection' || this.reviewKind === 'previewSelection')
+      ? this.mode === 'zip' : this.reviewKind === 'batch' && this.batchReviewZip;
+    const live: boolean = this.reviewKind === 'batch'
+      ? this.batchGroups.some((group: BatchPageGroup): boolean => group.pictures.some((item: PictureItem): boolean =>
+        item.selected && item.kind === 'livephoto'))
+      : this.reviewKind === 'previewSelection'
+        ? this.pictures.some((item: PictureItem): boolean => this.reviewIds.includes(item.uid)
+          && item.selected && item.kind === 'livephoto') : this.selectedLivePhotoCount() > 0;
+    return this.destinationText(this.reviewLocation, this.reviewFolderName, zipped, live);
+  }
+
+  reviewCanSubmit(): boolean {
+    if (this.reviewPicking) { return false; }
+    if (this.reviewKind === 'selection') { return this.reviewResult().added > 0; }
+    if (this.reviewKind === 'batch') { return this.batchEligibleCount > 0 && !this.batchResolving; }
+    if (this.reviewKind === 'previewSelection') { return this.previewEligibleCount(this.reviewIds) > 0; }
+    return this.reviewKind.length > 0;
+  }
+
+  private startReview(kind: string): void {
+    this.reviewGeneration++;
+    this.reviewPicking = false;
+    if (kind !== 'quick' && kind !== 'inspected') { this.reviewAllowCompleted = false; }
+    this.reviewLocation = DownloadStore.downloadLocation;
+    this.reviewFolderUri = DownloadStore.customDirUri;
+    this.reviewFolderName = DownloadStore.customDirName;
+    this.reviewLocationRevision++;
+    this.reviewChanged = false;
+    this.reviewSignatureAtOpen = this.reviewSignature();
+    this.reviewKind = kind;
+  }
+
+  openSelectionReview(): void { this.startReview('selection'); }
+  openBatchReview(): void { this.startReview('batch'); }
+  openQuickReview(url: string): void {
+    const picture: PictureItem = this.prepareQuickImage(url);
+    this.reviewUrl = picture.url;
+    this.reviewPictureName = picture.name;
+    this.reviewAllowCompleted = this.downloadState(picture) === 'completed';
+    this.startReview('quick');
+  }
+  openInspectedReview(): void {
+    const picture: PictureItem | undefined = this.inspectedPicture;
+    if (picture === undefined) { return; }
+    this.reviewUrl = picture.url;
+    this.reviewPictureName = picture.name;
+    this.reviewAllowCompleted = this.downloadState(picture) === 'completed';
+    this.startReview('inspected');
+  }
+  openPreviewSelectionReview(ids: string[]): void {
+    this.reviewIds = ids.slice();
+    this.startReview('previewSelection');
+  }
+  closeReview(): void { this.reviewGeneration++; this.reviewKind = ''; this.reviewPicking = false; }
+
+  async pickReviewLocation(index: number): Promise<void> {
+    if (index < 0 || index >= DOWNLOAD_LOCATIONS.size()) { return; }
+    const location: string = DOWNLOAD_LOCATIONS.at(index).id;
+    if (location !== 'custom') { this.reviewLocation = location; return; }
+    if (!canIUse('SystemCapability.FileManagement.UserFileService.FolderSelection')) {
+      this.reviewLocationRevision++;
+      this.ui.say('本机不支持选择目录，仍使用' + this.reviewLocationLabel());
+      return;
+    }
+    if (this.reviewPicking) { return; }
+    const generation: number = this.reviewGeneration;
+    this.reviewPicking = true;
+    const choice: FolderChoice = await pickFolder(this.ui.context());
+    if (generation !== this.reviewGeneration || this.reviewKind.length === 0) { return; }
+    this.reviewPicking = false;
+    this.reviewLocationRevision++;
+    if (!choice.ok) {
+      if (choice.message.length > 0) { this.ui.say(choice.message); }
+      return;
+    }
+    this.reviewLocation = 'custom';
+    this.reviewFolderUri = choice.uri;
+    this.reviewFolderName = choice.name;
+    if (choice.message.length > 0) { this.ui.say(choice.message); }
+  }
+
+  private reviewTarget(): DeliveryTarget {
+    const target: DeliveryTarget = new DeliveryTarget();
+    target.location = this.reviewLocation === 'custom' && this.reviewFolderUri.length === 0
+      ? 'app' : this.reviewLocation;
+    target.folderUri = this.reviewLocation === 'custom' ? this.reviewFolderUri : '';
+    return target;
+  }
+
+  confirmReview(): void {
+    const kind: string = this.reviewKind;
+    if (kind.length === 0 || this.reviewPicking) { return; }
+    if (kind === 'selection' && this.reviewSignature() !== this.reviewSignatureAtOpen) {
+      this.reviewSignatureAtOpen = this.reviewSignature();
+      this.reviewChanged = true;
+      return;
+    }
+    const target: DeliveryTarget = this.reviewTarget();
+    this.closeReview();
+    if (kind === 'selection') { this.enqueue(target); }
+    else if (kind === 'batch') { this.confirmBatchReview(target); }
+    else if (kind === 'quick') { this.enqueueQuickImage(this.reviewUrl, target); }
+    else if (kind === 'inspected') { this.downloadInspected(this.reviewAllowCompleted, target); }
+    else if (kind === 'previewSelection') { this.downloadPreviewSelection(this.reviewIds, target); }
+  }
+
   selectedLivePhotoCount(): number {
     return this.pictures.filter((item: PictureItem): boolean => item.selected && item.kind === 'livephoto').length;
   }
 
   destinationLabel(): string {
-    if (DownloadStore.downloadLocation === 'gallery') { return '系统相册'; }
-    if (DownloadStore.downloadLocation === 'custom') {
-      return DownloadStore.customDirName.length > 0 ? DownloadStore.customDirName : '自定义目录';
-    }
-    return '应用文件';
+    return this.destinationText(DownloadStore.downloadLocation, DownloadStore.customDirName,
+      this.mode === 'zip', this.selectedLivePhotoCount() > 0);
   }
 
   batchNamePreview(group: BatchPageGroup): string[] {
@@ -529,6 +667,7 @@ export class DiscoverViewModel {
     this.filterUrl = '';
     this.filterText = '';
     this.onlyNew = false;
+    this.selectionOnly = false;
     this.quickFilter = '';
     this.sortOrder = 'page';
   }
@@ -536,7 +675,19 @@ export class DiscoverViewModel {
   hasFilters(): boolean {
     return this.filterFormat.length > 0 || this.filterWidth.length > 0
       || this.filterHeight.length > 0 || this.filterUrl.trim().length > 0 || this.filterText.trim().length > 0
-      || this.onlyNew || this.quickFilter.length > 0 || this.sortOrder !== 'page';
+      || this.onlyNew || this.selectionOnly || this.quickFilter.length > 0 || this.sortOrder !== 'page';
+  }
+
+  @Computed
+  get hiddenSelectedCount(): number {
+    return this.selectedTotal - this.visiblePictures.filter((item: PictureItem): boolean => item.selected).length;
+  }
+
+  /** Clear narrowing conditions so every selected picture can be inspected before enqueue. */
+  showSelected(): void {
+    this.clearFilters();
+    this.selectionOnly = true;
+    this.scrollToTop();
   }
   /**
    * 选中的张数。头部「已选 N」、底部选择条、返回顶部按钮的落点都读它。
@@ -651,7 +802,7 @@ export class DiscoverViewModel {
     if (this.directLinkActive) { return; }
     if (this.browserProblem.length > 0) { return; }
     if (this.pendingBrowserUrl.length === 0) {
-      this.scan(quality);
+      this.scan(quality, this.needsQualityRescan(quality));
       return;
     }
     const url: string = this.pendingBrowserUrl;
@@ -825,7 +976,7 @@ export class DiscoverViewModel {
   }
 
   /** 二次确认后入队；使用 review 时的模式快照，避免确认期间切换模式造成不一致。 */
-  confirmBatchReview(): void {
+  confirmBatchReview(destination?: DeliveryTarget): void {
     if (this.batchResolving || this.batchHandling || this.batchStage !== 'review') { return; }
     const jobs: BatchPageDownload[] = BatchPageGroups.downloads(this.batchGroups);
     const count: number = this.batchSelectedCount;
@@ -837,7 +988,7 @@ export class DiscoverViewModel {
     let skipped: number = 0;
     for (const job of jobs) {
       const result: AdmissionResult = DownloadStore.add(job.pictures, job.pageUrl, job.title,
-        this.batchReviewZip, false, this.nameMode);
+        this.batchReviewZip, false, this.nameMode, destination);
       added += result.added;
       skipped += result.skipped();
     }
@@ -1124,7 +1275,7 @@ export class DiscoverViewModel {
   }
 
   /** Download this preview's selected range while keeping the overlay and selection intact. */
-  downloadPreviewSelection(ids: string[]): void {
+  downloadPreviewSelection(ids: string[], destination?: DeliveryTarget): void {
     const copies: PictureItem[] = [];
     for (const id of ids) {
       const picture: PictureItem | undefined = this.pictures.find((item: PictureItem): boolean => item.uid === id);
@@ -1142,7 +1293,7 @@ export class DiscoverViewModel {
       return;
     }
     const result: AdmissionResult = DownloadStore.add(copies, this.pageUrl, this.pageTitle,
-      this.mode === 'zip', false, this.nameMode);
+      this.mode === 'zip', false, this.nameMode, destination);
     if (result.added === 0) {
       this.ui.say('所选图片已下载或正在下载，没有新增任务');
       return;
@@ -1154,30 +1305,28 @@ export class DiscoverViewModel {
   }
 
   /** Explicit single-image recovery action; leave the grid selection and ZIP setting untouched. */
-  downloadInspected(allowCompleted: boolean = false): void {
+  downloadInspected(allowCompleted: boolean = false, destination?: DeliveryTarget): void {
     const picture: PictureItem | undefined = this.inspectedPicture;
     if (picture === undefined) { return; }
+    if (destination !== undefined && picture.url !== this.reviewUrl) {
+      this.ui.say('当前预览图片已变化，请重新确认下载');
+      return;
+    }
     const copy: PictureItem = PictureFactory.fromUrl(picture.url);
     copy.name = picture.name;
     copy.kind = picture.kind;
     copy.motionUrl = picture.motionUrl;
     copy.userNamed = picture.userNamed;
     copy.description = picture.description;
-    const result: AdmissionResult = DownloadStore.add([copy], this.pageUrl, this.pageTitle, false, allowCompleted);
+    const result: AdmissionResult = DownloadStore.add([copy], this.pageUrl, this.pageTitle,
+      false, allowCompleted, this.nameMode, destination);
     this.previewDownloadQueued = result.added > 0 || result.skippedActive > 0;
     this.ui.say(result.added > 0 ? '已加入下载任务，完成后可在图库查看'
       : result.skippedActive > 0 ? '这张图片已在下载任务中' : '这张图片已下载，可选择重新下载');
   }
 
   requestInspectedDownload(): void {
-    const picture: PictureItem | undefined = this.inspectedPicture;
-    if (picture === undefined) { return; }
-    if (this.downloadState(picture) === 'completed') {
-      this.ui.confirm('重新下载图片', '将新增一份下载，不覆盖已有文件。', '重新下载',
-        (): void => { this.downloadInspected(true); });
-      return;
-    }
-    this.downloadInspected();
+    this.openInspectedReview();
   }
 
   /** Resolve a long-pressed Web image without changing the user's grid selection. */
@@ -1199,7 +1348,12 @@ export class DiscoverViewModel {
   }
 
   downloadQuickImage(sourceUrl: string): void {
-    const picture: PictureItem = this.prepareQuickImage(sourceUrl);
+    this.openQuickReview(sourceUrl);
+  }
+
+  private enqueueQuickImage(sourceUrl: string, destination: DeliveryTarget): void {
+    const picture: PictureItem | undefined = this.pictures.find((item: PictureItem): boolean => item.url === sourceUrl);
+    if (picture === undefined) { this.ui.say('图片已变化，请重新选择'); return; }
     const enqueue: (allowCompleted: boolean) => void = (allowCompleted: boolean): void => {
       const copy: PictureItem = PictureFactory.fromUrl(picture.url);
       copy.name = picture.name;
@@ -1207,16 +1361,11 @@ export class DiscoverViewModel {
       copy.motionUrl = picture.motionUrl;
       copy.userNamed = picture.userNamed;
       const result: AdmissionResult = DownloadStore.add([copy], this.pageUrl, this.pageTitle,
-        false, allowCompleted, this.nameMode);
+        false, allowCompleted, this.nameMode, destination);
       this.ui.say(result.added > 0 ? '已加入下载任务，完成后可在图库查看'
         : result.skippedActive > 0 ? '这张图片已在下载任务中' : '这张图片已下载');
     };
-    if (this.downloadState(picture) === 'completed') {
-      this.ui.confirm('重新下载图片', '将新增一份下载，不覆盖已有文件。', '重新下载',
-        (): void => { enqueue(true); });
-      return;
-    }
-    enqueue(false);
+    enqueue(this.reviewAllowCompleted);
   }
 
   inspectionSizeLabel(): string {
@@ -1247,6 +1396,7 @@ export class DiscoverViewModel {
     this.address = input;
     this.setBatchPanel(false);
     this.pageUrl = input;
+    this.selectionOnly = false;
     this.pictures = [];
     this.closeInspection();
     this.pendingBrowserUrl = '';
@@ -1316,6 +1466,7 @@ export class DiscoverViewModel {
     this.browserProblem = '';
     this.pageUrl = '';
     this.pageTitle = '';
+    this.selectionOnly = false;
     this.pictures = [];
     this.closeInspection();
   }
@@ -1334,12 +1485,29 @@ export class DiscoverViewModel {
    * `quality` 由调用方从设置里取（DiscoverScreen 直接读 SettingsViewModel）——
    * 扫描器只认档位 id，不认「谁存的档位」。
    */
-  scan(quality: string): void {
+  scan(quality: string, replaceResults: boolean = false): void {
     this.stopExpansion(false);
     this.scanning = true;
+    const selectedUrls: Set<string> = new Set<string>();
+    if (replaceResults) {
+      for (const item of this.pictures) { if (item.selected) { selectedUrls.add(item.url); } }
+    }
+    let fresh: PictureItem[] = [];
+    let freshUrl: string = this.pageUrl;
+    let freshTitle: string = this.pageTitle;
     const events: ScanEvents = {
       onProgress: (data: ScanData): void => {
-        if (data.url !== this.pageUrl) { this.pictures = []; this.closeInspection(); }
+        if (replaceResults) {
+          freshUrl = data.url || freshUrl;
+          freshTitle = data.title || freshTitle;
+          fresh = PictureFactory.merge(fresh, data.images);
+          return;
+        }
+        if (data.url !== this.pageUrl) {
+          this.selectionOnly = false;
+          this.pictures = [];
+          this.closeInspection();
+        }
         this.pageUrl = data.url;
         this.address = data.url;
         this.pageTitle = data.title;
@@ -1351,7 +1519,32 @@ export class DiscoverViewModel {
         },
       onSettled: (total: number): void => {
         this.scanning = false;
-        if (total === 0) {
+        if (replaceResults) {
+          if (fresh.length === 0) {
+            this.ui.say('重新扫描未找到图片，已保留原结果，可重试');
+            return;
+          }
+          let kept: number = 0;
+          for (const item of fresh) {
+            item.selected = selectedUrls.has(item.url);
+            if (item.selected) { kept++; }
+          }
+          this.rescanLostSelection = selectedUrls.size - kept;
+          this.pageUrl = freshUrl;
+          this.address = freshUrl;
+          this.pageTitle = freshTitle;
+          if (freshUrl !== this.history[0]?.url || freshTitle !== this.history[0]?.title) {
+            this.rememberPage(freshUrl, freshTitle);
+          }
+          this.pictures = fresh;
+          this.selectionOnly = false;
+          this.closeInspection();
+          if (this.rescanLostSelection > 0) {
+            this.ui.say('已应用取图方式，' + this.rescanLostSelection.toString() + ' 张原选择不在新结果中');
+          }
+        }
+        this.scannedQuality = quality;
+        if (total === 0 && !replaceResults) {
           this.ui.say('暂未扫描到图片，滚动页面后点刷新可再试');
         }
       },
@@ -1364,6 +1557,11 @@ export class DiscoverViewModel {
       }
     };
     this.scanner.start(this.browser, quality, events, this.address);
+  }
+
+  needsQualityRescan(quality: string): boolean {
+    return !this.directLinkActive && this.pageUrl.startsWith('http') && this.pictures.length > 0
+      && this.scannedQuality.length > 0 && this.scannedQuality !== quality;
   }
 
   /** 页面销毁 / 换页时停掉排队中的重扫（页面没了还继续注入脚本是白跑）。 */
@@ -1463,12 +1661,16 @@ export class DiscoverViewModel {
       return;
     }
     target.selected = !target.selected;
+    if (this.selectionOnly) { this.updateFlowRows(); }
   }
 
   selectAll(selected: boolean): void {
-    for (const item of this.visiblePictures) {
+    const scope: PictureItem[] = selected ? this.visiblePictures : this.pictures;
+    for (const item of scope) {
       item.selected = selected;
     }
+    if (!selected) { this.selectionOnly = false; }
+    if (this.selectionOnly) { this.updateFlowRows(); }
   }
 
   invertSelection(): void {
@@ -1479,13 +1681,14 @@ export class DiscoverViewModel {
     for (const item of this.visiblePictures) {
       item.selected = !item.selected;
     }
-    this.ui.say('已反选，选中 ' + this.selectedTotal.toString() + ' 张');
+    if (this.selectionOnly) { this.updateFlowRows(); }
+    this.ui.say('已反选当前结果，共选中 ' + this.selectedTotal.toString() + ' 张');
   }
 
   // ------------------------------------------------------------------ 入队
 
   /** 把选中的图片交给下载队列；ZIP 模式只是换个打包方式，入队走同一条路。 */
-  enqueue(): void {
+  enqueue(destination?: DeliveryTarget): void {
     if (this.selectedCount() === 0) {
       this.ui.say('请先选择图片');
       return;
@@ -1496,7 +1699,7 @@ export class DiscoverViewModel {
     const liveSelected: boolean = this.pictures.some((item: PictureItem): boolean =>
       item.selected && item.kind === 'livephoto');
     const result: AdmissionResult = DownloadStore.add(this.pictures, this.pageUrl, this.pageTitle,
-      zipMode, false, this.nameMode);
+      zipMode, false, this.nameMode, destination);
     if (result.added === 0) {
       this.ui.say('所选图片已下载或正在下载，没有新增任务');
       return;

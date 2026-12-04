@@ -242,7 +242,7 @@ export class SettingsViewModel {
     const quality: ChoiceOption = PICTURE_QUALITIES.at(index);
     DownloadStore.setPictureQuality(quality.id);
     this.sync();
-    this.ui.say('图片质量已改为「' + quality.label + '」，重新打开网页后生效');
+    this.ui.say('取图方式已改为「' + quality.label + '」，当前网页可重新扫描以应用');
   }
 
   // ------------------------------------------------------------------ 编辑副本科质

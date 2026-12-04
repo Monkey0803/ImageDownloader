@@ -8,6 +8,7 @@ import { AppSegmentButton } from './AppSegmentButton';
 import { Font, Palette, Radius, Space } from '../theme/Tokens';
 import { SCREEN_INSETS, ScreenMetrics } from '../theme/Metrics';
 import { BusinessError } from '@kit.BasicServicesKit';
+import { DownloadReview } from './shell/DownloadReview';
 
 export const BATCH_PAGE_NAME: string = 'batch';
 const NAME_IDS: string[] = ['original', 'numbered'];
@@ -24,12 +25,14 @@ const NAME_OPTIONS: SelectOption[] = NAME_LABELS.map((label: string): SelectOpti
 @ComponentV2
 export struct BatchPagePanel {
   @Require @Param discover: DiscoverViewModel;
-  @Local private preview: PictureItem | undefined = undefined;
-  @Local private previewReferer: string = '';
+  @Param active: boolean = true;
+  @Event onPreview: (picture: PictureItem, referer: string) => void =
+    (picture: PictureItem, referer: string): void => {};
 
   @Builder
   private batchPage() {
     Stack({ alignContent: Alignment.TopStart }) {
+      DownloadReview({ discover: this.discover, active: this.active })
       Web({ src: 'about:blank', controller: this.discover.batchBrowser().controller() })
         .javaScriptAccess(true).domStorageAccess(true).width('100%').height('100%')
         .onControllerAttached((): void => { this.discover.batchBrowser().ready(); })
@@ -57,9 +60,6 @@ export struct BatchPagePanel {
     .width('100%')
     .height('100%')
     .backgroundColor(Palette.bg)
-    .bindContentCover(this.preview !== undefined, this.imagePreview, {
-      onDisappear: (): void => { this.preview = undefined; }
-    })
   }
 
   // ------------------------------------------------------------------ 编辑态
@@ -241,7 +241,7 @@ export struct BatchPagePanel {
         PillButton({ label: '加入任务 · ' + this.discover.batchEligibleCount.toString() + ' 张',
           variant: 'primary', small: true,
           active: this.discover.batchEligibleCount > 0 && !this.discover.batchResolving && !this.discover.batchHandling,
-          onAction: (): void => { this.discover.confirmBatchReview(); } })
+          onAction: (): void => { this.discover.openBatchReview(); } })
       }
       .width('100%')
       .padding({
@@ -282,8 +282,7 @@ export struct BatchPagePanel {
                   fallbackText: picture.kind === 'livephoto' ? '实况照片包' : '预览失败，可尝试下载' })
                   .width(96).height(96).borderRadius(Radius.r6).clip(true)
                   .onClick((): void => {
-                    this.previewReferer = group.kind === 'direct' ? picture.url : group.pageUrl;
-                    this.preview = picture;
+                    this.onPreview(picture, group.kind === 'direct' ? picture.url : group.pageUrl);
                   })
                   .accessibilityText('预览图片 ' + picture.name)
                 PictureSelectionButton({ selected: picture.selected, diameter: 32,
@@ -315,27 +314,30 @@ export struct BatchPagePanel {
 
   // ------------------------------------------------------------------ 预览
 
-  @Builder
-  private imagePreview() {
+  build() {
+    this.batchPage()
+  }
+}
+
+/** Full-screen preview of one image in a batch review. */
+@ComponentV2
+export struct BatchPreview {
+  @Require @Param picture: PictureItem;
+  @Require @Param referer: string;
+  @Event onClose: () => void = (): void => {};
+
+  build() {
     Column({ space: Space.s12 }) {
       Row({ space: Space.s8 }) {
         PillButton({ label: '关闭预览', variant: 'ghost', small: true,
-          onAction: (): void => { this.preview = undefined; } })
-        if (this.preview !== undefined) {
-          PillButton({ label: this.preview.selected ? '取消选择' : '选择图片', variant: 'tonal', small: true,
-            onAction: (): void => { if (this.preview !== undefined) { this.preview.selected = !this.preview.selected; } } })
-        }
+          onAction: (): void => { this.onClose(); } })
+        PillButton({ label: this.picture.selected ? '取消选择' : '选择图片', variant: 'tonal', small: true,
+          onAction: (): void => { this.picture.selected = !this.picture.selected; } })
       }.width('100%')
-      if (this.preview !== undefined) {
-        Thumb({ src: this.preview.url, referer: this.previewReferer, fit: ImageFit.Contain,
-          fallbackText: '预览失败，可返回后重试或尝试下载' }).layoutWeight(1).width('100%')
-        Text(this.preview.name).fontSize(Font.caption).fontColor(Palette.fontSecondary).maxLines(2)
-      }
+      Thumb({ src: this.picture.url, referer: this.referer, fit: ImageFit.Contain,
+        fallbackText: '预览失败，可返回后重试或尝试下载' }).layoutWeight(1).width('100%')
+      Text(this.picture.name).fontSize(Font.caption).fontColor(Palette.fontSecondary).maxLines(2)
     }.width('100%').height('100%').backgroundColor(Palette.bg)
     .padding({ top: SCREEN_INSETS.safeTop + 16, bottom: SCREEN_INSETS.safeBottom + 16, left: 16, right: 16 })
-  }
-
-  build() {
-    this.batchPage()
   }
 }

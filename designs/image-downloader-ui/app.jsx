@@ -67,6 +67,9 @@ function App() {
   /* ---------- chrome ---------- */
   const [tab, setTab] = useState('discover');
   const [settingsCategory, setSettingsCategory] = useState('');
+  const [discoverResultsOpen, setDiscoverResultsOpen] = useState(false);
+  useEffect(() => { if (tab !== 'discover') setDiscoverResultsOpen(false); }, [tab]);
+  useEffect(() => { if (tab !== 'settings') setSettingsCategory(''); }, [tab]);
   const [themeMode, setThemeMode] = useState('system');
   const systemDark = useSystemDark();
   const theme = themeMode === 'system' ? (systemDark ? 'dark' : 'light') : themeMode;
@@ -107,11 +110,20 @@ function App() {
   const [mode, setMode] = useState('single');
   const [scanning, setScanning] = useState(false);
   const [pictureQuality, setPictureQuality] = useState('original');
+  const [scannedQuality, setScannedQuality] = useState('original');
   const [downloadLocation, setDownloadLocation] = useState('app');
   const [wifiOnly, setWifiOnly] = useState(false);
 
   /* ---------- library ---------- */
   const [downloads, setDownloads] = useState(KD.BATCH_TASKS.concat(KD.TASKS));
+  const [completionNotice, setCompletionNotice] = useState('');
+  const completedIds = React.useRef(new Set(downloads.filter(task => task.status === 'completed').map(task => task.id)));
+  useEffect(() => {
+    const current = new Set(downloads.filter(task => task.status === 'completed').map(task => task.id));
+    const added = [...current].filter(id => !completedIds.current.has(id)).length;
+    completedIds.current = current;
+    if (added > 0) setCompletionNotice(added + ' 张图片已保存到图库');
+  }, [downloads]);
   const [batches, setBatches] = useState([KD.BATCH]);
   const [gallery, setGallery] = useState(KD.GALLERY);
   const [zips, setZips] = useState(KD.ZIPS);
@@ -210,9 +222,10 @@ function App() {
     setScanning(true);
     window.setTimeout(() => {
       setScanning(false);
+      setScannedQuality(pictureQuality);
       showNotice('找到 ' + images.length + ' 张图片');
     }, 1400);
-  }, [images.length, showNotice]);
+  }, [images.length, pictureQuality, showNotice]);
 
   const openAddress = () => {
     let input = address.trim();
@@ -241,7 +254,7 @@ function App() {
       prev.indexOf(image.id) >= 0 ? prev.filter((id) => id !== image.id) : prev.concat([image.id]));
   };
 
-  const download = () => {
+  const download = (destination = downloadLocation) => {
     const picked = images.filter((image) => selectedIds.indexOf(image.id) >= 0);
     if (picked.length === 0) { showNotice('请先选择图片'); return; }
     const stamp = Date.now();
@@ -259,6 +272,7 @@ function App() {
         sourcePage: KD.PAGE.url,
         thumb: image.thumb,
         kind: image.kind,
+        deliveryTarget: destination,
       }));
       setBatches((prev) => [{
         id: batchId, name, error: '',
@@ -278,8 +292,9 @@ function App() {
         sourcePage: KD.PAGE.url,
         thumb: image.thumb,
         kind: image.kind,
+        deliveryTarget: destination,
       }));
-      setTasks((prev) => created.concat(prev));
+      setDownloads((prev) => created.concat(prev));
       showNotice('已加入 ' + created.length + ' 个下载任务');
     }
     setSelectedIds([]);
@@ -353,31 +368,43 @@ function App() {
         <DiscoverScreen
           {...screenProps}
           address={address}
+          resultsOpen={discoverResultsOpen}
+          onShowResults={() => setDiscoverResultsOpen(true)}
+          onBack={() => setDiscoverResultsOpen(false)}
           onAddressChange={setAddress}
           onOpen={openAddress}
           onPaste={pasteAddress}
           images={images}
           selectedIds={selectedIds}
           onToggle={toggleImage}
-          onSelectAll={() => setSelectedIds(images.map((image) => image.id))}
-          onInvert={() => setSelectedIds(images
-            .filter((image) => selectedIds.indexOf(image.id) < 0)
-            .map((image) => image.id))}
+          onSelectAll={(ids) => setSelectedIds((previous) => Array.from(new Set(previous.concat(ids))))}
+          onInvert={(ids) => setSelectedIds((previous) => previous.filter((id) => !ids.includes(id))
+            .concat(ids.filter((id) => !previous.includes(id))))}
           onClearAll={() => setSelectedIds([])}
           mode={mode}
           onModeChange={setMode}
           onDownload={download}
+          pictureQuality={pictureQuality}
+          onPictureQuality={setPictureQuality}
+          scannedQuality={scannedQuality}
+          downloadLocation={downloadLocation}
           scanning={scanning}
           onRescan={scan}
           grip={grip}
           hand={hand}
           onFlipHand={() => setHand(hand === 'left' ? 'right' : 'left')}
+          completionNotice={completionNotice}
+          onNoticeDismiss={() => setCompletionNotice('')}
+          onNoticeAction={() => { setCompletionNotice(''); setTab('library'); }}
         /> : null}
 
       {tab === 'tasks' ?
         <TasksScreen
           {...screenProps}
           tasks={tasks}
+          completionNotice={completionNotice}
+          onNoticeDismiss={() => setCompletionNotice('')}
+          onNoticeAction={() => { setCompletionNotice(''); setTab('library'); }}
           batches={batchViews}
           concurrency={concurrency}
           onCancel={cancelTask}
@@ -415,14 +442,14 @@ function App() {
           category={settingsCategory}
           onOpen={setSettingsCategory}
           onBack={() => setSettingsCategory('')}
+          concurrency={concurrency}
+          onConcurrency={setConcurrency}
           pictureQuality={pictureQuality}
           onPictureQuality={setPictureQuality}
           downloadLocation={downloadLocation}
           onDownloadLocation={setDownloadLocation}
           wifiOnly={wifiOnly}
           onWifiOnly={setWifiOnly}
-          concurrency={concurrency}
-          onConcurrency={setConcurrency}
           theme={theme}
           themeMode={themeMode}
           onThemeMode={setThemeMode}
@@ -444,13 +471,13 @@ function App() {
           onClearAll={() => setDialog({ type: 'confirm', payload: { action: 'clear-all' } })}
         /> : null}
 
-      {!settingsCategory ? <TabBar
+      {!(tab === 'discover' && discoverResultsOpen) && !(tab === 'settings' && settingsCategory) ? <TabBar
         items={TAB_ITEMS.map((item) => ({
           ...item,
           badge: item.key === 'tasks' ? activeCount(downloads, batchViews) : 0,
         }))}
         active={tab}
-        onSelect={(next) => { setSettingsCategory(''); setTab(next); }}
+        onSelect={(next) => { setDiscoverResultsOpen(false); setTab(next); }}
       /> : null}
 
       {/* ---------- 防窥保护: content veil + system live view ---------- */}

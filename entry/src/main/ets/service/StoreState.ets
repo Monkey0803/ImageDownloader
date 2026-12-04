@@ -95,6 +95,7 @@ class ZipWire {
 }
 
 class BatchWire {
+  receipt: ReceiptWire = new ReceiptWire();
   id: string = '';
   name: string = '';
   sourcePage: string = '';
@@ -200,6 +201,7 @@ export class StoreState {
     });
     wire.batches = state.batches.map((batch: BatchItem): BatchWire => {
       const out: BatchWire = new BatchWire();
+      out.receipt = ReceiptWire.from(batch.receipt);
       out.id = batch.id;
       out.name = batch.name;
       out.sourcePage = batch.sourcePage;
@@ -257,7 +259,7 @@ export class StoreState {
     // 否则图库会显示成 1970 年。
     safe.downloads = (state.downloads ?? []).map((entry: DownloadItem): DownloadItem => {
       const item: DownloadItem = new DownloadItem();
-      item.receipt = ReceiptWire.restore(entry.receipt);
+      item.receipt = ReceiptWire.restore(entry.receipt, entry.status === 'completed');
       item.recoveryMessage = orString(entry.recoveryMessage, '');
       item.id = orString(entry.id, '');
       item.origin = entry.origin === 'edited' || entry.origin === 'extracted' ? entry.origin : 'download';
@@ -299,7 +301,7 @@ export class StoreState {
 
     safe.zips = (state.zips ?? []).map((entry: ZipItem): ZipItem => {
       const zip: ZipItem = new ZipItem();
-      zip.receipt = ReceiptWire.restore(entry.receipt);
+      zip.receipt = ReceiptWire.restore(entry.receipt, true);
       zip.id = orString(entry.id, '');
       zip.name = orString(entry.name, '');
       zip.path = orString(entry.path, '');
@@ -320,6 +322,7 @@ export class StoreState {
 
     safe.batches = (state.batches ?? []).map((entry: BatchItem): BatchItem => {
       const batch: BatchItem = new BatchItem();
+      batch.receipt = ReceiptWire.restore(entry.receipt);
       batch.id = orString(entry.id, '');
       batch.name = orString(entry.name, '');
       batch.sourcePage = orString(entry.sourcePage, '');

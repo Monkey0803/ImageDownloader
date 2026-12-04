@@ -34,9 +34,11 @@ class EditorRuntimePort implements ImageEditorPort {
   finish: (newId: string) => void = (newId: string): void => {};
 }
 
-@Entry
 @ComponentV2
-struct ImageEditor {
+export struct ImageEditor {
+  @Require @Param sourceId: string;
+  @Event onClose: () => void = (): void => {};
+  @Event onBindBack: (handler: () => boolean) => void = (handler: () => boolean): void => {};
   @Local private vm: ImageEditorViewModel = new ImageEditorViewModel();
   @Local private tool: string = 'crop';
   @Local private color: string = '#FF0000';
@@ -56,6 +58,7 @@ struct ImageEditor {
   @Local private contentTop: number = 0;
 
   aboutToAppear(): void {
+    this.onBindBack((): boolean => this.handleBack());
     const port: EditorRuntimePort = new EditorRuntimePort();
     port.source = (id: string): Promise<AssetStamp> => ImageEditorWorkflow.source(id);
     port.info = (stamp: AssetStamp): Promise<PreviewSize> => ImageEditorWorkflow.info(stamp);
@@ -65,23 +68,22 @@ struct ImageEditor {
     port.finish = (newId: string): void => {
       this.notice = '已保存编辑副本';
       this.leaving = true;
-      this.getUIContext().getRouter().back();
+      this.onClose();
     };
     this.vm.attach(port);
-    const params: ImageEditorParams = this.getUIContext().getRouter().getParams() as ImageEditorParams;
-    const id: string = params?.id ?? '';
+    const id: string = this.sourceId;
     this.vm.load(id).catch((error: Error): void => {
       this.notice = '无法打开图片：' + error.message;
     });
   }
 
-  aboutToDisappear(): void { this.vm.cancel(); }
+  aboutToDisappear(): void { this.onBindBack((): boolean => false); this.vm.cancel(); }
 
   private exit(): void {
     if (this.leaving) { return; }
     if (this.vm.saving) { this.notice = '正在保存编辑副本，请稍候'; return; }
     if (!this.vm.hasChanges) {
-      this.leaving = true; this.vm.cancel(); this.getUIContext().getRouter().back(); return;
+      this.leaving = true; this.vm.cancel(); this.onClose(); return;
     }
     this.getUIContext().showAlertDialog(SheetStyle.confirmation({
       title: '放弃编辑？', message: '当前修改尚未保存。',
@@ -89,12 +91,12 @@ struct ImageEditor {
       systemMaterial: SheetStyle.dialogMaterial(),
       primaryButton: { value: '继续编辑', action: (): void => {} },
       secondaryButton: { value: '放弃修改', action: (): void => {
-        this.leaving = true; this.vm.cancel(); this.getUIContext().getRouter().back();
+        this.leaving = true; this.vm.cancel(); this.onClose();
       } }
     }));
   }
 
-  onBackPress(): boolean {
+  handleBack(): boolean {
     if (!appLock.ready || appLock.locked) { return true; }
     if (this.colorPickerOpen) { this.colorPickerOpen = false; return true; }
     this.exit();
@@ -380,5 +382,28 @@ struct ImageEditor {
     }
     .width('100%').height('100%').backgroundColor(Palette.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+  }
+}
+
+/** Compatibility entry for test-only direct launches; the application uses the HDS destination. */
+@Entry
+@ComponentV2
+struct ImageEditorEntry {
+  @Local private sourceId: string = '';
+  private backHandler: () => boolean = (): boolean => true;
+
+  aboutToAppear(): void {
+    const params: ImageEditorParams = this.getUIContext().getRouter().getParams() as ImageEditorParams;
+    this.sourceId = params?.id ?? '';
+  }
+
+  onBackPress(): boolean { return this.backHandler(); }
+
+  build() {
+    Stack() {
+      ImageEditor({ sourceId: this.sourceId,
+        onBindBack: (handler: () => boolean): void => { this.backHandler = handler; },
+        onClose: (): void => { this.getUIContext().getRouter().back(); } })
+    }.width('100%').height('100%')
   }
 }

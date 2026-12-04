@@ -11,6 +11,12 @@ export const TAB_TASKS: number = 1;
 export const TAB_LIBRARY: number = 2;
 export const TAB_SETTINGS: number = 3;
 
+/** Full-screen destinations in the application's single HDS path stack. */
+export const ROUTE_RESULTS: string = 'discover-results';
+export const ROUTE_BATCH_PREVIEW: string = 'batch-preview';
+export const ROUTE_DISCOVER_PREVIEW: string = 'discover-preview';
+export const ROUTE_VIEWER: string = 'viewer';
+export const ROUTE_EDITOR: string = 'image-editor';
 export const ROUTE_SETTINGS_DOWNLOAD: string = 'settings-download';
 export const ROUTE_SETTINGS_APPEARANCE: string = 'settings-appearance';
 export const ROUTE_SETTINGS_SYSTEM: string = 'settings-system';

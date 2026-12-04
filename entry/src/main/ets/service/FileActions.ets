@@ -531,7 +531,7 @@ async function selectFolder(context: common.UIAbilityContext): Promise<string> {
   }
 }
 
-/** 重新启用一个已持久化授权的目录；启动时调一次，失败就当成目录不可用。 */
+/** 重新启用一个已持久化授权的目录；临时授权仍须以实际文件操作结果为准。 */
 export async function activateFolder(uri: string): Promise<boolean> {
   if (uri.length === 0) {
     return false;
@@ -552,6 +552,9 @@ export async function copyIntoDirectory(sourcePath: string, dirUri: string, name
   if (dirUri.length === 0) {
     return { ok: false, message: '没有可用的自定义目录' };
   }
+  // A task can retain a different directory from the current default after restart.
+  // Failed activation does not invalidate a temporary grant from this session's picker.
+  await activateFolder(dirUri);
   let directory: string = resolvedPath(dirUri);
   if (subfolder.length > 0) {
     directory += '/' + Naming.clean(subfolder, '网页素材');

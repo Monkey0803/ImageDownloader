@@ -1127,7 +1127,7 @@ export struct LivePhotoSlide {
 /**
  * Full-screen image preview with its action bar.
  *
- * 由独立的预览页（pages/Viewer.ets）使用：**不要在 Index 里当浮层用** —— 那样系统返回键
+ * 由 HDS 大图目的地（pages/Viewer.ets）使用：不要在 Index 根内容里当浮层用 —— 那样系统返回键
  * 会直接退出应用（页面栈里只有 Index），需求就是为此改成推一个新页面。
  *
  * `slides` / `index` 改成 **`@Param` + `@Event onIndexChange`**（V2 没有 `@Link`）：`index` 由预览页

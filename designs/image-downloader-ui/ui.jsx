@@ -28,7 +28,7 @@ function Img(props) {
 
 /* ---------- floating title bar ---------- */
 function Titlebar(props) {
-  const { title, subtitle, actions } = props;
+  const { title, subtitle, actions, onBack } = props;
   const titleRef = useRef(null);
   useEffect(() => {
     const header = titleRef.current;
@@ -44,6 +44,8 @@ function Titlebar(props) {
   return (
     <header ref={titleRef} className="titlebar" data-component="titlebar">
       <div className="titlebar__row">
+        {onBack ? <button type="button" className="iconbtn titlebar__back" aria-label="返回"
+          onClick={onBack}><Icon name="chevronRight" size={21} /></button> : null}
         <div className="titlebar__text">
           <h2 className="titlebar__title" lang="zh">{title}</h2>
           {subtitle ? <p className="titlebar__sub" lang="zh">{subtitle}</p> : null}

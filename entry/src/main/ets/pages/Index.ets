@@ -3,13 +3,15 @@ import { PREVIEW_LIFECYCLE } from '../model/PreviewLifecycle';
 import { common } from '@kit.AbilityKit';
 import { LengthMetrics } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { HdsNavigation, HdsNavigationTitleMode, HdsNavigationTitleBarOptions,
+import { HdsNavigation, HdsNavigationTitleMode, HdsNavDestinationTitleMode, HdsNavigationTitleBarOptions,
   HdsNavDestination, HdsNavigationTitleBarStyle, HdsTabs,
   HdsTabsController, HdsTabsFloatingStyle,
   HdsTitleBarContentStyle, SystemMaterialParams,
   TitleBarStyleOptions, TextStyleMode, ScrollEffectType, BlurStrategy, BottomBuilderShowType, hdsMaterial } from '@kit.UIDesignKit';
-import { DownloadItem } from '../model/Models';
-import { TAB_DISCOVER, TAB_LIBRARY, TAB_TASKS, TAB_SETTINGS, settingsRouteTitle } from '../model/Navigation';
+import { DownloadItem, PictureItem } from '../model/Models';
+import { TAB_DISCOVER, TAB_LIBRARY, TAB_TASKS, TAB_SETTINGS, ROUTE_RESULTS,
+  ROUTE_DISCOVER_PREVIEW, ROUTE_VIEWER, ROUTE_EDITOR, ROUTE_BATCH_PREVIEW,
+  settingsRouteTitle } from '../model/Navigation';
 import { DownloadStore, StoreNotice } from '../service/DownloadStore';
 import { LIBRARY_CATALOG } from '../service/LibraryCatalog';
 import { UiPort } from '../service/UiPort';
@@ -24,7 +26,8 @@ import { Control, Font, Layout, Palette, Radius, Space, formatBytes } from '../t
 import { ScreenMetrics } from '../theme/Metrics';
 import { SheetStyle } from '../theme/SheetStyle';
 import { AppSheet } from '../view/AppSheet';
-import { BATCH_PAGE_NAME, BatchPagePanel } from '../view/BatchPagePanel';
+import { BATCH_PAGE_NAME, BatchPagePanel, BatchPreview } from '../view/BatchPagePanel';
+import { DownloadReview } from '../view/shell/DownloadReview';
 import { DiscoverTitleBar } from '../view/DiscoverTitleBar';
 import { LibraryTitleBar } from '../view/LibraryTitleBar';
 import { TasksTitleBar } from '../view/TasksTitleBar';
@@ -33,6 +36,9 @@ import { NoticeDialogLatch } from '../util/NoticeDialog';
 import { DiscoverScreen } from '../view/screens/DiscoverScreen';
 import { BrowserLibrarySheet } from '../view/BrowserLibrarySheet';
 import { DiscoverPreview } from '../view/DiscoverPreview';
+import { Viewer } from './Viewer';
+import { ImageEditor } from './ImageEditor';
+import { ViewerRequest } from '../viewmodel/ViewerViewModel';
 import { LibraryScreen } from '../view/screens/LibraryScreen';
 import { SettingsScreen } from '../view/screens/SettingsScreen';
 import { TasksScreen } from '../view/screens/TasksScreen';
@@ -70,30 +76,13 @@ struct Index {
   private settingsScroller: Scroller = new Scroller();
   private settingsDetailScroller: Scroller = new Scroller();
   @Local private settingsRevision: number = 0;
-
-  private settingsTopRoute(): string {
-    const paths: string[] = this.stack.getAllPathName();
-    return paths.length > 0 ? paths[paths.length - 1] : '';
-  }
-
-  private closeSettingsDetail(): void {
-    if (settingsRouteTitle(this.settingsTopRoute()).length === 0) { return; }
-    this.stack.pop();
-    this.settingsRevision++;
-  }
-
-  private openSettingsDetail(route: string): void {
-    if (settingsRouteTitle(route).length === 0) { return; }
-    this.settingsDetailScroller = new Scroller();
-    this.stack.pushPath({ name: route });
-  }
   /** 页面是否在前台：图库预览页盖在上面时不要把这边的提示取走。 */
   @Local private pageVisible: boolean = true;
   /**
    * 失败与降级结果：系统 CustomDialog 承载，常驻到用户明确关闭。
-   * 自己没有可观察字段，所以不加装饰器（见 util/NoticeDialog.ets）。
+   * 文案与动作可观察，任务页内嵌提示和系统弹窗共享同一份状态。
    */
-  private notice: NoticeDialogLatch = new NoticeDialogLatch();
+  @Local private notice: NoticeDialogLatch = new NoticeDialogLatch();
   /** 页面销毁后不再弹提示，见 util/Toast.ets。 */
   private toast: ToastLatch = new ToastLatch();
   /**
@@ -116,23 +105,83 @@ struct Index {
   @Local private currentTab: number = TAB_DISCOVER;
   /** 浏览扫描是发现页首页；图片结果从“查看图片”进入。 */
   @Local private browserOpen: boolean = true;
+
+  @Monitor('browserOpen')
+  private browserModeChanged(monitor: IMonitor): void {
+    this.syncNoticeDialog();
+  }
   @Local private previewIds: string[] = [];
   @Local private previewStartId: string = '';
   @Local private previewPanels: PreviewOverlayState = new PreviewOverlayState();
   @Local private previewOpen: boolean = false;
+  @Local private currentDestination: string = '';
+  @Local private viewerRequest: ViewerRequest = {};
+  @Local private editorId: string = '';
+  @Local private batchPreviewPicture: PictureItem | undefined = undefined;
+  @Local private batchPreviewReferer: string = '';
+  private viewerBack: () => boolean = (): boolean => false;
+  private editorBack: () => boolean = (): boolean => true;
+
+  private topRoute(): string {
+    const paths: string[] = this.stack.getAllPathName();
+    return paths.length > 0 ? paths[paths.length - 1] : '';
+  }
+
+  private hasRoute(name: string): boolean { return this.stack.getAllPathName().indexOf(name) >= 0; }
+
+  private pushRoute(name: string): void {
+    if (this.topRoute() !== name) { this.stack.pushPath({ name: name }); }
+    this.currentDestination = name;
+    this.pageVisible = name !== ROUTE_VIEWER && name !== ROUTE_EDITOR;
+  }
+
+  private popRoute(): void {
+    const leaving: string = this.topRoute();
+    if (this.stack.size() > 0) { this.stack.pop(); }
+    if (settingsRouteTitle(leaving).length > 0) { this.settingsRevision++; }
+    if (leaving === ROUTE_BATCH_PREVIEW) { this.batchPreviewPicture = undefined; }
+    if (leaving === ROUTE_DISCOVER_PREVIEW) {
+      this.previewPanels.reset();
+      this.previewOpen = false;
+      this.discover.closeInspection();
+      this.previewIds = [];
+      this.previewStartId = '';
+    }
+    this.currentDestination = this.topRoute();
+    this.pageVisible = this.currentDestination !== ROUTE_VIEWER && this.currentDestination !== ROUTE_EDITOR;
+    this.browserOpen = this.hasRoute(ROUTE_RESULTS) ? false : true;
+    this.syncNoticeDialog();
+    if (this.pageVisible) { this.flushNotice(); }
+  }
+
+  private showResults(): void {
+    this.discover.browserPanel = '';
+    if (this.topRoute() === BATCH_PAGE_NAME) { this.popRoute(); }
+    while (this.hasRoute(ROUTE_RESULTS) && this.topRoute() !== ROUTE_RESULTS) { this.popRoute(); }
+    while (this.stack.size() > 0 && !this.hasRoute(ROUTE_RESULTS)) { this.popRoute(); }
+    if (!this.hasRoute(ROUTE_RESULTS)) { this.pushRoute(ROUTE_RESULTS); }
+    this.browserOpen = false;
+  }
+
+  private showBrowser(): void {
+    this.discover.closeReview();
+    while (this.stack.size() > 0) { this.popRoute(); }
+    this.browserOpen = true;
+  }
 
   @Monitor('discover.batchOpen')
   private batchRouteChanged(monitor: IMonitor): void {
-    if (this.discover.batchOpen && this.stack.size() === 0) {
-      this.stack.pushPath({ name: BATCH_PAGE_NAME });
-    } else if (!this.discover.batchOpen && this.stack.size() > 0) {
-      this.stack.pop();
+    if (this.discover.batchOpen && !this.hasRoute(BATCH_PAGE_NAME)) {
+      this.pushRoute(BATCH_PAGE_NAME);
+    } else if (!this.discover.batchOpen && this.hasRoute(BATCH_PAGE_NAME)) {
+      while (this.topRoute() !== BATCH_PAGE_NAME && this.stack.size() > 0) { this.popRoute(); }
+      if (this.topRoute() === BATCH_PAGE_NAME) { this.popRoute(); }
     }
   }
 
   @Monitor('device.peeking')
   private peekingChanged(monitor: IMonitor): void {
-    if (this.device.peeking) { this.toast.cancel(); }
+    if (this.device.peeking) { this.toast.cancel(); this.discover.closeReview(); }
     // 系统弹窗层高过防窥遮罩，窥视时必须自己收起，否则提示文字会露在遮罩之上。
     this.syncNoticeDialog();
   }
@@ -140,6 +189,7 @@ struct Index {
   /** 应用锁遮罩同理：它盖不住系统弹窗，锁定/未就绪时要把提示收起来。 */
   @Monitor('lockState.locked')
   private lockChanged(monitor: IMonitor): void {
+    if (this.lockState.locked) { this.discover.closeReview(); }
     this.syncNoticeDialog();
   }
 
@@ -198,7 +248,7 @@ struct Index {
    * 才有机会说出口，被盖住的 Index 先抢走就等于这条提示没人看见。
    */
   onPageShow(): void {
-    this.pageVisible = true;
+    this.pageVisible = this.currentDestination !== ROUTE_VIEWER && this.currentDestination !== ROUTE_EDITOR;
     if (this.currentTab === TAB_LIBRARY) {
       this.library.refreshCatalog().catch((): void => this.say('图库整理信息读取失败，请重试'));
     }
@@ -222,24 +272,30 @@ struct Index {
 
   onBackPress(): boolean {
     if (!appLock.ready || appLock.locked) { return true; }
-    if (settingsRouteTitle(this.settingsTopRoute()).length > 0) {
-      this.closeSettingsDetail();
+    // Entry 的返回回调优先于目的地回调：先按栈顶处理，不能让底下页面的弹层抢走事件。
+    if (settingsRouteTitle(this.topRoute()).length > 0) { this.popRoute(); return true; }
+    if (this.topRoute() === ROUTE_EDITOR) { return this.editorBack(); }
+    if (this.topRoute() === ROUTE_VIEWER) {
+      if (!this.viewerBack()) { this.popRoute(); }
       return true;
     }
-    if (this.discover.batchHandling) {
-      this.discover.finishBatchHandling();
+    if (this.topRoute() === ROUTE_BATCH_PREVIEW) { this.popRoute(); return true; }
+    if (this.topRoute() === ROUTE_DISCOVER_PREVIEW) {
+      if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
+      if (this.previewPanels.dismissTop()) { return true; }
+      this.closeDiscoverPreview();
       return true;
     }
-    // 页级 onBackPress 优先于 NavDestination.onBackPressed，所以这里要先把批量页的返回
-    // 语义接住：审核态 = 返回修改，编辑态 = 关闭批量页。
-    if (this.discover.batchOpen) {
-      if (this.discover.batchStage === 'review') { this.discover.cancelBatchReview(); }
+    if (this.topRoute() === BATCH_PAGE_NAME) {
+      if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); }
+      else if (this.discover.batchHandling) { this.discover.finishBatchHandling(); }
+      else if (this.discover.batchStage === 'review') { this.discover.cancelBatchReview(); }
       else { this.discover.setBatchPanel(false); }
       return true;
     }
-    if (this.previewOpen) {
-      if (this.previewPanels.dismissTop()) { return true; }
-      this.closeDiscoverPreview();
+    if (this.topRoute() === ROUTE_RESULTS) {
+      if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); }
+      else { this.showBrowser(); }
       return true;
     }
     if (this.currentTab === TAB_DISCOVER && this.discover.browserPanel.length > 0) {
@@ -248,11 +304,6 @@ struct Index {
     }
     if (this.library.renameId.length > 0) {
       this.library.cancelRename();
-      return true;
-    }
-    if (this.currentTab === TAB_DISCOVER && !this.browserOpen) {
-      this.browserOpen = true;
-      this.discover.resumeBrowser();
       return true;
     }
     return false;
@@ -296,7 +347,7 @@ struct Index {
 
   private consumeWidgetLaunch(): void {
     if (!this.pageVisible || !WidgetLaunch.takeTasks()) { return; }
-    this.browserOpen = true;
+    this.showBrowser();
     this.selectTab(TAB_TASKS);
     const id: string = WidgetLaunch.takeTargetId();
     const kind: string = WidgetLaunch.takeTargetKind();
@@ -326,12 +377,8 @@ struct Index {
     port.switchTab = (index: number): void => {
       this.selectTab(index);
     };
-    port.showBrowser = (): void => {
-      this.browserOpen = true;
-    };
-    port.showResults = (): void => {
-      this.browserOpen = false;
-    };
+    port.showBrowser = (): void => { this.showBrowser(); };
+    port.showResults = (): void => { this.showResults(); };
     port.focusLibrary = (name: string): void => {
       this.library.focus(name);
       this.selectTab(TAB_LIBRARY);
@@ -339,7 +386,7 @@ struct Index {
     };
     port.openSourcePage = (url: string): void => {
       if (!url.startsWith('http')) { return; }
-      this.browserOpen = true;
+      this.showBrowser();
       this.discover.address = url;
       this.selectTab(TAB_DISCOVER);
       this.discover.visit();
@@ -384,29 +431,29 @@ struct Index {
   /**
    * 打开大图预览页。
    *
-   * 预览必须走 **router 新页面**，不能在 Index 上再盖一层浮层：系统返回键只认页面栈，
-   * 浮层时代按返回键直接退出应用（本需求的起因）。页面自己负责取记录、改名与文件操作，
+   * 预览进入同一个 HDS 导航栈，不能在根内容上另盖一层浮层：系统返回键应逐层返回。
+   * 预览组件自己负责取记录、改名与文件操作，
    * 这里只把「看哪一条」「给不给改名」和**可以左右滑的那一批**传过去。
    */
   private openViewer(item: DownloadItem, rename: boolean, siblings: string[], posterUri: string): void {
     // 发现页预览（浮层）不应该盖在图库/任务预览下面：先收掉，避免返回时两套预览叠在一起。
     if (this.previewOpen) { this.closeDiscoverPreview(); }
-    // 先把自己标成「不在前台」再推页：pushUrl 到对面 onPageShow 之间有几毫秒，
+    // 先把自己标成「不在前台」再推页：转场中不能抢先取走商店提示。
     // 这期间若有个投递失败触发了 notify，本页会先把商店里的提示取走、弹在一个马上被盖住的
     // Toast 上，预览页再取就是空串 —— 提示等于被吞了。回来时 onPageShow 会重新置 true。
     this.pageVisible = false;
     this.syncNoticeDialog();
     // 用 UIContext 上的 Router，不用全局 router 模块：后者在 API 18 起已废弃。
     const retainedPoster: string = posterUri.length > 0 && ThumbnailImages.retain(posterUri) ? posterUri : '';
-    this.getUIContext().getRouter().pushUrl({
-      url: 'pages/Viewer',
-      params: { id: item.id, rename: rename, ids: siblings, transitionId: rename ? item.id : '',
-        posterUri: retainedPoster }
-    }).catch((error: BusinessError): void => {
+    this.viewerRequest = { id: item.id, rename: rename, ids: siblings,
+      transitionId: rename ? item.id : '', posterUri: retainedPoster };
+    try { this.pushRoute(ROUTE_VIEWER); }
+    catch (error) {
       if (retainedPoster.length > 0) { ThumbnailImages.release(retainedPoster); }
       this.pageVisible = true;
-      this.say('无法打开预览：' + error.message);
-    });
+      this.syncNoticeDialog();
+      this.say('无法打开预览：' + String(error));
+    }
   }
 
   private openImageEditor(id: string): void {
@@ -414,11 +461,13 @@ struct Index {
     this.library.cancelSimilar();
     this.pageVisible = false;
     this.syncNoticeDialog();
-    this.getUIContext().getRouter().pushUrl({ url: 'pages/ImageEditor', params: { id: id } })
-      .catch((error: BusinessError): void => {
-        this.pageVisible = true;
-        this.say('无法打开编辑页：' + error.message);
-      });
+    this.editorId = id;
+    try { this.pushRoute(ROUTE_EDITOR); }
+    catch (error) {
+      this.pageVisible = this.currentDestination !== ROUTE_VIEWER;
+      this.syncNoticeDialog();
+      this.say('无法打开编辑页：' + String(error));
+    }
   }
 
   private openDiscoverPreview(uid: string): void {
@@ -428,6 +477,7 @@ struct Index {
     this.previewIds = ids;
     this.previewStartId = uid;
     this.previewOpen = true;
+    this.pushRoute(ROUTE_DISCOVER_PREVIEW);
   }
 
   private openQuickDiscoverPreview(uid: string): void {
@@ -436,15 +486,18 @@ struct Index {
     this.previewIds = [uid];
     this.previewStartId = uid;
     this.previewOpen = true;
+    this.pushRoute(ROUTE_DISCOVER_PREVIEW);
   }
 
   private closeDiscoverPreview(): void {
     if (!this.previewOpen) { return; }
+    this.discover.closeReview();
     this.previewPanels.reset();
     this.previewOpen = false;
     this.discover.closeInspection();
     this.previewIds = [];
     this.previewStartId = '';
+    if (this.topRoute() === ROUTE_DISCOVER_PREVIEW) { this.popRoute(); }
   }
 
   // ------------------------------------------------------------------ 提示
@@ -457,7 +510,10 @@ struct Index {
     const notice: StoreNotice = DownloadStore.takeNotice();
     if (notice.text.length > 0) {
       if (notice.persistent) {
+        // 先暂停宿主，避免任务页的成功提示短暂打开系统浮窗。
+        this.notice.suspend();
         this.notice.present(notice.text, notice.action);
+        this.syncNoticeDialog();
       } else { this.say(notice.text); }
     }
   }
@@ -484,8 +540,13 @@ struct Index {
   }
 
   /** 所有会影响可见性的入口都只调这一个方法，避免漏掉某条收起的路径。 */
+  private inlineNotice(): boolean {
+    return (this.currentTab === TAB_TASKS || (this.currentTab === TAB_DISCOVER && !this.browserOpen))
+      && this.notice.action === 'library' && this.notice.text.length > 0;
+  }
+
   private syncNoticeDialog(): void {
-    if (this.noticeHidden()) {
+    if (this.noticeHidden() || this.inlineNotice()) {
       this.notice.suspend();
     } else {
       this.notice.resume();
@@ -574,11 +635,13 @@ struct Index {
 
   private selectTab(index: number, fromTabs: boolean = false): void {
     if (index < TAB_DISCOVER || index > TAB_SETTINGS) { return; }
-    if (index !== this.currentTab) { this.closeSettingsDetail(); }
-    // 离开发现页时收掉覆盖全屏的网页预览，避免它跨页签残留、与图库预览叠在一起。
-    if (index !== TAB_DISCOVER && this.previewOpen) { this.closeDiscoverPreview(); }
+    if (index !== this.currentTab && this.stack.size() > 0) {
+      if (this.discover.batchOpen) { this.discover.setBatchPanel(false); }
+      this.showBrowser();
+    }
     if (this.currentTab !== index) {
       if (index !== TAB_DISCOVER) {
+        this.discover.closeReview();
         this.discover.browserPanel = '';
         this.discover.cancelScan();
       }
@@ -593,6 +656,7 @@ struct Index {
       }
       this.currentTab = index;
       // 图库页表头更高：弹窗顶部距离要跟着换，否则旧框会压在分段/搜索框上。
+      this.syncNoticeDialog();
       this.notice.relayout();
       if (index === TAB_LIBRARY) {
         this.library.refreshCatalog().catch((): void => this.say('图库整理信息读取失败，请重试'));
@@ -678,7 +742,16 @@ struct Index {
   @Builder
   private discoverTitleContent() {
     DiscoverTitleBar({ discover: this.discover, browserOpen: this.browserOpen,
-      onOpenBrowser: (): void => { this.browserOpen = true; this.discover.resumeBrowser(); } })
+      onOpenBrowser: (): void => { this.showBrowser(); this.discover.resumeBrowser(); } })
+  }
+
+  @Builder
+  private resultsTitleContent() {
+    Text(this.device.peeking ? $r('app.string.privacy_title_hidden') : '查看图片')
+      .fontSize(Font.title).lineHeight(Font.titleLine).fontWeight(FontWeight.Medium)
+      .fontColor(Palette.fontPrimary).maxLines(2).width('100%').textAlign(TextAlign.Start)
+      .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft) + Control.iconButton + Space.s8,
+        right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
   }
 
   /** 图库附加控件放在 HDS bottomBuilder，与主标题共享系统材质区域。 */
@@ -834,12 +907,113 @@ struct Index {
         content: { title: { mainTitle: this.device.peeking
           ? $r('app.string.privacy_title_hidden') : settingsRouteTitle(name) } } })
       .bindToScrollable([this.settingsDetailScroller])
-      .onBackPressed((): boolean => { this.closeSettingsDetail(); return true; })
+      .onBackPressed((): boolean => { this.popRoute(); return true; })
+      .width('100%').height('100%').backgroundColor(Palette.bg)
+    } else if (name === ROUTE_BATCH_PREVIEW) {
+      HdsNavDestination() {
+        if (this.batchPreviewPicture !== undefined) {
+          BatchPreview({ picture: this.batchPreviewPicture, referer: this.batchPreviewReferer,
+            onClose: (): void => { this.popRoute(); } })
+        }
+      }
+      .hideTitleBar(true)
+      .onBackPressed((): boolean => { this.popRoute(); return true; })
+      .width('100%').height('100%').backgroundColor(Palette.bg)
+    } else if (name === ROUTE_RESULTS) {
+      HdsNavDestination() {
+        Stack({ alignContent: Alignment.Bottom }) {
+          DiscoverScreen({ discover: this.discover, settings: this.settings, device: this.device,
+            page: 'results', browserOpen: false,
+            onOpenPreview: (uid: string): void => { this.openDiscoverPreview(uid); },
+            onOpenQuickPreview: (uid: string): void => { this.openQuickDiscoverPreview(uid); } })
+          if (!this.device.peeking && this.discover.scrolled) {
+            ToTopButton({ mirror: this.device.gripLeft(), sideSpace: this.toTopSideInset(),
+              bottomSpace: SCREEN_INSETS.safeBottom + ScreenMetrics.navHeight() + Space.s8,
+              glass: this.shellPlan().titleMaterial,
+              onTap: (): void => { this.discover.scrollToTop(); } })
+          }
+          if (!this.device.peeking && this.device.gripChipVisible()) {
+            Column() { GripChip({ device: this.device }) }
+              .width('100%').padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
+                right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
+                bottom: SCREEN_INSETS.safeBottom + (this.discover.selectedTotal > 0 ? 76 : Space.s12) })
+          }
+          if (!this.device.peeking && this.discover.selectedTotal > 0) {
+            Column() { SelectionDock({ discover: this.discover, device: this.device }) }
+              .width('100%').padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
+                right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
+                bottom: SCREEN_INSETS.safeBottom + Space.s12 })
+          }
+          if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
+          if (!this.device.peeking) {
+            DownloadReview({ discover: this.discover, active: this.currentDestination === ROUTE_RESULTS })
+          }
+        }.width('100%').height('100%')
+      }
+      .titleBar({ avoidLayoutSafeArea: false, enableComponentSafeArea: false,
+        style: this.titleStyle(true, -ScreenMetrics.topInsetForDestination()),
+        content: { stackBuilder: (): void => { this.resultsTitleContent(); } } })
+      .titleMode(HdsNavDestinationTitleMode.MINI)
+      .bindToScrollable([this.discover.scrollController()])
+      .onBackPressed((): boolean => {
+        if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
+        this.showBrowser(); return true;
+      })
+      .width('100%').height('100%').backgroundColor(Palette.bg)
+    } else if (name === ROUTE_DISCOVER_PREVIEW) {
+      HdsNavDestination() {
+        Stack() {
+          DiscoverPreview({ panels: this.previewPanels,
+            foreground: PREVIEW_LIFECYCLE.foreground && this.currentDestination === ROUTE_DISCOVER_PREVIEW,
+            discover: this.discover, ids: this.previewIds, startId: this.previewStartId,
+            onClose: (): void => { this.closeDiscoverPreview(); },
+            onEdit: (id: string): void => { this.openImageEditor(id); },
+            onSourcePage: (): void => { this.showBrowser(); this.discover.resumeBrowser(); } })
+          if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
+          if (!this.device.peeking) {
+            DownloadReview({ discover: this.discover, active: this.currentDestination === ROUTE_DISCOVER_PREVIEW })
+          }
+        }.width('100%').height('100%')
+      }
+      .hideTitleBar(true)
+      .onBackPressed((): boolean => {
+        if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
+        if (this.previewPanels.dismissTop()) { return true; }
+        this.closeDiscoverPreview(); return true;
+      })
+      .width('100%').height('100%').backgroundColor(Color.Black)
+    } else if (name === ROUTE_VIEWER) {
+      HdsNavDestination() {
+        Viewer({ request: this.viewerRequest,
+          active: this.currentDestination === ROUTE_VIEWER && PREVIEW_LIFECYCLE.foreground,
+          onBindBack: (handler: () => boolean): void => { this.viewerBack = handler; },
+          onClose: (): void => { this.popRoute(); },
+          onEdit: (id: string): void => { this.openImageEditor(id); } })
+      }
+      .hideTitleBar(true)
+      .onBackPressed((): boolean => {
+        if (!this.viewerBack()) { this.popRoute(); }
+        return true;
+      })
+      .width('100%').height('100%').backgroundColor(Color.Black)
+    } else if (name === ROUTE_EDITOR) {
+      HdsNavDestination() {
+        ImageEditor({ sourceId: this.editorId,
+          onBindBack: (handler: () => boolean): void => { this.editorBack = handler; },
+          onClose: (): void => { this.popRoute(); } })
+      }
+      .hideTitleBar(true)
+      .onBackPressed((): boolean => { return this.editorBack(); })
       .width('100%').height('100%').backgroundColor(Palette.bg)
     } else if (name === BATCH_PAGE_NAME) {
       HdsNavDestination() {
         Stack() {
-          BatchPagePanel({ discover: this.discover })
+          BatchPagePanel({ discover: this.discover, active: this.currentDestination === BATCH_PAGE_NAME,
+            onPreview: (picture: PictureItem, referer: string): void => {
+              this.batchPreviewPicture = picture;
+              this.batchPreviewReferer = referer;
+              this.pushRoute(ROUTE_BATCH_PREVIEW);
+            } })
           if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
         }.width('100%').height('100%')
       }
@@ -852,6 +1026,7 @@ struct Index {
             : '每行一条链接，解析后选择要下载的图片'
         } } })
       .onBackPressed((): boolean => {
+        if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
         if (this.discover.batchHandling) { this.discover.finishBatchHandling(); return true; }
         if (this.discover.batchStage === 'review') { this.discover.cancelBatchReview(); return true; }
         this.discover.setBatchPanel(false);
@@ -883,16 +1058,26 @@ struct Index {
           TabContent() {
             Stack() {
               DiscoverScreen({ discover: this.discover, settings: this.settings, device: this.device,
-                browserOpen: this.browserOpen,
-                onShowResults: (): void => { this.discover.browserPanel = ''; this.browserOpen = false; },
+                page: 'browser', browserOpen: true,
+                completionNotice: this.inlineNotice() && !this.noticeHidden() ? this.notice.text : '',
+                onNoticeAction: (): void => { this.takeNoticeAction(); },
+                onNoticeDismiss: (): void => { this.notice.dismiss(); },
+                onShowResults: (): void => { this.showResults(); },
                 onOpenPreview: (uid: string): void => { this.openDiscoverPreview(uid); },
                 onOpenQuickPreview: (uid: string): void => { this.openQuickDiscoverPreview(uid); } })
               if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
+              if (!this.device.peeking) {
+                DownloadReview({ discover: this.discover,
+                  active: this.currentTab === TAB_DISCOVER && this.currentDestination.length === 0 })
+              }
             }.width('100%').height('100%')
           }.tabBar(this.tabLabel(TABS[TAB_DISCOVER], TAB_DISCOVER))
           TabContent() {
             Stack() {
               TasksScreen({ tasks: this.tasks,
+                completionNotice: this.inlineNotice() && !this.noticeHidden() ? this.notice.text : '',
+                onNoticeAction: (): void => { this.takeNoticeAction(); },
+                onNoticeDismiss: (): void => { this.notice.dismiss(); },
                 autoplay: this.settings.galleryAutoplay,
                 active: this.currentTab === TAB_TASKS,
                 foreground: this.pageVisible && PREVIEW_LIFECYCLE.foreground })
@@ -912,7 +1097,10 @@ struct Index {
             Stack() {
               SettingsScreen({ settings: this.settings, device: this.device,
                 tasks: this.tasks, scroller: this.settingsScroller, refreshRevision: this.settingsRevision,
-                onOpen: (route: string): void => { this.openSettingsDetail(route); } })
+                onOpen: (route: string): void => {
+                  this.settingsDetailScroller = new Scroller();
+                  this.pushRoute(route);
+                } })
               if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
             }.width('100%').height('100%')
           }
@@ -957,40 +1145,6 @@ struct Index {
         })
       }
 
-      if (!this.device.peeking && this.currentTab === TAB_DISCOVER && !this.browserOpen && !this.discover.batchOpen
-        && (this.discover.selectedTotal > 0 || this.device.gripChipVisible())) {
-        Column({ space: Space.s8 }) {
-          if (this.device.gripChipVisible()) {
-            GripChip({ device: this.device })
-          }
-          if (this.discover.selectedTotal > 0) {
-            SelectionDock({ discover: this.discover, device: this.device })
-          }
-        }
-        .width('100%')
-        .padding({
-          left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-          right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
-          bottom: SCREEN_INSETS.safeBottom + Space.s12
-        })
-      }
-
-      if (this.previewOpen) {
-        DiscoverPreview({ panels: this.previewPanels, foreground: this.pageVisible && PREVIEW_LIFECYCLE.foreground,
-          discover: this.discover,
-          ids: this.previewIds,
-          startId: this.previewStartId,
-          onClose: (): void => { this.closeDiscoverPreview(); },
-          onEdit: (id: string): void => { this.closeDiscoverPreview(); this.openImageEditor(id); },
-          onSourcePage: (): void => {
-            this.closeDiscoverPreview();
-            this.discover.resumeBrowser();
-          }
-        })
-      }
-      if (this.previewOpen && this.device.peeking) {
-        PrivacyVeil({ device: this.device })
-      }
       AppSheet({
         visible: !this.device.peeking && ((this.currentTab === TAB_DISCOVER && this.browserOpen
           && this.discover.browserPanel.length > 0)

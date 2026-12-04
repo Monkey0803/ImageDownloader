@@ -46,7 +46,8 @@ test('programmatic Idle scroll callbacks release the gallery motion gate', () =>
   assert.ok(callback,'production state-aware scroll callback');
   const code=ts.transpileModule('function bind() { return '+callback[1]+'; }',{}).outputText;
   const bind=new Function('ScrollState',code+'; return bind;')({Idle:0,Scroll:1,Fling:2});
-  let marks=0; const screen={motionScrolling:false,library:{markScrolled(){marks++;}}};
+  let marks=0;
+  const screen={motionScrolling:false, library:{markScrolled(){marks++;}}};
   const handler=bind.call(screen);
   handler(10,1); assert.equal(screen.motionScrolling,true);
   handler(100,0); assert.equal(screen.motionScrolling,false); assert.equal(marks,2);

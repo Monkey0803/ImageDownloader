@@ -34,8 +34,7 @@ export class DeliveryTarget {
  * 所以这里只负责「把文件送到第二落点」并如实报出结果；「怎么告诉用户」不归它 ——
  * 通过注入的 `report` 交回商店，由商店写常驻说明与 Toast（与 `service/UiPort.ets` 同一套路）。
  *
- * 注入项都是**函数**而不是值：下载位置在运行时会变（用户随时能在设置页改），
- * 每次投递都必须现读，不能在构造时定死。
+ * 默认位置通过函数读取，在任务入队时固定到回执；后续投递与重试沿用该目标。
  */
 export class Delivery {
   changed: () => void = (): void => {};
@@ -50,7 +49,7 @@ export class Delivery {
   context: () => common.UIAbilityContext = (): common.UIAbilityContext => {
     throw new Error('Delivery.context 尚未注入');
   };
-  /** 注入：当前下载位置与自定义目录。 */
+  /** 注入：新任务使用的默认下载位置与自定义目录。 */
   target: () => DeliveryTarget = (): DeliveryTarget => new DeliveryTarget();
   /** 注入：文件是否还在（相册防抖窗口里用户可能已经删掉某张）。 */
   alive: (path: string) => boolean = (path: string): boolean => false;
@@ -76,8 +75,14 @@ export class Delivery {
     if (item.batchId.length > 0) {
       return;
     }
-    const target: DeliveryTarget = this.target();
-    if (!retry) { this.prepare(item.receipt, target); }
+    // Legacy in-flight records have no plan; capture defaults once when first delivered.
+    if (!retry && item.receipt.target.length === 0) { this.reserve(item.receipt); }
+    if (item.receipt.target === 'app') {
+      item.receipt.status = 'local';
+      item.receipt.message = '原件保存在应用内';
+      this.changed();
+      return;
+    }
     if (item.receipt.target === 'gallery') {
       item.receipt.status = 'pending';
       item.receipt.message = '等待确认保存到系统相册';
@@ -98,9 +103,11 @@ export class Delivery {
 
   /** 压缩包打完后的投递；系统相册只收图片，所以这条只对自定义目录有意义。 */
   async deliverArchive(archive: ZipItem, retry: boolean = false): Promise<void> {
-    const target: DeliveryTarget = this.target();
-    if (!retry) { this.prepare(archive.receipt, target.location === 'gallery' ? new DeliveryTarget() : target); }
+    if (!retry && archive.receipt.target.length === 0) { this.reserve(archive.receipt, true); }
     if (archive.receipt.target !== 'custom') {
+      archive.receipt.status = 'local';
+      archive.receipt.message = '原件保存在应用内';
+      this.changed();
       return;
     }
     archive.receipt.status = 'pending';
@@ -125,13 +132,16 @@ export class Delivery {
     this.galleryGeneration++;
   }
 
-  private prepare(receipt: SaveReceipt, target: DeliveryTarget): void {
+  /** Fixed before enqueue is persisted; queued must not restore as an interrupted dialog. */
+  reserve(receipt: SaveReceipt, archive: boolean = false, selected?: DeliveryTarget): void {
+    const current: DeliveryTarget = selected ?? this.target();
+    const target: DeliveryTarget = archive && current.location === 'gallery' ? new DeliveryTarget() : current;
     receipt.target = target.location;
-    receipt.folderUri = target.folderUri;
-    receipt.status = target.location === 'app' ? 'local' : 'pending';
-    receipt.message = target.location === 'app' ? '原件保存在应用内' : '等待另存';
+    receipt.folderUri = target.location === 'custom' ? target.folderUri : '';
+    receipt.status = 'queued';
+    receipt.message = target.location === 'app' ? '完成后保存在应用内'
+      : (target.location === 'gallery' ? '完成后另存到系统相册' : '完成后另存到已选目录');
     receipt.parts = [];
-    this.changed();
   }
 
   private finish(receipt: SaveReceipt, outcome: ActionOutcome, where: string): void {

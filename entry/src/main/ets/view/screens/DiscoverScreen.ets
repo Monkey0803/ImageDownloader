@@ -9,10 +9,11 @@ import { ScreenMetrics } from '../../theme/Metrics';
 import { Glyph } from '../Icons';
 import { AppSearch } from '../AppSearch';
 import { SelectTile } from '../Cards';
-import { IconButton, PillButton, SectionHead, SettingSelect } from '../Widgets';
+import { IconButton, PersistentNotice, PillButton, SectionHead, SettingSelect } from '../Widgets';
 import { AppSegmentButton } from '../AppSegmentButton';
 import { SCREEN_INSETS } from '../../theme/Metrics';
 import { DiscoverFlowRow } from '../../viewmodel/DiscoverFlowRows';
+import { PICTURE_QUALITIES } from '../../model/SettingsOptions';
 
 const FILTER_FORMATS: string[] = ['', 'jpg', 'png', 'gif', 'webp', 'other'];
 const FILTER_LABELS: string[] = ['全部格式', 'JPEG', 'PNG', 'GIF', 'WebP', '其他'];
@@ -27,7 +28,7 @@ const NAME_LABELS: string[] = ['原文件名', '网页标题＋序号'];
 const NAME_OPTIONS: SelectOption[] = NAME_LABELS.map((label: string): SelectOption => ({ value: label }));
 
 /**
- * 「发现」页：浏览扫描为首页；结果页按需进入，两者都持续挂载以保留网页与滚动位置。
+ * 「发现」页：浏览扫描为首页；结果网格在 HDS 目的地中挂载。
  *
  * 从 Index 的 `discoverScreen()` / `browserCard()` 两个 @Builder 搬过来，只把状态来源从
  * 「页面自己的字段」换成三个 ViewModel：
@@ -37,7 +38,7 @@ const NAME_OPTIONS: SelectOption[] = NAME_LABELS.map((label: string): SelectOpti
  *
  * 安全区高度直接读 `SCREEN_INSETS` 单例（EntryAbility 写入，字段是 `@Trace`），不再层层透传；
  * 迁移前这里是 `@StorageProp` —— V2 里它非法（报 10905339）。
- * 四个页面始终挂载、只切 `visibility`，所以浏览器里已加载的网页和滚动位置都留得住。
+ * 浏览 Web 只挂在根栏目，不在结果目的地重复创建控制器，返回时仍保留已加载网页。
  */
 @ComponentV2
 export struct DiscoverScreen {
@@ -45,6 +46,10 @@ export struct DiscoverScreen {
   @Require @Param settings: SettingsViewModel;
   @Require @Param device: DeviceViewModel;
   @Param browserOpen: boolean = false;
+  @Param page: string = 'browser';
+  @Param completionNotice: string = '';
+  @Event onNoticeAction: () => void = (): void => {};
+  @Event onNoticeDismiss: () => void = (): void => {};
   @Event onShowResults: () => void = (): void => {};
   @Event onOpenPreview: (uid: string) => void = (uid: string): void => {};
   @Event onOpenQuickPreview: (uid: string) => void = (uid: string): void => {};
@@ -81,7 +86,8 @@ export struct DiscoverScreen {
       })
       IconButton({ glyph: 'scan', glyphSize: 18, plain: true,
         accessibilityLabel: '重新扫描图片',
-        onAction: (): void => { this.discover.scan(this.settings.pictureQuality); }
+        onAction: (): void => { this.discover.scan(this.settings.pictureQuality,
+          this.discover.needsQualityRescan(this.settings.pictureQuality)); }
       })
       IconButton({ glyph: 'bookmark', glyphSize: 18, plain: true,
         accessibilityLabel: '收藏与历史',
@@ -323,19 +329,51 @@ export struct DiscoverScreen {
   @Builder
   private resultHeader() {
     Column({ space: Space.s8 }) {
+      if (this.discover.needsQualityRescan(this.settings.pictureQuality)) {
+        Column({ space: Space.s8 }) {
+          Text('取图方式已改为「' + this.settings.qualityLabel() + '」，当前结果仍按旧方式显示。')
+            .fontSize(Font.aux).fontColor(Palette.fontSecondary).width('100%')
+          PillButton({ label: '重新扫描以应用', variant: 'tonal', small: true,
+            active: !this.discover.scanning,
+            onAction: (): void => { this.discover.scan(this.settings.pictureQuality, true); } })
+        }.width('100%').alignItems(HorizontalAlign.Start)
+      }
       SectionHead({
         heading: '选择要下载的图片',
         meta: this.discover.selectedTotal > 0
           ? '已选 ' + this.discover.selectedTotal.toString()
-          : this.discover.pictures.length.toString() + ' 张',
-        actionLabel: '全选',
-        secondLabel: '反选',
-        thirdLabel: '清空',
+          : this.discover.pictures.length.toString() + ' 张'
+      })
+      SectionHead({
+        actionLabel: '全选当前',
+        secondLabel: '反选当前',
+        thirdLabel: '清空全部',
         mirror: this.device.gripLeft(),
         onAction: (): void => { this.discover.selectAll(true); },
         onSecond: (): void => { this.discover.invertSelection(); },
         onThird: (): void => { this.discover.selectAll(false); }
       })
+
+      if (this.discover.selectedTotal > 0) {
+        Row({ space: Space.s8 }) {
+          Text('共选 ' + this.discover.selectedTotal.toString() + ' 张，其中 '
+            + this.discover.hiddenSelectedCount.toString() + ' 张不在当前结果')
+            .fontSize(Font.caption).fontColor(Palette.fontSecondary).layoutWeight(1)
+          PillButton({ label: this.discover.selectionOnly ? '查看全部图片' : '查看已选',
+            variant: 'ghost', small: true,
+            onAction: (): void => {
+              if (this.discover.selectionOnly) { this.discover.clearFilters(); }
+              else { this.discover.showSelected(); }
+            } })
+        }.width('100%')
+      }
+
+      if (this.completionNotice.length > 0) {
+        Column() {
+          PersistentNotice({ text: this.completionNotice, actionLabel: '查看', inline: true,
+            onAction: this.onNoticeAction, onDismiss: this.onNoticeDismiss })
+        }.width('100%')
+      }
 
       this.quickFilters()
       if (this.resultsSearchActive) {
@@ -374,6 +412,12 @@ export struct DiscoverScreen {
 
       if (this.filtersOpen) {
         this.expansionControls()
+        Row({ space: Space.s8 }) {
+          Text('取图方式').fontSize(Font.aux).fontColor(Palette.fontSecondary).layoutWeight(1)
+          SettingSelect({ options: PICTURE_QUALITIES.selectOptions(),
+            selectedIndex: this.settings.qualityIndex(), label: this.settings.qualityLabel(),
+            onPick: (index: number): void => { this.settings.pickPictureQuality(index); } })
+        }.width('100%')
         if (this.discover.selectedTotal > 0) {
           Row({ space: Space.s8 }) {
             Text('文件命名').fontSize(Font.aux).fontColor(Palette.fontSecondary).layoutWeight(1)
@@ -399,7 +443,8 @@ export struct DiscoverScreen {
 
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
-      WaterFlow({ scroller: this.discover.scrollController(),
+      if (this.page === 'results') {
+        WaterFlow({ scroller: this.discover.scrollController(),
         layoutMode: WaterFlowLayoutMode.SLIDING_WINDOW, sections: this.discover.flowSections }) {
         LazyForEach(this.discover.flowRows, (row: DiscoverFlowRow) => {
           FlowItem() {
@@ -417,7 +462,7 @@ export struct DiscoverScreen {
       .height('100%')
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
-      .contentStartOffset(ScreenMetrics.topInsetForDiscover(SCREEN_INSETS.safeTop))
+      .contentStartOffset(ScreenMetrics.topInsetForDestination())
       .contentEndOffset(SCREEN_INSETS.safeBottom + Space.s12
         + (this.discover.selectedTotal > 0 ? 68 : 0) + (this.device.gripChipVisible() ? 40 : 0))
       .padding({
@@ -430,14 +475,15 @@ export struct DiscoverScreen {
       .onDidScroll((): void => {
         this.discover.markScrolled();
       })
-      .visibility(this.browserOpen ? Visibility.None : Visibility.Visible)
-
-      Column() {
-        this.browserView()
       }
-      .width('100%')
-      .height('100%')
-      .visibility(this.browserOpen ? Visibility.Visible : Visibility.None)
+
+      if (this.page === 'browser') {
+        Column() {
+          this.browserView()
+        }
+        .width('100%')
+        .height('100%')
+      }
 
     }
     .width('100%')

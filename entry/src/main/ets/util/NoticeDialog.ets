@@ -20,11 +20,12 @@ import { ScreenMetrics } from '../theme/Metrics';
  * - `suspend()` 只收起、不丢内容（防窥 / 锁屏 / 被预览页盖住），`resume()` 再开；
  * - `release()` 之后一律空操作，晚到的异步提示不会再弹窗（同 `util/Toast.ets` 的套路）。
  */
+@ObservedV2
 export class NoticeDialogLatch {
   /** 当前要展示的文案；页面的 `@Builder` 从这里取值，因此必须在 `open()` 之前赋值。 */
-  text: string = '';
+  @Trace text: string = '';
   /** 后续动作；目前只有 'library'（切到图库看刚保存的图片）。 */
-  action: string = '';
+  @Trace action: string = '';
   /**
    * 本次弹窗的卡片宽度（vp）。页面的 `@Builder` 用它给卡片定宽。
    *

@@ -22,20 +22,21 @@ import { SCREEN_INSETS } from '../theme/Metrics';
 import { ThumbnailImages } from '../service/ThumbnailImages';
 
 /*
- * Viewer.ets — 图片大图预览，一个**独立页面**。
- *
- * 为什么不是 Index 里的浮层：系统返回键只处理页面栈。原来图库预览是 Index 上的一层浮层，
- * 页面栈里始终只有 Index，用户按返回键就直接退出应用了。改成 router.pushUrl 推一个新页面后，
- * 返回键（以及页面自带的关闭按钮）都是 router.back()，只会退回图库。
+ * Viewer.ets — 图片大图预览。正常入口由 Index 的 HDS 目的地承载，
+ * 测试控制器仍可通过同文件的兼容 Entry 直开同一组件。
  *
  * 参数：`{ id, rename, ids }` —— id 是 DownloadStore.downloads 里的记录 id，rename 表示这一页
  * 是否给改名入口，ids 是**调用方列表里的全部 id（按显示顺序）**，用来支持左右滑动换图。
  * 图库进来可以改名、可以滑动看下一张；任务页进来不给改名，ids 只有被点的那一张（滑不动）。
  */
 
-@Entry
 @ComponentV2
-struct Viewer {
+export struct Viewer {
+  @Require @Param request: ViewerRequest;
+  @Param active: boolean = true;
+  @Event onClose: () => void = (): void => {};
+  @Event onEdit: (id: string) => void = (id: string): void => {};
+  @Event onBindBack: (handler: () => boolean) => void = (handler: () => boolean): void => {};
   private orientation: PreviewOrientation = new PreviewOrientation();
   /** 折展后重新选方向：同一折叠状态内只锁一次（见 PreviewOrientation）。 */
   private foldListener: () => void = (): void => { this.orientation.reapplyOnFoldChange(); };
@@ -59,6 +60,13 @@ struct Viewer {
   @Local private lockState: AppLockService = appLock;
   /** 关闭请求只放行一次：避免重复点击/手势把上一页也一起 pop 掉。 */
   private closing: boolean = false;
+  private immersiveActive: boolean = false;
+
+  @Monitor('active')
+  private activeChanged(monitor: IMonitor): void {
+    if (this.active) { this.activate(); }
+    else { this.deactivate(); }
+  }
 
   /**
    * 预览与上一页之间用位移动画，不用透明度或缩放。
@@ -73,18 +81,17 @@ struct Viewer {
   }
 
   aboutToAppear(): void {
-    this.orientation.enter(this.context());
-    foldState.subscribe(this.foldListener);
+    this.onBindBack((): boolean => this.handleBack());
     this.toast.bind(this.getUIContext(), (): number => SCREEN_INSETS.safeBottom + 80);
     this.notice.bind(this.getUIContext(), (): void => { this.noticeCard() },
       (): number => SCREEN_INSETS.safeTop + 56, (text: string): void => { this.say(text); });
-    const params: ViewerRequest = this.getUIContext().getRouter().getParams() as ViewerRequest;
-    this.vm.start(params);
+    this.vm.start(this.request);
+    if (this.active) { this.activate(); }
   }
 
   aboutToDisappear(): void {
-    foldState.unsubscribe(this.foldListener);
-    this.orientation.leave();
+    this.onBindBack((): boolean => false);
+    this.deactivate();
     this.vm.stop();
     if (this.vm.posterUri.length > 0) { ThumbnailImages.release(this.vm.posterUri); }
     // 取消正在展示的提示，并挡住异步文件操作的晚到回调。
@@ -92,7 +99,7 @@ struct Viewer {
     this.toast.release();
   }
 
-  onBackPress(): boolean {
+  handleBack(): boolean {
     if (!appLock.ready || appLock.locked) { return true; }
     if (this.renaming) { this.renaming = false; return true; }
     return this.previewPanels.dismissTop();
@@ -105,20 +112,30 @@ struct Viewer {
       onClose: (): void => { this.renaming = false; } })
   }
 
-  onPageShow(): void {
+  private activate(): void {
+    if (!this.immersiveActive) {
+      this.orientation.enter(this.context());
+      foldState.subscribe(this.foldListener);
+      SystemBars.enter('viewer', this.context());
+      this.immersiveActive = true;
+    }
     this.vm.refresh();
     this.visible = true;
     this.closing = false;
-    SystemBars.enter('viewer', this.context());
     this.syncNoticeDialog();
     this.flushNotice();
   }
 
-  onPageHide(): void {
+  private deactivate(): void {
     this.visible = false;
     this.syncNoticeDialog();
     this.toast.cancel();
-    SystemBars.leave('viewer', this.context());
+    if (this.immersiveActive) {
+      foldState.unsubscribe(this.foldListener);
+      this.orientation.leave();
+      SystemBars.leave('viewer', this.context());
+      this.immersiveActive = false;
+    }
   }
 
   /** 应用锁遮罩盖不住系统弹窗，锁定/未就绪时要把提示收起来。 */
@@ -169,17 +186,7 @@ struct Viewer {
   private close(): void {
     if (this.closing) { return; }
     this.closing = true;
-    const router = this.getUIContext().getRouter();
-    // 正常情况下页面栈是 [Index, Viewer]；若只剩这一页（例如被外部分享/窗口直接拉起），
-    // back() 会把应用退到桌面。此时用 replaceUrl 回到 Index，避免“关预览=退出应用”。
-    if (Number(router.getLength()) <= 1) {
-      router.replaceUrl({ url: 'pages/Index' }).catch((error: BusinessError): void => {
-        this.closing = false;
-        this.say('返回失败：' + error.message);
-      });
-      return;
-    }
-    router.back();
+    this.onClose();
   }
 
   private applyRename(name: string): void {
@@ -280,12 +287,7 @@ struct Viewer {
             this.close();
           },
           onEdit: (id: string): void => {
-            this.visible = false;
-            this.getUIContext().getRouter().pushUrl({ url: 'pages/ImageEditor', params: { id: id } })
-              .catch((error: BusinessError): void => {
-                this.visible = true;
-                this.toast.show('无法打开编辑页：' + error.message);
-              });
+            this.onEdit(id);
           },
           onRename: (): void => {
             this.renameDraft = this.vm.item()?.name ?? '';
@@ -339,5 +341,44 @@ struct Viewer {
     .height('100%')
     .backgroundColor(Color.Black)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+  }
+}
+
+/** Compatibility entry for the test runner's direct page launch. Normal app navigation uses HDS. */
+@Entry
+@ComponentV2
+struct ViewerEntry {
+  @Local private request: ViewerRequest = {};
+  @Local private active: boolean = true;
+  private backHandler: () => boolean = (): boolean => false;
+
+  aboutToAppear(): void {
+    this.request = this.getUIContext().getRouter().getParams() as ViewerRequest;
+  }
+
+  onPageShow(): void { this.active = true; }
+  onPageHide(): void { this.active = false; }
+
+  onBackPress(): boolean {
+    if (this.backHandler()) { return true; }
+    this.close();
+    return true;
+  }
+
+  private close(): void {
+    const router = this.getUIContext().getRouter();
+    if (Number(router.getLength()) <= 1) { router.replaceUrl({ url: 'pages/Index' }); }
+    else { router.back(); }
+  }
+
+  build() {
+    Stack() {
+      Viewer({ request: this.request, active: this.active,
+        onBindBack: (handler: () => boolean): void => { this.backHandler = handler; },
+        onClose: (): void => { this.close(); },
+        onEdit: (id: string): void => {
+          this.getUIContext().getRouter().pushUrl({ url: 'pages/ImageEditor', params: { id: id } });
+        } })
+    }.width('100%').height('100%')
   }
 }

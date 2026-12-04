@@ -116,10 +116,14 @@ function BatchCard(props) {
 function TasksScreen(props) {
   const { tasks, batches, concurrency, onCancel, onRetry, onLocate, onRename } = props;
 
-  const running = tasks.filter((task) => KD.ACTIVE_STATUS.indexOf(task.status) >= 0 && task.status !== 'queued');
-  const queued = tasks.filter((task) => task.status === 'queued');
-  const settled = tasks.filter((task) => task.status === 'completed' || task.status === 'failed' || task.status === 'cancelled');
-  const activeCount = running.length + queued.length + batches.length;
+  const [statusFilter, setStatusFilter] = useState('all');
+  const visible = tasks.filter(task => statusFilter === 'all' ||
+    (statusFilter === 'active' ? KD.ACTIVE_STATUS.includes(task.status) : task.status === statusFilter));
+  const running = visible.filter((task) => KD.ACTIVE_STATUS.indexOf(task.status) >= 0 && task.status !== 'queued');
+  const queued = visible.filter((task) => task.status === 'queued');
+  const settled = visible.filter((task) => task.status === 'completed' || task.status === 'failed' || task.status === 'cancelled');
+  const activeCount = tasks.filter(task => KD.ACTIVE_STATUS.includes(task.status)).length + batches.length;
+  const visibleBatches = statusFilter === 'all' || statusFilter === 'active' ? batches : [];
 
   return (
     <div className="screen fade-swap" data-screen-label="任务" data-titlebar="secondary">
@@ -129,11 +133,25 @@ function TasksScreen(props) {
       />
 
       <div className="scroll">
-        {batches.length > 0 ?
+        <div className="task-filters">
+          {[['all', '全部'], ['active', '进行中'], ['completed', '已完成'], ['failed', '失败'], ['cancelled', '已取消']].map(([id, label]) =>
+            <button key={id} className={'btn btn--sm ' + (statusFilter === id ? 'btn--primary' : '')}
+              aria-pressed={statusFilter === id} onClick={() => setStatusFilter(id)}>{label}</button>)}
+        </div>
+        {props.completionNotice ?
+          <div className="task-completion" role="status">
+            <Icon name="checkCircle" size={20} />
+            <span className="task-completion__text">{props.completionNotice}</span>
+            <button className="btn btn--sm" onClick={props.onNoticeAction}>查看</button>
+            <button className="iconbtn iconbtn--sm" aria-label="关闭提示" onClick={props.onNoticeDismiss}>
+              <Icon name="close" size={16} />
+            </button>
+          </div> : null}
+        {visibleBatches.length > 0 ?
           <div>
             <SectionHead title="打包任务" meta="ZIP" />
             <div className="col-gap">
-              {batches.map((batch) => <BatchCard key={batch.id} batch={batch} />)}
+              {visibleBatches.map((batch) => <BatchCard key={batch.id} batch={batch} />)}
             </div>
           </div> : null}
 
@@ -173,13 +191,13 @@ function TasksScreen(props) {
             </div>
           </div> : null}
 
-        {activeCount === 0 && settled.length === 0 ?
+        {running.length + queued.length + visibleBatches.length + settled.length === 0 ?
           /* 页面没有其它卡片时，空态直接顶在标题栏下面会显得挤（对应 ArkTS 里那层 32vp 内边距） */
           <div style={{ marginTop: 'var(--sp-16)' }}>
             <Empty
               icon="inbox"
-              title="还没有下载任务"
-              body="回到「发现」，扫描网页并选择要保存的图片。"
+              title={statusFilter === 'all' ? '还没有下载任务' : '此状态下没有任务'}
+              body={statusFilter === 'all' ? '回到「发现」，扫描网页并选择要保存的图片。' : '可切换上方状态查看其他任务。'}
             />
           </div> : null}
       </div>

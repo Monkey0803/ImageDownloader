@@ -9,6 +9,7 @@ import {
 } from '../model/Models';
 import { MATERIAL_LEVELS, normalizeEditQuality, normalizeLocation, normalizeQuality } from '../model/SettingsOptions';
 import { StoreState } from './StoreState';
+import { ReceiptWire } from '../model/SaveReceipt';
 import { StatePersistence } from './StatePersistence';
 import { DownloadRetryPolicy } from './DownloadRetryPolicy';
 import { GripSensor } from './GripSensor';
@@ -233,7 +234,7 @@ export class DownloadStore {
   /**
    * 把投递层的注入项接上。
    *
-   * `target` 是**函数**而不是值：下载位置用户随时能在设置页改，每次投递都必须现读。
+   * `target` 是**函数**而不是值：新任务入队读取当时默认位置，投递沿用已固定的回执目标。
    * `report` 回到 `noteDelivery`，由商店决定怎么写常驻说明与 Toast —— 投递层只负责把文件送到，
    * 不负责怎么告诉用户（同 `service/UiPort.ets` 的分工）。
    *
@@ -667,7 +668,7 @@ export class DownloadStore {
    * 批次号为空的那几条就是实况照片（与「单独下载的图片」同一种记录形态）。
    */
   static add(items: PictureItem[], pageUrl: string, title: string, zipMode: boolean,
-    allowCompleted: boolean = false, nameMode: string = 'original'): AdmissionResult {
+    allowCompleted: boolean = false, nameMode: string = 'original', destination?: DeliveryTarget): AdmissionResult {
     const plan: AdmissionPlan = DownloadAdmission.plan(items, DownloadStore.downloads,
       (path: string): boolean => DownloadStore.exists(path), allowCompleted);
     const selected: PictureItem[] = plan.items;
@@ -693,6 +694,7 @@ export class DownloadStore {
       batch.collectionId = collectionId;
       batch.collectionName = collectionName;
       batch.collectionFolder = collectionFolder;
+      DownloadStore.delivery.reserve(batch.receipt, true, destination);
       DownloadStore.batches.unshift(batch);
       DownloadStore.ensureDirectory(DownloadStore.context.filesDir + '/staging/' + batchId);
     }
@@ -726,6 +728,8 @@ export class DownloadStore {
       if (item.motionUrl.length > 0) { item.name = Naming.withExtension(item.name, 'livp'); }
       const packed: boolean = batchId.length > 0 && item.kind !== 'livephoto';
       item.batchId = packed ? batchId : '';
+      // Members retain the same plan if the user later abandons packing and retries them separately.
+      DownloadStore.delivery.reserve(item.receipt, packed, destination);
       const dir: string = item.kind === 'livephoto'
         ? filesDir + '/livephotos/' + collectionFolder
         : (packed ? filesDir + '/staging/' + batchId : filesDir + '/images/' + collectionFolder);
@@ -2019,10 +2023,7 @@ export class DownloadStore {
     if (item.status !== 'completed' || item.receipt.status === 'pending'
       || item.receipt.status === 'saved' || !DownloadStore.exists(item.path)) { return; }
     if (item.receipt.target !== 'gallery' && item.receipt.target !== 'custom') { return; }
-    // 用户在设置里重选目录后，重试使用新授权；未重选时仍尝试原来的位置。
-    if (item.receipt.target === 'custom' && DownloadStore.downloadLocation === 'custom') {
-      item.receipt.folderUri = DownloadStore.customDirUri;
-    }
+    // Reauthorizing the original directory can repair access; a new default must not redirect this task.
     DownloadStore.delivery.deliver(item, true);
   }
 
@@ -2043,7 +2044,6 @@ export class DownloadStore {
   static retryArchiveDelivery(item: ZipItem): void {
     if (item.receipt.status === 'pending' || item.receipt.status === 'saved'
       || item.receipt.target !== 'custom' || !DownloadStore.exists(item.path)) { return; }
-    if (DownloadStore.downloadLocation === 'custom') { item.receipt.folderUri = DownloadStore.customDirUri; }
     DownloadStore.delivery.deliverArchive(item, true);
   }
 
@@ -2115,6 +2115,7 @@ export class DownloadStore {
       archive.collectionId = batch.collectionId;
       archive.collectionName = batch.collectionName;
       archive.collectionFolder = batch.collectionFolder;
+      archive.receipt = ReceiptWire.restore(ReceiptWire.from(batch.receipt));
       archive.failedCount = failedCount; archive.createdAt = Date.now();
       try { archive.size = fs.statSync(path).size; } catch (error) { archive.size = 0; }
       // keep a few source URLs so the list can draw a stacked thumbnail; the
@@ -2122,7 +2123,7 @@ export class DownloadStore {
       archive.thumbs = members.slice(0, 3).map((item: DownloadItem): string => item.url);
       DownloadStore.zips.unshift(archive);
       batch.status = 'completed'; batch.name = name;
-      // 压缩包也照用户的下载位置投递一份（相册不收压缩包，所以只有自定义目录会动）。
+      // Use the batch's confirmed target (ZIPs stay local when the chosen target is the album).
       DownloadStore.delivery.deliverArchive(archive);
       // The batch has become an archive, so it leaves 任务 for 打包 — this
       // mirrors the prototype, which drops the batch once it has packed. Its
