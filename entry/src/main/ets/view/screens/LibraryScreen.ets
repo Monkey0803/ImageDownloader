@@ -290,7 +290,7 @@ export struct LibraryScreen {
       .width('100%')
       .height('100%')
       .scrollBar(BarState.Off)
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .contentStartOffset(this.contentTopInset())
       .contentEndOffset(SCREEN_INSETS.contentBottomInsetVp + (this.library.selecting ? 76 : Space.s12))
       .padding({

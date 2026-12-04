@@ -211,7 +211,7 @@ export struct TasksScreen {
       .width('100%')
       .height('100%')
       .scrollBar(BarState.Off)
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       // 搜索态标题只剩一行，搜索框可以贴近标题栏下沿。
       .contentStartOffset(this.contentTopInset())
       .contentEndOffset(SCREEN_INSETS.contentBottomInsetVp + Space.s12)

@@ -485,7 +485,6 @@ export struct SettingsScreen {
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
-        .constraintSize({ minHeight: ScreenMetrics.height() })
         .padding({
           left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
           right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
@@ -498,7 +497,8 @@ export struct SettingsScreen {
       .width('100%')
       .height('100%')
       .scrollBar(BarState.Off)
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      .align(Alignment.TopStart)
 
     }
     .width('100%')
