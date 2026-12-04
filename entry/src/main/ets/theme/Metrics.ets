@@ -96,6 +96,12 @@ export class ScreenMetrics {
     return ScreenMetrics.tabBarSpace(safeBottom) + Space.s8 + extra;
   }
 
+  /** 结果页的 HDS 工具栏占用正文高度；隐藏时由正文自行避让底部安全区。 */
+  static resultsBottomInset(safeBottom: number, toolbarVisible: boolean, gripVisible: boolean): number {
+    return (toolbarVisible ? 0 : safeBottom) + Space.s12
+      + (gripVisible ? 28 + Space.s12 : 0);
+  }
+
   /** HDS MINI 主标题区域由系统固定为 56vp；附加内容单独放 bottomBuilder。 */
   static hdsMainTitleHeight(): number { return 56; }
 

@@ -9,10 +9,10 @@ import { AppSegmentButton, segmentCapsuleWidth } from '../AppSegmentButton';
 import { SCREEN_INSETS } from '../../theme/Metrics';
 
 /**
- * 发现页的三块浮层与全局的返回顶部按钮。
+ * 发现页的浮层、结果页工具栏内容与全局的返回顶部按钮。
  *
  * 它们必须由**页面壳**（Index）而不是发现页自己来画：都定位在滚动内容之外
- * （选择条压着页签栏、返回顶部按钮对齐屏幕边、防窥遮罩要盖住整屏但不盖页签栏），
+ * （选择条由结果目的地的 HDS toolbar 承载、返回顶部按钮对齐屏幕边、防窥遮罩盖住内容），
  * 放在滚动容器里会被滚走。抽成独立组件只是为了让 Index 的 build 读起来是一张“层列表”。
  */
 

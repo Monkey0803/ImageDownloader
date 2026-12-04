@@ -463,8 +463,8 @@ export struct DiscoverScreen {
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
       .contentStartOffset(ScreenMetrics.topInsetForDestination())
-      .contentEndOffset(SCREEN_INSETS.safeBottom + Space.s12
-        + (this.discover.selectedTotal > 0 ? 68 : 0) + (this.device.gripChipVisible() ? 40 : 0))
+      .contentEndOffset(ScreenMetrics.resultsBottomInset(SCREEN_INSETS.safeBottom,
+        this.discover.selectedTotal > 0 && !this.device.peeking, this.device.gripChipVisible()))
       .padding({
         left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
         right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight)

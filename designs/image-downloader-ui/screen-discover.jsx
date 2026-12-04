@@ -175,7 +175,7 @@ function DiscoverScreen(props) {
       {resultsOpen && grip ?
         <button
           type="button"
-          className="grip-chip"
+          className={'grip-chip' + (selectedCount > 0 ? ' grip-chip--with-toolbar' : '')}
           data-light
           aria-label="切换握持手"
           title="智感握姿：点按切换握持手（原型模拟）"
@@ -186,7 +186,8 @@ function DiscoverScreen(props) {
         </button> : null}
 
       {resultsOpen && selectedCount > 0 ?
-        <div className={'dock' + (grip && hand === 'left' ? ' dock--hand-left' : '')} data-component="selection-dock">
+        <div className="results-toolbar" data-component="results-toolbar">
+          <div className={'dock' + (grip && hand === 'left' ? ' dock--hand-left' : '')} data-component="selection-dock">
           <span className="dock__count">
             <span className="dock__num tnum" lang="zh">已选 {selectedCount} 张</span>
             <span className="dock__hint tnum" lang="zh">
@@ -210,6 +211,7 @@ function DiscoverScreen(props) {
           >
             下载
           </Btn>
+          </div>
         </div> : null}
       {resultsOpen && reviewOpen ? <Sheet title="确认下载" onClose={() => setReviewOpen(false)}>
         <p className="sheet__body" lang="zh">已选 {selectedCount} 张 · {mode === 'zip' ? '打包 ZIP' : '单独文件'}</p>

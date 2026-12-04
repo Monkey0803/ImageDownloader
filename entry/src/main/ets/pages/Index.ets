@@ -893,6 +893,16 @@ struct Index {
   }
 
   @Builder
+  private resultsToolbar() {
+    Column() {
+      SelectionDock({ discover: this.discover, device: this.device })
+    }
+    .width('100%')
+    .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
+      right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight), top: Space.s4, bottom: Space.s4 })
+  }
+
+  @Builder
   private pageMap(name: string) {
     if (settingsRouteTitle(name).length > 0) {
       HdsNavDestination() {
@@ -928,7 +938,7 @@ struct Index {
             onOpenQuickPreview: (uid: string): void => { this.openQuickDiscoverPreview(uid); } })
           if (!this.device.peeking && this.discover.scrolled) {
             ToTopButton({ mirror: this.device.gripLeft(), sideSpace: this.toTopSideInset(),
-              bottomSpace: SCREEN_INSETS.safeBottom + ScreenMetrics.navHeight() + Space.s8,
+              bottomSpace: (this.discover.selectedTotal > 0 ? 0 : SCREEN_INSETS.safeBottom) + Space.s8,
               glass: this.shellPlan().titleMaterial,
               onTap: (): void => { this.discover.scrollToTop(); } })
           }
@@ -936,13 +946,7 @@ struct Index {
             Column() { GripChip({ device: this.device }) }
               .width('100%').padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
                 right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
-                bottom: SCREEN_INSETS.safeBottom + (this.discover.selectedTotal > 0 ? 76 : Space.s12) })
-          }
-          if (!this.device.peeking && this.discover.selectedTotal > 0) {
-            Column() { SelectionDock({ discover: this.discover, device: this.device }) }
-              .width('100%').padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-                right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
-                bottom: SCREEN_INSETS.safeBottom + Space.s12 })
+                bottom: (this.discover.selectedTotal > 0 ? 0 : SCREEN_INSETS.safeBottom) + Space.s12 })
           }
           if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
           if (!this.device.peeking) {
@@ -954,6 +958,9 @@ struct Index {
         style: this.titleStyle(true, -ScreenMetrics.topInsetForDestination()),
         content: { stackBuilder: (): void => { this.resultsTitleContent(); } } })
       .titleMode(HdsNavDestinationTitleMode.MINI)
+      // HDS 需要直接接收 @Builder 引用；包装成回调会在模拟器上渲染出空工具栏。
+      .toolbarConfiguration(this.resultsToolbar)
+      .hideToolBar(this.device.peeking || this.discover.selectedTotal === 0)
       .bindToScrollable([this.discover.scrollController()])
       .onBackPressed((): boolean => {
         if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
