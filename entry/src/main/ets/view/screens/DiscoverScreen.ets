@@ -57,7 +57,20 @@ export struct DiscoverScreen {
   @Event onOpenQuickPreview: (uid: string) => void = (uid: string): void => {};
   @Event onFiltersDismiss: () => void = (): void => {};
   @Local private quickImageUrl: string = '';
+  @Local private filterInputFocused: boolean = false;
+  private filterScroller: Scroller = new Scroller();
   private quickMenuResult: WebContextMenuResult | undefined = undefined;
+
+  private revealFilterInput(): void {
+    setTimeout((): void => {
+      if (this.filtersOpen && this.filterInputFocused) { this.filterScroller.scrollEdge(Edge.Bottom); }
+    }, 0);
+  }
+
+  private dismissFilters(): void {
+    this.filterInputFocused = false;
+    this.onFiltersDismiss();
+  }
 
   @Monitor('browserOpen')
   private onBrowserOpenChanged(monitor: IMonitor): void {
@@ -307,6 +320,11 @@ export struct DiscoverScreen {
             .onChange((value: string): void => {
               this.discover.filterWidth = value.replace(/[^0-9]/g, '');
             })
+            .onFocus((): void => {
+              this.filterInputFocused = true;
+              this.revealFilterInput();
+            })
+            .onBlur((): void => { this.filterInputFocused = false; })
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
         Column({ space: Space.s4 }) {
           Text('最小高（px）').fontSize(Font.caption).fontColor(Palette.fontSecondary)
@@ -317,11 +335,21 @@ export struct DiscoverScreen {
             .onChange((value: string): void => {
               this.discover.filterHeight = value.replace(/[^0-9]/g, '');
             })
+            .onFocus((): void => {
+              this.filterInputFocused = true;
+              this.revealFilterInput();
+            })
+            .onBlur((): void => { this.filterInputFocused = false; })
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       }.width('100%')
       Text('尺寸未知的图片仍显示').fontSize(Font.caption).fontColor(Palette.fontTertiary)
       Text('来源 URL').fontSize(Font.caption).fontColor(Palette.fontSecondary)
       AppSearch({ placeholder: '筛选来源 URL', text: this.discover.filterUrl,
+        onSearchFocus: (): void => {
+          this.filterInputFocused = true;
+          this.revealFilterInput();
+        },
+        onSearchBlur: (): void => { this.filterInputFocused = false; },
         onChange: (value: string): void => { this.discover.filterUrl = value; } })
     }
     .width('100%').alignItems(HorizontalAlign.Start)
@@ -334,9 +362,9 @@ export struct DiscoverScreen {
         Text('更多筛选').fontSize(Font.hero).lineHeight(Font.heroLine)
           .fontWeight(FontWeight.Medium).fontColor(Palette.fontPrimary).layoutWeight(1)
         IconButton({ glyph: 'close', diameter: 36, plain: true,
-          accessibilityLabel: '关闭更多筛选', onAction: this.onFiltersDismiss })
+          accessibilityLabel: '关闭更多筛选', onAction: (): void => { this.dismissFilters(); } })
       }.width('100%')
-      List() {
+      List({ scroller: this.filterScroller }) {
         ListItem() {
           Column({ space: Space.s16 }) {
             Column({ space: Space.s8 }) {
@@ -375,9 +403,16 @@ export struct DiscoverScreen {
           }
           .width('100%').alignItems(HorizontalAlign.Start)
           // List 的滚动条绘制在右边缘，内容需留出独立空间，避免压住 Select 箭头。
-          .padding({ right: Space.s16, bottom: SCREEN_INSETS.safeBottom + Space.s12 })
+          .padding({ right: Space.s16,
+            bottom: SCREEN_INSETS.safeBottom + Space.s12
+              + (this.filterInputFocused ? ScreenMetrics.searchHeight() + Space.s16 : 0) })
         }.width('100%')
       }.width('100%').layoutWeight(1).scrollBar(BarState.Auto)
+        .onAreaChange((previous: Area, next: Area): void => {
+          if (this.filterInputFocused && Number(next.height) < Number(previous.height)) {
+            this.revealFilterInput();
+          }
+        })
     }
     .width('100%').height('100%').alignItems(HorizontalAlign.Start)
     .padding({ left: Space.s16, right: Space.s16, top: Space.s16 })
@@ -506,7 +541,7 @@ export struct DiscoverScreen {
           && this.discover.reviewKind.length === 0,
           initialSize: SheetSize.MEDIUM, scrollSizeMode: ScrollSizeMode.CONTINUOUS,
           keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
-          onDismiss: this.onFiltersDismiss }) {
+          onDismiss: (): void => { this.dismissFilters(); } }) {
           this.filterSheetContent()
         }
       }

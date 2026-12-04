@@ -35,3 +35,11 @@
 - [问题截图](scrollbar-before.png)
 - [修复后面板顶部](scrollbar-after.jpeg)
 - [修复后滚动到结果筛选](scrollbar-scrolled.jpeg)
+
+## 键盘遮挡复测
+
+用户截图中，键盘弹出后“来源 URL”输入框被压在键盘下。现在尺寸和 URL 输入框获得焦点时会滚到列表底部，键盘使面板缩小时再次校正滚动位置，并为输入框保留可滚动空间。模拟器深色主题、默认字号下，数字键盘和文字键盘完全展开后，输入框与光标完整可见；切换输入、输入文本和关闭面板均正常。ArkTS `assembleHap` 构建与原型 JSX 语法检查通过。
+
+- [问题截图](keyboard-obscured-before.png)
+- [修复后键盘展开](keyboard-visible-after.jpeg)
+- [修复后尺寸输入](keyboard-width-visible.jpeg)

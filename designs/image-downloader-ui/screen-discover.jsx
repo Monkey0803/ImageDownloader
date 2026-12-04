@@ -105,6 +105,12 @@ function DiscoverScreen(props) {
     setSelectionOnly(false); setFilterText(''); setQuickFilter('all'); setSortOrder('page');
     setOnlyNew(false); setFilterFormat(''); setMinWidth(''); setMinHeight(''); setFilterUrl('');
   };
+  const revealFilterInput = (event) => {
+    const input = event.currentTarget;
+    window.setTimeout(() => {
+      if (input.isConnected) input.scrollIntoView({ block: 'nearest' });
+    }, 300);
+  };
   const visibleIds = visibleImages.map((image) => image.id);
   const hiddenSelectedCount = selectedIds.filter((id) => !visibleIds.includes(id)).length;
   const selectedBytes = images
@@ -305,13 +311,16 @@ function DiscoverScreen(props) {
             </label>
             <div className="filter-sheet__grid">
               <label>最小宽（px）<input type="number" min="0" inputMode="numeric" placeholder="不限"
-                value={minWidth} onChange={(event) => setMinWidth(event.target.value)} /></label>
+                value={minWidth} onFocus={revealFilterInput}
+                onChange={(event) => setMinWidth(event.target.value)} /></label>
               <label>最小高（px）<input type="number" min="0" inputMode="numeric" placeholder="不限"
-                value={minHeight} onChange={(event) => setMinHeight(event.target.value)} /></label>
+                value={minHeight} onFocus={revealFilterInput}
+                onChange={(event) => setMinHeight(event.target.value)} /></label>
             </div>
             <p className="filter-sheet__note">尺寸未知的图片仍显示</p>
             <label className="filter-sheet__url">来源 URL
               <input type="search" placeholder="筛选来源 URL" value={filterUrl}
+                onFocus={revealFilterInput}
                 onChange={(event) => setFilterUrl(event.target.value)} />
             </label>
             {hasFilters ? <button className="text-link filter-sheet__clear" type="button"
