@@ -8,7 +8,7 @@ import { SettingSelect } from './Widgets';
 import { Glyph } from './Icons';
 import { MenuItemSpec, MenuSpec } from './MenuSpec';
 
-/** Search and actions hosted in the fixed HDS MINI stack slot. */
+/** Search, source filter and actions hosted in the fixed HDS MINI stack slot. */
 @ComponentV2
 export struct TasksTitleBar {
   @Require @Param tasks: TasksViewModel;
@@ -39,6 +39,19 @@ export struct TasksTitleBar {
           useImmersiveMaterial: this.settings.lightEffect && this.settings.materialType !== 'none',
           onChange: (value: string): void => { this.tasks.setQuery(value); } })
       }.layoutWeight(1)
+      if (this.tasks.showCollections()) {
+        // 固定宽度：来源名长短不改变标题行几何，搜索框始终占剩余空间。
+        SettingSelect({
+          options: this.tasks.collectionOptions,
+          selectedIndex: this.tasks.selectedCollectionIndex,
+          label: this.tasks.selectedCollection()?.name ?? '全部来源',
+          selectWidth: Control.taskSourceWidth,
+          onPick: (index: number): void => {
+            this.getUIContext().getFocusController().clearFocus();
+            this.tasks.setCollectionFilter(index === 0 ? '*' : this.tasks.collections[index - 1].id);
+          }
+        })
+      }
       if (this.tasks.downloads.length > 0 || this.tasks.batches.length > 0) {
         Button({ type: ButtonType.Circle }) {
           Glyph({ glyph: 'list', glyphSize: Control.icon, glyphTone: Palette.fontPrimary })
@@ -51,31 +64,6 @@ export struct TasksTitleBar {
     .width('100%').height(ScreenMetrics.hdsMainTitleHeight())
     .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
       right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
-    .alignItems(VerticalAlign.Center)
-  }
-}
-
-/** Source picker occupies the HDS title's bottomBuilder when multiple sources exist. */
-@ComponentV2
-export struct TasksSourceFilter {
-  @Require @Param tasks: TasksViewModel;
-
-  build() {
-    Row() {
-      SettingSelect({
-        options: this.tasks.collectionOptions,
-        selectedIndex: this.tasks.selectedCollectionIndex,
-        label: this.tasks.selectedCollection()?.name ?? '全部来源',
-        onPick: (index: number): void => {
-          this.getUIContext().getFocusController().clearFocus();
-          this.tasks.setCollectionFilter(index === 0 ? '*' : this.tasks.collections[index - 1].id);
-        }
-      })
-    }
-    .width('100%')
-    .height(ScreenMetrics.taskSourceHeaderHeight())
-    .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-      right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight), top: Space.s8, bottom: Space.s8 })
     .alignItems(VerticalAlign.Center)
   }
 }

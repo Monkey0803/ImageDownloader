@@ -31,7 +31,7 @@ import { BATCH_PAGE_NAME, BatchPagePanel, BatchPreview } from '../view/BatchPage
 import { DownloadReview } from '../view/shell/DownloadReview';
 import { DiscoverTitleBar } from '../view/DiscoverTitleBar';
 import { LibraryTitleBar } from '../view/LibraryTitleBar';
-import { TasksTitleBar, TasksSourceFilter } from '../view/TasksTitleBar';
+import { TasksTitleBar } from '../view/TasksTitleBar';
 import { ToastLatch } from '../util/Toast';
 import { NoticeDialogLatch } from '../util/NoticeDialog';
 import { DiscoverScreen } from '../view/screens/DiscoverScreen';
@@ -584,7 +584,7 @@ struct Index {
         + this.libraryStickyExtra() + Space.s8
       : (this.currentTab === TAB_DISCOVER ? ScreenMetrics.topInsetForDiscover(SCREEN_INSETS.safeTop)
         : this.currentTab === TAB_SETTINGS ? ScreenMetrics.topInsetForSettings(SCREEN_INSETS.safeTop)
-          : ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, this.tasks.showCollections())) + Space.s8;
+          : ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, false)) + Space.s8;
   }
 
   // ------------------------------------------------------------------ 返回顶部
@@ -921,7 +921,7 @@ struct Index {
   /** List/WaterFlow 的初始原点为负 contentStartOffset；Scroll 的原点是0。 */
   private rootScrollStart(): number {
     if (this.currentTab === TAB_TASKS) {
-      return -ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, this.tasks.showCollections());
+      return -ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, false);
     }
     if (this.currentTab === TAB_LIBRARY) {
       return -ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight());
@@ -968,7 +968,7 @@ struct Index {
       return ScreenMetrics.addressBarHeight() + Layout.tbTitlePad * 2;
     }
     if (this.currentTab === TAB_TASKS) {
-      return ScreenMetrics.tasksHeaderHeight(this.tasks.showCollections());
+      return ScreenMetrics.hdsMainTitleHeight();
     }
     if (this.currentTab === TAB_LIBRARY) {
       // 主标题槽（搜索） + 分段行 + 可选吸顶分组行及其间距。
@@ -1314,10 +1314,9 @@ struct Index {
       && !this.device.peeking) {
       Column() {
         TasksTitleBar({ tasks: this.tasks, settings: this.settings })
-        if (this.tasks.showCollections()) { TasksSourceFilter({ tasks: this.tasks }) }
       }
       .width('100%')
-      .height(ScreenMetrics.tasksHeaderHeight(this.tasks.showCollections()))
+      .height(ScreenMetrics.hdsMainTitleHeight())
       .alignItems(HorizontalAlign.Start)
       .position({ x: 0, y: 0 })
       .backgroundBlurStyle(this.titleFallbackBlur())

@@ -22,7 +22,7 @@ export struct TasksScreen {
   @Event onNoticeDismiss: () => void = (): void => {};
 
   private contentTopInset(): number {
-    return ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, this.tasks.showCollections());
+    return ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, false);
   }
 
   /** 已结束任务只在状态混合时显示胶囊；筛选到单一状态时整列同质，胶囊是重复信息。 */

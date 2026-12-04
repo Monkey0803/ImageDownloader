@@ -383,6 +383,10 @@
     {
       "name": "ui_control_settingSelect",
       "value": "32"
+    },
+    {
+      "name": "ui_control_taskSourceWidth",
+      "value": "136"
     }
   ]
 }

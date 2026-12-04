@@ -101,6 +101,7 @@ export class Control {
   static readonly field: number = 48;
   static readonly search: number = 40;
   static readonly settingSelect: number = 32;
+  static readonly taskSourceWidth: number = 136;
 }
 
 export class Motion {

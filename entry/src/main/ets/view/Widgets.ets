@@ -73,6 +73,8 @@ export struct SettingSelect {
   @Param label: string = '';
   /** 下拉菜单最大高度；0 沿用系统默认值。 */
   @Param menuMaxHeight: number = 0;
+  /** 固定收起宽度；0 时按内容自适应。 */
+  @Param selectWidth: number = 0;
   /**
    * 强制这个控件重建一次的版本号，默认 0 就是「不用」。
    *
@@ -99,6 +101,7 @@ export struct SettingSelect {
     Select(this.options)
       .selected(this.selectedIndex)
       .value(this.label)
+      .width(this.selectWidth > 0 ? this.selectWidth : undefined)
       .font({ size: Font.body, weight: FontWeight.Medium })
       .controlSize(ControlSize.SMALL)
       .height(ScreenMetrics.settingSelectHeight())
