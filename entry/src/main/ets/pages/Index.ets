@@ -816,7 +816,8 @@ struct Index {
         .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
           right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
     } else if (this.currentTab === TAB_TASKS) {
-      TasksTitleBar({ tasks: this.tasks, settings: this.settings })
+      // HDS 保留标题材质与几何；任务控件由上层绘制，状态刷新后才不会丢失触摸命中。
+      Blank().height(ScreenMetrics.hdsMainTitleHeight())
     } else {
       Row({ space: Space.s12 }) {
         Column({ space: Space.s2 }) {
@@ -884,9 +885,6 @@ struct Index {
             .width('100%').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
               right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
-        }
-        if (this.currentTab === TAB_TASKS && this.tasks.showCollections()) {
-          TasksSourceFilter({ tasks: this.tasks })
         }
         if (this.currentTab === TAB_LIBRARY) { this.libraryTitleContent() }
       }
@@ -1218,6 +1216,18 @@ struct Index {
     .hideBackButton(true)
     .hideTitleBar(this.previewOpen || this.currentTab === TAB_DISCOVER)
     .width('100%').height('100%')
+    // 与 HDS 标题同位，覆盖原生标题的触摸层；只在根任务页显示。
+    if (this.currentTab === TAB_TASKS && this.currentDestination.length === 0 && !this.previewOpen
+      && !this.device.peeking) {
+      Column() {
+        TasksTitleBar({ tasks: this.tasks, settings: this.settings })
+        if (this.tasks.showCollections()) { TasksSourceFilter({ tasks: this.tasks }) }
+      }
+      .width('100%')
+      .height(ScreenMetrics.tasksHeaderHeight(this.tasks.showCollections()))
+      .alignItems(HorizontalAlign.Start)
+      .position({ x: 0, y: 0 })
+    }
     if (!appLock.ready || appLock.locked) { AppLockVeil() }
     }
     .width('100%').height('100%').backgroundColor(Palette.bg)
