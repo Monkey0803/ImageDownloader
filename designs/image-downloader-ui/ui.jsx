@@ -57,9 +57,10 @@ function Titlebar(props) {
             <button
               key={action.label}
               type="button"
-              className="iconbtn"
+              className={'iconbtn' + (action.active ? ' iconbtn--active' : '')}
               data-light
               aria-label={action.label}
+              aria-pressed={action.active || false}
               title={action.label}
               onClick={action.onClick}
             >
@@ -304,12 +305,17 @@ function Segmented(props) {
 
 /* ---------- overlays ---------- */
 function Sheet(props) {
-  const { title, body, children, onClose } = props;
+  const { title, body, children, onClose, className, showClose } = props;
   return (
-    <div className="scrim" onClick={onClose}>
-      <div className="sheet" onClick={(event) => event.stopPropagation()}>
+    <div className={'scrim' + (className ? ' scrim--' + className : '')} onClick={onClose}>
+      <div className={'sheet' + (className ? ' sheet--' + className : '')}
+        onClick={(event) => event.stopPropagation()}>
         <span className="sheet__grab" />
-        {title ? <h3 className="sheet__title" lang="zh">{title}</h3> : null}
+        {title ? <div className="sheet__heading">
+          <h3 className="sheet__title" lang="zh">{title}</h3>
+          {showClose ? <button className="iconbtn iconbtn--sm" type="button" aria-label="关闭面板"
+            onClick={onClose}><Icon name="close" size={18} /></button> : null}
+        </div> : null}
         {body ? <p className="sheet__body" lang="zh">{body}</p> : null}
         {children}
       </div>

@@ -8,6 +8,7 @@ import { Font, Layout, Palette, Radius, Space } from '../../theme/Tokens';
 import { ScreenMetrics } from '../../theme/Metrics';
 import { Glyph } from '../Icons';
 import { AppSearch } from '../AppSearch';
+import { AppSheet } from '../AppSheet';
 import { SelectTile } from '../Cards';
 import { IconButton, PersistentNotice, PillButton, SectionHead, SettingSelect } from '../Widgets';
 import { AppSegmentButton, segmentCapsuleWidth } from '../AppSegmentButton';
@@ -47,13 +48,14 @@ export struct DiscoverScreen {
   @Require @Param device: DeviceViewModel;
   @Param browserOpen: boolean = false;
   @Param page: string = 'browser';
+  @Param filtersOpen: boolean = false;
   @Param completionNotice: string = '';
   @Event onNoticeAction: () => void = (): void => {};
   @Event onNoticeDismiss: () => void = (): void => {};
   @Event onShowResults: () => void = (): void => {};
   @Event onOpenPreview: (uid: string) => void = (uid: string): void => {};
   @Event onOpenQuickPreview: (uid: string) => void = (uid: string): void => {};
-  @Local private filtersOpen: boolean = false;
+  @Event onFiltersDismiss: () => void = (): void => {};
   @Local private quickImageUrl: string = '';
   private quickMenuResult: WebContextMenuResult | undefined = undefined;
 
@@ -262,22 +264,14 @@ export struct DiscoverScreen {
 
   @Builder
   private quickFilters() {
-    Row({ space: Space.s8 }) {
-      Column() {
-        AppSegmentButton({
-          labels: QUICK_LABELS,
-          selectedIndex: Math.max(0, QUICK_IDS.indexOf(this.discover.quickFilter)),
-          config: { dense: true, width: segmentCapsuleWidth(QUICK_LABELS, Font.aux, Space.s12) },
-          onSelectedIndexChange: (index: number): void => {
-            this.discover.quickFilter = QUICK_IDS[index];
-          }
-        })
-      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      IconButton({ glyph: 'sliders', diameter: 40, plain: true,
-        tone: this.filtersOpen || this.discover.hasFilters() ? Palette.brand : Palette.fontPrimary,
-        accessibilityLabel: this.filtersOpen ? '收起更多筛选' : '更多筛选',
-        onAction: (): void => { this.filtersOpen = !this.filtersOpen; } })
-    }.width('100%').alignItems(VerticalAlign.Center)
+    AppSegmentButton({
+      labels: QUICK_LABELS,
+      selectedIndex: Math.max(0, QUICK_IDS.indexOf(this.discover.quickFilter)),
+      config: { dense: true, width: segmentCapsuleWidth(QUICK_LABELS, Font.aux, Space.s12) },
+      onSelectedIndexChange: (index: number): void => {
+        this.discover.quickFilter = QUICK_IDS[index];
+      }
+    })
   }
 
   @Builder
@@ -293,6 +287,7 @@ export struct DiscoverScreen {
         variant: this.discover.onlyNew ? 'primary' : 'ghost',
         onAction: (): void => { this.discover.onlyNew = !this.discover.onlyNew; } })
       Row({ space: Space.s8 }) {
+        Text('格式').fontSize(Font.aux).fontColor(Palette.fontSecondary).layoutWeight(1)
         SettingSelect({
           options: FILTER_OPTIONS,
           selectedIndex: FILTER_FORMATS.indexOf(this.discover.filterFormat),
@@ -301,37 +296,93 @@ export struct DiscoverScreen {
             this.discover.filterFormat = FILTER_FORMATS[index];
           }
         })
-        TextInput({ placeholder: '最小宽', text: this.discover.filterWidth })
-          .fontSize(Font.aux).fontColor(Palette.fontPrimary)
-          .backgroundColor(Palette.cardSunken).borderRadius(Radius.r4)
-          .layoutWeight(1)
-          .onChange((value: string): void => {
-            this.discover.filterWidth = value.replace(/[^0-9]/g, '');
-          })
-        TextInput({ placeholder: '最小高', text: this.discover.filterHeight })
-          .fontSize(Font.aux).fontColor(Palette.fontPrimary)
-          .backgroundColor(Palette.cardSunken).borderRadius(Radius.r4)
-          .layoutWeight(1)
-          .onChange((value: string): void => {
-            this.discover.filterHeight = value.replace(/[^0-9]/g, '');
-          })
-      }
-      .width('100%')
+      }.width('100%')
       Row({ space: Space.s8 }) {
-        AppSearch({ placeholder: '筛选来源 URL', text: this.discover.filterUrl,
-          useImmersiveMaterial: true,
-          onChange: (value: string): void => { this.discover.filterUrl = value; } })
-          .layoutWeight(1)
-      }
-      .width('100%')
-      Text('共 ' + this.discover.pictures.length.toString() + ' 张 · 筛选后 '
-        + this.discover.visiblePictures.length.toString() + ' 张 · 尺寸未知的图片仍显示')
-        .fontSize(Font.caption).fontColor(Palette.fontTertiary)
+        Column({ space: Space.s4 }) {
+          Text('最小宽（px）').fontSize(Font.caption).fontColor(Palette.fontSecondary)
+          TextInput({ placeholder: '不限', text: this.discover.filterWidth })
+            .type(InputType.Number).fontSize(Font.body).fontColor(Palette.fontPrimary)
+            .height(ScreenMetrics.fieldHeight())
+            .backgroundColor(Palette.cardSunken).borderRadius(Radius.r8)
+            .onChange((value: string): void => {
+              this.discover.filterWidth = value.replace(/[^0-9]/g, '');
+            })
+        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+        Column({ space: Space.s4 }) {
+          Text('最小高（px）').fontSize(Font.caption).fontColor(Palette.fontSecondary)
+          TextInput({ placeholder: '不限', text: this.discover.filterHeight })
+            .type(InputType.Number).fontSize(Font.body).fontColor(Palette.fontPrimary)
+            .height(ScreenMetrics.fieldHeight())
+            .backgroundColor(Palette.cardSunken).borderRadius(Radius.r8)
+            .onChange((value: string): void => {
+              this.discover.filterHeight = value.replace(/[^0-9]/g, '');
+            })
+        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      }.width('100%')
+      Text('尺寸未知的图片仍显示').fontSize(Font.caption).fontColor(Palette.fontTertiary)
+      Text('来源 URL').fontSize(Font.caption).fontColor(Palette.fontSecondary)
+      AppSearch({ placeholder: '筛选来源 URL', text: this.discover.filterUrl,
+        onChange: (value: string): void => { this.discover.filterUrl = value; } })
     }
-    .width('100%')
+    .width('100%').alignItems(HorizontalAlign.Start)
   }
 
-  /** 首屏只保留选择、快速分类和搜索；低频控制统一放进“更多选项”。 */
+  @Builder
+  private filterSheetContent() {
+    Column({ space: Space.s8 }) {
+      Row({ space: Space.s8 }) {
+        Text('更多筛选').fontSize(Font.hero).lineHeight(Font.heroLine)
+          .fontWeight(FontWeight.Medium).fontColor(Palette.fontPrimary).layoutWeight(1)
+        IconButton({ glyph: 'close', diameter: 36, plain: true,
+          accessibilityLabel: '关闭更多筛选', onAction: this.onFiltersDismiss })
+      }.width('100%')
+      List() {
+        ListItem() {
+          Column({ space: Space.s16 }) {
+            Column({ space: Space.s8 }) {
+              Text('取图与命名').fontSize(Font.sectionTitle).lineHeight(Font.sectionLine)
+                .fontWeight(FontWeight.Medium).fontColor(Palette.fontPrimary)
+              Row({ space: Space.s8 }) {
+                Text('取图方式').fontSize(Font.aux).fontColor(Palette.fontSecondary).layoutWeight(1)
+                SettingSelect({ options: PICTURE_QUALITIES.selectOptions(),
+                  selectedIndex: this.settings.qualityIndex(), label: this.settings.qualityLabel(),
+                  onPick: (index: number): void => { this.settings.pickPictureQuality(index); } })
+              }.width('100%')
+              if (this.discover.selectedTotal > 0) {
+                Row({ space: Space.s8 }) {
+                  Text('文件命名').fontSize(Font.aux).fontColor(Palette.fontSecondary).layoutWeight(1)
+                  SettingSelect({ options: NAME_OPTIONS, selectedIndex: NAME_IDS.indexOf(this.discover.nameMode),
+                    label: NAME_LABELS[NAME_IDS.indexOf(this.discover.nameMode)],
+                    onPick: (index: number): void => { this.discover.nameMode = NAME_IDS[index]; } })
+                }.width('100%')
+                if (this.discover.eligibleSelectedCount() > 0) {
+                  Text('预计文件名：' + this.discover.namePreview().slice(0, 3).join('、')
+                    + (this.discover.eligibleSelectedCount() > 3 ? '…' : ''))
+                    .fontSize(Font.caption).fontColor(Palette.fontTertiary).maxLines(2).width('100%')
+                }
+              }
+            }.width('100%').alignItems(HorizontalAlign.Start)
+            Column({ space: Space.s8 }) {
+              Text('结果筛选').fontSize(Font.sectionTitle).lineHeight(Font.sectionLine)
+                .fontWeight(FontWeight.Medium).fontColor(Palette.fontPrimary)
+              this.filterPanel()
+              if (this.discover.canExpand() && !this.discover.expanding) { this.expansionControls() }
+              if (this.discover.hasFilters()) {
+                PillButton({ label: '清除筛选', small: true, variant: 'ghost',
+                  onAction: (): void => { this.discover.clearFilters(); } })
+              }
+            }.width('100%').alignItems(HorizontalAlign.Start)
+          }
+          .width('100%').alignItems(HorizontalAlign.Start)
+          .padding({ bottom: SCREEN_INSETS.safeBottom + Space.s12 })
+        }.width('100%')
+      }.width('100%').layoutWeight(1).scrollBar(BarState.Auto)
+    }
+    .width('100%').height('100%').alignItems(HorizontalAlign.Start)
+    .padding({ left: Space.s16, right: Space.s16, top: Space.s16 })
+  }
+
+  /** 正文只保留选择与快速分类；高级选项由标题栏打开 AppSheet。 */
   @Builder
   private resultHeader() {
     Column({ space: Space.s8 }) {
@@ -396,29 +447,7 @@ export struct DiscoverScreen {
         }.width('100%')
       }
 
-      if (this.filtersOpen) {
-        this.expansionControls()
-        Row({ space: Space.s8 }) {
-          Text('取图方式').fontSize(Font.aux).fontColor(Palette.fontSecondary).layoutWeight(1)
-          SettingSelect({ options: PICTURE_QUALITIES.selectOptions(),
-            selectedIndex: this.settings.qualityIndex(), label: this.settings.qualityLabel(),
-            onPick: (index: number): void => { this.settings.pickPictureQuality(index); } })
-        }.width('100%')
-        if (this.discover.selectedTotal > 0) {
-          Row({ space: Space.s8 }) {
-            Text('文件命名').fontSize(Font.aux).fontColor(Palette.fontSecondary).layoutWeight(1)
-            SettingSelect({ options: NAME_OPTIONS, selectedIndex: NAME_IDS.indexOf(this.discover.nameMode),
-              label: NAME_LABELS[NAME_IDS.indexOf(this.discover.nameMode)],
-              onPick: (index: number): void => { this.discover.nameMode = NAME_IDS[index]; } })
-          }.width('100%')
-          if (this.discover.eligibleSelectedCount() > 0) {
-            Text('预计文件名：' + this.discover.namePreview().slice(0, 3).join('、')
-              + (this.discover.eligibleSelectedCount() > 3 ? '…' : ''))
-              .fontSize(Font.caption).fontColor(Palette.fontTertiary).maxLines(2).width('100%')
-          }
-        }
-        this.filterPanel()
-      } else if (this.discover.expanding) {
+      if (this.discover.expanding) {
         this.expansionControls()
       }
     }
@@ -469,6 +498,16 @@ export struct DiscoverScreen {
         }
         .width('100%')
         .height('100%')
+      }
+
+      if (this.page === 'results') {
+        AppSheet({ visible: this.filtersOpen && !this.device.peeking
+          && this.discover.reviewKind.length === 0,
+          initialSize: SheetSize.MEDIUM, scrollSizeMode: ScrollSizeMode.CONTINUOUS,
+          keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
+          onDismiss: this.onFiltersDismiss }) {
+          this.filterSheetContent()
+        }
       }
 
     }

@@ -45,7 +45,7 @@ import { SettingsScreen } from '../view/screens/SettingsScreen';
 import { TasksScreen } from '../view/screens/TasksScreen';
 import { GripChip, PrivacyVeil, SelectionDock, ToTopButton } from '../view/shell/Chrome';
 import { Glyph } from '../view/Icons';
-import { PersistentNotice, PillButton, RenameDialog, TABS, TabItem } from '../view/Widgets';
+import { IconButton, PersistentNotice, PillButton, RenameDialog, TABS, TabItem } from '../view/Widgets';
 import { SCREEN_INSETS } from '../theme/Metrics';
 import { MaterialController } from '../service/MaterialController';
 import { ThumbnailImages } from '../service/ThumbnailImages';
@@ -106,6 +106,7 @@ struct Index {
   @Local private currentTab: number = TAB_DISCOVER;
   /** 浏览扫描是发现页首页；图片结果从“查看图片”进入。 */
   @Local private browserOpen: boolean = true;
+  @Local private resultsFiltersOpen: boolean = false;
 
   @Monitor('browserOpen')
   private browserModeChanged(monitor: IMonitor): void {
@@ -131,6 +132,7 @@ struct Index {
   private hasRoute(name: string): boolean { return this.stack.getAllPathName().indexOf(name) >= 0; }
 
   private pushRoute(name: string): void {
+    if (name !== ROUTE_RESULTS) { this.resultsFiltersOpen = false; }
     if (this.topRoute() !== name) { this.stack.pushPath({ name: name }); }
     this.currentDestination = name;
     this.pageVisible = name !== ROUTE_VIEWER && name !== ROUTE_EDITOR;
@@ -138,6 +140,7 @@ struct Index {
 
   private popRoute(): void {
     const leaving: string = this.topRoute();
+    if (leaving === ROUTE_RESULTS) { this.resultsFiltersOpen = false; }
     if (this.stack.size() > 0) { this.stack.pop(); }
     if (settingsRouteTitle(leaving).length > 0) { this.settingsRevision++; }
     if (leaving === ROUTE_BATCH_PREVIEW) { this.batchPreviewPicture = undefined; }
@@ -167,6 +170,7 @@ struct Index {
   }
 
   private showBrowser(): void {
+    this.resultsFiltersOpen = false;
     this.discover.closeReview();
     while (this.stack.size() > 0) { this.popRoute(); }
     this.browserOpen = true;
@@ -184,7 +188,11 @@ struct Index {
 
   @Monitor('device.peeking')
   private peekingChanged(monitor: IMonitor): void {
-    if (this.device.peeking) { this.toast.cancel(); this.discover.closeReview(); }
+    if (this.device.peeking) {
+      this.resultsFiltersOpen = false;
+      this.toast.cancel();
+      this.discover.closeReview();
+    }
     // 系统弹窗层高过防窥遮罩，窥视时必须自己收起，否则提示文字会露在遮罩之上。
     this.syncNoticeDialog();
   }
@@ -192,7 +200,10 @@ struct Index {
   /** 应用锁遮罩同理：它盖不住系统弹窗，锁定/未就绪时要把提示收起来。 */
   @Monitor('lockState.locked')
   private lockChanged(monitor: IMonitor): void {
-    if (this.lockState.locked) { this.discover.closeReview(); }
+    if (this.lockState.locked) {
+      this.resultsFiltersOpen = false;
+      this.discover.closeReview();
+    }
     this.syncNoticeDialog();
   }
 
@@ -298,6 +309,7 @@ struct Index {
     }
     if (this.topRoute() === ROUTE_RESULTS) {
       if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); }
+      else if (this.resultsFiltersOpen) { this.resultsFiltersOpen = false; }
       else { this.showBrowser(); }
       return true;
     }
@@ -756,10 +768,21 @@ struct Index {
           .fontSize(Font.title).lineHeight(Font.titleLine).fontWeight(FontWeight.Medium)
           .fontColor(Palette.fontPrimary).maxLines(1)
       } else {
-        AppSearch({ text: this.discover.filterText, placeholder: '搜索图片',
-          inputId: 'discover-results-search',
-          useImmersiveMaterial: this.settings.lightEffect && this.settings.materialType !== 'none',
-          onChange: (value: string): void => { this.discover.filterText = value; } })
+        Row({ space: Space.s8 }) {
+          Column() {
+            AppSearch({ text: this.discover.filterText, placeholder: '搜索图片',
+              inputId: 'discover-results-search',
+              useImmersiveMaterial: this.settings.lightEffect && this.settings.materialType !== 'none',
+              onChange: (value: string): void => { this.discover.filterText = value; } })
+          }.layoutWeight(1)
+          IconButton({ glyph: 'sliders', diameter: 40, plain: true,
+            tone: this.resultsFiltersOpen || this.discover.hasFilters() ? Palette.brand : Palette.fontPrimary,
+            accessibilityLabel: '更多筛选',
+            onAction: (): void => {
+              this.getUIContext().getFocusController().clearFocus();
+              this.resultsFiltersOpen = true;
+            } })
+        }.width('100%').alignItems(VerticalAlign.Center)
       }
     }
     .width('100%').height(ScreenMetrics.hdsMainTitleHeight())
@@ -947,7 +970,8 @@ struct Index {
       HdsNavDestination() {
         Stack({ alignContent: Alignment.Bottom }) {
           DiscoverScreen({ discover: this.discover, settings: this.settings, device: this.device,
-            page: 'results', browserOpen: false,
+            page: 'results', browserOpen: false, filtersOpen: this.resultsFiltersOpen,
+            onFiltersDismiss: (): void => { this.resultsFiltersOpen = false; },
             onOpenPreview: (uid: string): void => { this.openDiscoverPreview(uid); },
             onOpenQuickPreview: (uid: string): void => { this.openQuickDiscoverPreview(uid); } })
           if (!this.device.peeking && this.discover.scrolled) {
@@ -996,6 +1020,7 @@ struct Index {
           }
         }.width('100%').height('100%')
       }
+        if (this.resultsFiltersOpen) { this.resultsFiltersOpen = false; return true; }
       .hideTitleBar(true)
       .onBackPressed((): boolean => {
         if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }

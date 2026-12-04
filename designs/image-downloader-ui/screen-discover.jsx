@@ -73,10 +73,23 @@ function DiscoverScreen(props) {
   const [filterText, setFilterText] = useState('');
   const [quickFilter, setQuickFilter] = useState('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sortOrder, setSortOrder] = useState('page');
+  const [onlyNew, setOnlyNew] = useState(false);
+  const [filterFormat, setFilterFormat] = useState('');
+  const [minWidth, setMinWidth] = useState('');
+  const [minHeight, setMinHeight] = useState('');
+  const [filterUrl, setFilterUrl] = useState('');
+  const [nameMode, setNameMode] = useState('original');
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewLocation, setReviewLocation] = useState(downloadLocation);
   const visibleImages = images.filter((image) => {
     if (selectionOnly && !selectedIds.includes(image.id)) return false;
+    if (onlyNew && image.downloaded) return false;
+    if (filterFormat === 'other' && ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(image.kind)) return false;
+    if (filterFormat && filterFormat !== 'other' && image.kind !== filterFormat) return false;
+    if (minWidth && image.width < Number(minWidth)) return false;
+    if (minHeight && image.height < Number(minHeight)) return false;
+    if (filterUrl.trim() && !image.url.toLowerCase().includes(filterUrl.trim().toLowerCase())) return false;
     if (filterText.trim() && !(image.name + ' ' + image.description + ' ' + image.url)
       .toLowerCase().includes(filterText.trim().toLowerCase())) return false;
     if (quickFilter === 'large' && (Math.max(image.width, image.height) < 1200
@@ -84,7 +97,14 @@ function DiscoverScreen(props) {
     if (quickFilter === 'landscape' && image.width <= image.height) return false;
     if (quickFilter === 'portrait' && image.height <= image.width) return false;
     return true;
-  });
+  }).sort((left, right) => sortOrder === 'name' ? left.name.localeCompare(right.name)
+    : sortOrder === 'size' ? right.width * right.height - left.width * left.height : left.page - right.page);
+  const hasFilters = selectionOnly || filterText.trim() || quickFilter !== 'all' || sortOrder !== 'page'
+    || onlyNew || filterFormat || minWidth || minHeight || filterUrl.trim();
+  const clearFilters = () => {
+    setSelectionOnly(false); setFilterText(''); setQuickFilter('all'); setSortOrder('page');
+    setOnlyNew(false); setFilterFormat(''); setMinWidth(''); setMinHeight(''); setFilterUrl('');
+  };
   const visibleIds = visibleImages.map((image) => image.id);
   const hiddenSelectedCount = selectedIds.filter((id) => !visibleIds.includes(id)).length;
   const selectedBytes = images
@@ -97,9 +117,11 @@ function DiscoverScreen(props) {
       <Titlebar
         title={resultsOpen ? '' : '发现'}
         subtitle={!resultsOpen && scanning ? '正在扫描当前网页…' : undefined}
-        onBack={resultsOpen ? onBack : undefined}
+        onBack={resultsOpen ? () => { setFiltersOpen(false); onBack(); } : undefined}
         content={resultsOpen ? <SearchPill value={filterText} placeholder="搜索图片"
           onChange={setFilterText} /> : undefined}
+        actions={resultsOpen ? [{ label: '更多筛选', icon: 'sliders', active: !!hasFilters || filtersOpen,
+          onClick: () => setFiltersOpen(true) }] : []}
       />
 
       <div className="scroll">
@@ -123,7 +145,9 @@ function DiscoverScreen(props) {
           onRescan={onRescan}
         />
 
-        <Btn variant="primary" icon="image" onClick={onShowResults}>查看图片 · {images.length} 张</Btn>
+        <Btn variant="primary" icon="image" onClick={() => { setFiltersOpen(false); onShowResults(); }}>
+          查看图片 · {images.length} 张
+        </Btn>
         </React.Fragment> : null}
 
         {resultsOpen ? <React.Fragment>
@@ -153,22 +177,10 @@ function DiscoverScreen(props) {
               { value: 'all', label: '全部' }, { value: 'large', label: '大图' },
               { value: 'landscape', label: '横图' }, { value: 'portrait', label: '竖图' },
             ]} />
-            <button className={'iconbtn' + (filtersOpen || filterText || quickFilter !== 'all' ? ' results-filters__active' : '')}
-              type="button" aria-label={filtersOpen ? '收起更多筛选' : '更多筛选'}
-              onClick={() => setFiltersOpen(!filtersOpen)}><Icon name="sliders" size={20} /></button>
           </div>
-          {filterText || quickFilter !== 'all' ? <div className="hintrow" lang="zh">
+          {hasFilters ? <div className="hintrow" lang="zh">
             <span>已筛选 · {visibleImages.length} 张</span>
-            <button className="text-link" type="button" onClick={() => { setFilterText(''); setQuickFilter('all'); }}>清除</button>
-          </div> : null}
-          {filtersOpen ? <div className="hintrow" lang="zh">
-            <span>取图方式</span>
-            <select className="setting-select" value={pictureQuality}
-              onChange={(event) => onPictureQuality(event.target.value)}>
-              <option value="original">原图优先</option>
-              <option value="display">网页显示图</option>
-              <option value="all">全部</option>
-            </select>
+            <button className="text-link" type="button" onClick={clearFilters}>清除</button>
           </div> : null}
           {completionNotice ? <div className="task-completion discover-completion" role="status">
             <Icon name="checkCircle" size={20} />
@@ -237,12 +249,76 @@ function DiscoverScreen(props) {
           <Btn
             variant="primary"
             icon="download"
-            onClick={() => { setReviewLocation(downloadLocation); setReviewOpen(true); }}
+            onClick={() => { setFiltersOpen(false); setReviewLocation(downloadLocation); setReviewOpen(true); }}
           >
             下载
           </Btn>
           </div>
         </div> : null}
+      {resultsOpen && filtersOpen ? <Sheet title="更多筛选" className="filters" showClose
+        onClose={() => setFiltersOpen(false)}>
+        <div className="filter-sheet__scroll" lang="zh">
+          <section className="filter-sheet__section">
+            <h4>取图与命名</h4>
+            <label className="filter-sheet__row"><span>取图方式</span>
+              <select className="setting-select" value={pictureQuality}
+                onChange={(event) => onPictureQuality(event.target.value)}>
+                <option value="original">原图优先</option>
+                <option value="display">网页显示图</option>
+                <option value="all">全部</option>
+              </select>
+            </label>
+            {selectedCount > 0 ? <React.Fragment>
+              <label className="filter-sheet__row"><span>文件命名</span>
+                <select className="setting-select" value={nameMode}
+                  onChange={(event) => setNameMode(event.target.value)}>
+                  <option value="original">原文件名</option>
+                  <option value="numbered">网页标题＋序号</option>
+                </select>
+              </label>
+              <p className="filter-sheet__note">预计文件名：{nameMode === 'original'
+                ? images.find((image) => selectedIds.includes(image.id))?.name
+                : KD.PAGE.title + '-01.jpg'}</p>
+            </React.Fragment> : null}
+          </section>
+          <section className="filter-sheet__section">
+            <h4>结果筛选</h4>
+            <label className="filter-sheet__row"><span>排序</span>
+              <select className="setting-select" value={sortOrder}
+                onChange={(event) => setSortOrder(event.target.value)}>
+                <option value="page">页面顺序</option>
+                <option value="name">名称</option>
+                <option value="size">尺寸</option>
+              </select>
+            </label>
+            <button className={'btn btn--sm' + (onlyNew ? ' btn--primary' : '')}
+              type="button" aria-pressed={onlyNew} onClick={() => setOnlyNew(!onlyNew)}>
+              {onlyNew ? '只看未下载 ✓' : '只看未下载'}
+            </button>
+            <label className="filter-sheet__row"><span>格式</span>
+              <select className="setting-select" value={filterFormat}
+                onChange={(event) => setFilterFormat(event.target.value)}>
+                <option value="">全部格式</option><option value="jpg">JPEG</option>
+                <option value="png">PNG</option><option value="gif">GIF</option>
+                <option value="webp">WebP</option><option value="other">其他</option>
+              </select>
+            </label>
+            <div className="filter-sheet__grid">
+              <label>最小宽（px）<input type="number" min="0" inputMode="numeric" placeholder="不限"
+                value={minWidth} onChange={(event) => setMinWidth(event.target.value)} /></label>
+              <label>最小高（px）<input type="number" min="0" inputMode="numeric" placeholder="不限"
+                value={minHeight} onChange={(event) => setMinHeight(event.target.value)} /></label>
+            </div>
+            <p className="filter-sheet__note">尺寸未知的图片仍显示</p>
+            <label className="filter-sheet__url">来源 URL
+              <input type="search" placeholder="筛选来源 URL" value={filterUrl}
+                onChange={(event) => setFilterUrl(event.target.value)} />
+            </label>
+            {hasFilters ? <button className="text-link filter-sheet__clear" type="button"
+              onClick={clearFilters}>清除筛选</button> : null}
+          </section>
+        </div>
+      </Sheet> : null}
       {resultsOpen && reviewOpen ? <Sheet title="确认下载" onClose={() => setReviewOpen(false)}>
         <p className="sheet__body" lang="zh">已选 {selectedCount} 张 · {mode === 'zip' ? '打包 ZIP' : '单独文件'}</p>
         <div className="setting-inline" lang="zh">

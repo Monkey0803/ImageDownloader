@@ -38,6 +38,7 @@ const PAGE_IMAGES = [
   height: item.height,
   kind: item.kind,
   page: index,
+  downloaded: index < 2,
   selected: index < 3,
 }));
 

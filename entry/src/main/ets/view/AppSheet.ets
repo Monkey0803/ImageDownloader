@@ -20,6 +20,7 @@ export struct AppSheet {
   @Param showClose: boolean = false;
   @Param dragBar: boolean = true;
   @Param useMaterial: boolean = true;
+  @Param keyboardAvoidMode: SheetKeyboardAvoidMode = SheetKeyboardAvoidMode.RESIZE_ONLY;
   @Param opaqueBackground: boolean = false;
   @Param scrollSizeMode: ScrollSizeMode | undefined = undefined;
   @Event onDismiss: () => void = (): void => {};
@@ -64,7 +65,7 @@ export struct AppSheet {
       detents: this.sheetDetents(),
       preferType: ResponsiveLayout.centeredSheet(ScreenMetrics.width()) ? SheetType.CENTER : SheetType.BOTTOM,
       width: ScreenMetrics.width() >= Control.sheetBreakpoint ? ScreenMetrics.overlayWidth() : undefined,
-      keyboardAvoidMode: SheetKeyboardAvoidMode.RESIZE_ONLY,
+      keyboardAvoidMode: this.keyboardAvoidMode,
       dragBar: this.dragBar,
       showClose: this.showClose,
       scrollSizeMode: this.scrollSizeMode,
