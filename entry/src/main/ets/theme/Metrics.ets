@@ -120,16 +120,17 @@ export class ScreenMetrics {
       ? ResponsiveLayout.scaledLine(Font.subtitleLine, safeArea.fontScale) + Space.s8 : 0);
   }
 
-  static taskSourceHeaderHeight(): number {
-    return ScreenMetrics.settingSelectHeight() + Space.s16;
+  /** 任务状态分段行与图库分段行共用同一分段外框几何。 */
+  static tasksFilterHeight(): number {
+    return ScreenMetrics.libraryControlsHeight();
   }
 
-  static tasksHeaderHeight(showSources: boolean): number {
-    return ScreenMetrics.hdsMainTitleHeight() + (showSources ? ScreenMetrics.taskSourceHeaderHeight() : 0);
+  static tasksHeaderHeight(): number {
+    return ScreenMetrics.hdsMainTitleHeight() + Space.s8 + ScreenMetrics.tasksFilterHeight();
   }
 
-  static topInsetForTasks(safeTop: number, showSources: boolean): number {
-    return safeTop + ScreenMetrics.tasksHeaderHeight(showSources) + Layout.tbGap;
+  static topInsetForTasks(safeTop: number): number {
+    return safeTop + ScreenMetrics.tasksHeaderHeight() + Layout.tbGap;
   }
 
   static titleHeight(tall: boolean): number {

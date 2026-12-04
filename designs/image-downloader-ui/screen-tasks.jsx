@@ -133,20 +133,32 @@ function TasksScreen(props) {
   return (
     <div className="screen fade-swap" data-screen-label="任务" data-titlebar="normal">
       <Titlebar
-        content={<SearchPill value={query} placeholder="搜索文件名" onChange={setQuery} />}
-        bottom={<select className="task-source-select" aria-label="任务来源" value={sourceFilter}
-          onChange={(event) => setSourceFilter(event.target.value)}>
-          <option value="*">全部来源</option>
-          {sources.map((source) => <option key={source} value={source}>{source}</option>)}
-        </select>}
+        content={<div className="row task-title-row">
+          <div className="task-title-row__search">
+            <SearchPill value={query} placeholder="搜索文件名" onChange={setQuery} />
+          </div>
+          <select className="task-source-select" aria-label="任务来源" value={sourceFilter}
+            onChange={(event) => setSourceFilter(event.target.value)}>
+            <option value="*">全部来源</option>
+            {sources.map((source) => <option key={source} value={source}>{source}</option>)}
+          </select>
+        </div>}
+        bottom={<div className="task-status-seg">
+          <Segmented
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: 'all', label: '全部' },
+              { value: 'active', label: '进行中' },
+              { value: 'completed', label: '已完成' },
+              { value: 'failed', label: '失败' },
+              { value: 'cancelled', label: '已取消' },
+            ]}
+          />
+        </div>}
       />
 
       <div className="scroll">
-        <div className="task-filters">
-          {[['all', '全部'], ['active', '进行中'], ['completed', '已完成'], ['failed', '失败'], ['cancelled', '已取消']].map(([id, label]) =>
-            <button key={id} className={'btn btn--sm ' + (statusFilter === id ? 'btn--primary' : '')}
-              aria-pressed={statusFilter === id} onClick={() => setStatusFilter(id)}>{label}</button>)}
-        </div>
         {props.completionNotice ?
           <div className="task-completion" role="status">
             <Icon name="checkCircle" size={20} />

@@ -4,7 +4,7 @@ import { BottomBuilderShowType, HdsNavigation, HdsNavigationTitleBarOptions,
 import { PREVIEW_LIFECYCLE } from '../../model/PreviewLifecycle';
 import { PictureItem } from '../../model/Models';
 import { ROUTE_BATCH_PAGE, ROUTE_BATCH_PREVIEW, ROUTE_DISCOVER_PREVIEW, ROUTE_EDITOR,
-  ROUTE_RESULTS, ROUTE_VIEWER, TAB_DISCOVER, TAB_LIBRARY,
+  ROUTE_RESULTS, ROUTE_VIEWER, TAB_DISCOVER, TAB_LIBRARY, TAB_TASKS,
   settingsRouteTitle } from '../../model/Navigation';
 import { appLock } from '../../service/AppLockService';
 import { ShellViewModel } from '../../viewmodel/ShellViewModel';
@@ -12,6 +12,7 @@ import { Palette } from '../../theme/Tokens';
 import { SCREEN_INSETS, ScreenMetrics } from '../../theme/Metrics';
 import { AppLockVeil } from '../AppLockVeil';
 import { LibraryTitleBar } from '../LibraryTitleBar';
+import { TasksFilterBar } from '../TasksFilterBar';
 import { PersistentNotice } from '../Widgets';
 import { RootMainTitle } from './RootTitles';
 import { ShellTabs } from './ShellTabs';
@@ -54,6 +55,12 @@ export struct ShellRoot {
     LibraryTitleBar({ library: this.shell.library, settings: this.shell.settings })
   }
 
+  /** 任务状态筛选与图库分段共用 bottomBuilder 槽位。 */
+  @Builder
+  private tasksFilterContent() {
+    TasksFilterBar({ tasks: this.shell.tasks, settings: this.shell.settings })
+  }
+
   @Builder
   private rootMainContent() {
     RootMainTitle({ tab: this.shell.currentTab, peeking: this.shell.device.peeking,
@@ -82,6 +89,8 @@ export struct ShellRoot {
     Column() {
       if (!this.shell.device.peeking && this.shell.currentTab === TAB_LIBRARY) {
         this.libraryTitleContent()
+      } else if (!this.shell.device.peeking && this.shell.currentTab === TAB_TASKS) {
+        this.tasksFilterContent()
       }
     }.width('100%').height(Math.max(0, this.shell.rootHeaderHeight() - ScreenMetrics.hdsMainTitleHeight()))
       .justifyContent(FlexAlign.Center)

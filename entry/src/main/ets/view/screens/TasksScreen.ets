@@ -1,7 +1,7 @@
 import { DownloadItem } from '../../model/Models';
 import { BatchView } from '../../model/BatchView';
 import { TaskRow } from '../../viewmodel/TaskRows';
-import { TASK_STATUS_IDS, TasksViewModel } from '../../viewmodel/TasksViewModel';
+import { TasksViewModel } from '../../viewmodel/TasksViewModel';
 import { Font, Palette, Radius, Space } from '../../theme/Tokens';
 import { ScreenMetrics, SCREEN_INSETS } from '../../theme/Metrics';
 import { BatchCard, TaskCard } from '../Cards';
@@ -22,7 +22,7 @@ export struct TasksScreen {
   @Event onNoticeDismiss: () => void = (): void => {};
 
   private contentTopInset(): number {
-    return ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, false);
+    return ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop);
   }
 
   /** 已结束任务只在状态混合时显示胶囊；筛选到单一状态时整列同质，胶囊是重复信息。 */
@@ -60,26 +60,15 @@ export struct TasksScreen {
     })
   }
 
+  /** 状态筛选已固定在 HDS 标题栏；列表首项只保留摘要与失败处理入口。 */
+  private hasSummary(): boolean {
+    return this.tasks.summaryVisible || this.tasks.statusCounts[3] > 0
+      || this.tasks.selectedCollection() !== undefined;
+  }
+
   @Builder
-  private filters() {
+  private summary() {
     Column({ space: Space.s8 }) {
-      // 五项状态带动态计数，使用可横向滚动的内容宽度按钮：系统放大字体时不再压缩或截断标签。
-      Scroll() {
-        Row({ space: Space.s8 }) {
-          ForEach(this.tasks.statusLabels, (label: string, index: number) => {
-            PillButton({
-              label: label,
-              small: true,
-              variant: this.tasks.statusFilter === TASK_STATUS_IDS[index] ? 'primary' : 'ghost',
-              onAction: (): void => { this.tasks.setStatusFilter(TASK_STATUS_IDS[index]); }
-            })
-          }, (label: string, index: number) => TASK_STATUS_IDS[index] + '|' + label)
-        }
-      }
-      .width('100%')
-      .scrollable(ScrollDirection.Horizontal)
-      .scrollBar(BarState.Off)
-      .edgeEffect(EdgeEffect.None)
       // 空闲时「等待 0 · 完成 50 · 失败 0」与页签计数重复，只在确有活动/失败时显示。
       if (this.tasks.summaryVisible) {
         Text(this.tasks.queueSummary).fontSize(Font.caption).fontColor(Palette.fontSecondary).width('100%')
@@ -132,8 +121,10 @@ export struct TasksScreen {
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
       List({ scroller: this.tasks.scrollController(), space: Space.s12 }) {
-        ListItem() {
-          this.filters()
+        if (this.hasSummary()) {
+          ListItem() {
+            this.summary()
+          }
         }
         if (this.completionNotice.length > 0) {
           ListItem() {

@@ -92,16 +92,6 @@ export class TasksViewModel {
     return '已结束';
   }
 
-  private rebuildStatusLabels(): void {
-    const labels: string[] = [];
-    for (let index: number = 0; index < TASK_STATUS_LABELS.length; index += 1) {
-      const count: number = this.statusCounts[index];
-      labels.push(index === 0 || count > 0
-        ? TASK_STATUS_LABELS[index] + ' ' + count.toString() : TASK_STATUS_LABELS[index]);
-    }
-    this.statusLabels = labels;
-  }
-
   private rebuildCollectionOptions(): void {
     const names: string[] = [];
     for (const group of this.collections) { names.push(group.name); }
@@ -147,8 +137,6 @@ export class TasksViewModel {
   @Trace collections: CollectionSummary[] = [];
   @Trace statusFilter: string = 'all';
   @Trace statusCounts: number[] = [0, 0, 0, 0, 0];
-  /** 页签文案（含计数）；零计数只在「全部」上显示。 */
-  @Trace statusLabels: string[] = ['全部 0', '进行中', '已完成', '失败', '已取消'];
   /** 来源下拉的选项与当前下标，避免 build 里反复分配数组 / findIndex。 */
   @Trace collectionOptions: SelectOption[] = [{ value: '全部来源' }];
   @Trace selectedCollectionIndex: number = 0;
@@ -347,7 +335,6 @@ export class TasksViewModel {
     this.batchViews = views;
 
     this.updateSummary(visible, relevantBatches);
-    this.rebuildStatusLabels();
     this.rebuildCollectionOptions();
     this.updateRows();
   }

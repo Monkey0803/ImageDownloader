@@ -102,9 +102,13 @@ body { font-size: 14px; line-height: 20px; }
   mask-image: none;
 }
 
-/* Task completion occupies its own row, between filters and task headings. */
-.task-filters { display: flex; gap: 8px; overflow-x: auto; }
-.task-filters .btn { flex-shrink: 0; }
+/* Task title row: search matches the 32px source select; status segment sits in the title bottom slot. */
+.task-title-row { gap: 8px; align-items: center; width: 100%; }
+.task-title-row__search { flex: 1; min-width: 0; }
+.task-title-row .search { height: 32px; }
+.task-status-seg { padding-top: 8px; }
+.task-status-seg .seg { width: 100%; }
+.task-status-seg .seg__item { flex: 1; }
 .task-completion { box-sizing: border-box; display: flex; align-items: center; gap: 8px;
   width: 100%; max-width: 560px; min-height: 48px; padding: 8px 8px 8px 12px;
   margin: 8px auto 0; border-radius: 12px; background: var(--card); color: var(--font-primary); }

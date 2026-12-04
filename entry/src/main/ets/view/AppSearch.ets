@@ -22,6 +22,8 @@ export struct AppSearch {
   @Param placeholder: ResourceStr = '';
   @Param inputId: string = '';
   @Param useImmersiveMaterial: boolean = false;
+  /** 标题行需要与相邻小控件同高时传入；0 表示沿用搜索框默认高度。 */
+  @Param controlHeight: number = 0;
   /** 兼容旧调用：出现即请求焦点（DiscoverScreen 结果搜索依赖）。 */
   @Param focusOnAppear: boolean = false;
   @Event onChange: (value: string) => void = (value: string): void => {};
@@ -37,6 +39,10 @@ export struct AppSearch {
 
   private materialActive(): boolean {
     return this.useImmersiveMaterial && MaterialController.uiActive(this.materialEnabled());
+  }
+
+  private fieldHeight(): number {
+    return this.controlHeight > 0 ? this.controlHeight : ScreenMetrics.searchHeight();
   }
 
   private placeholderColor(): ResourceColor {
@@ -64,7 +70,7 @@ export struct AppSearch {
     Search({ value: this.text, placeholder: this.placeholder, controller: this.controller })
       .id(this.inputId)
       .width('100%')
-      .height(ScreenMetrics.searchHeight())
+      .height(this.fieldHeight())
       .borderRadius($r('app.float.radius_chip'))
       .backgroundColor(background)
       .placeholderColor(this.placeholderColor())
@@ -101,7 +107,7 @@ export struct AppSearch {
         this.SearchField(Color.Transparent)
       }
       .width('100%')
-      .height(ScreenMetrics.searchHeight())
+      .height(this.fieldHeight())
       .backgroundColor($r('app.color.hm_value_chip_background'))
       .borderRadius($r('app.float.radius_chip'))
       .systemMaterial(MaterialController.glassMaterial(this.materialEnabled()))

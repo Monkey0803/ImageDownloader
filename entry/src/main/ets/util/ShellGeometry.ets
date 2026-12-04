@@ -15,6 +15,7 @@ export interface ShellMetrics {
   titlePad: number;
   libraryHeaderHeight: number;
   libraryStickyHeight: number;
+  tasksFilterHeight: number;
   rootTitleHeight: number;
   tbGap: number;
   navHeight: number;
@@ -34,6 +35,7 @@ export function shellMetrics(): ShellMetrics {
     titlePad: Layout.tbTitlePad,
     libraryHeaderHeight: ScreenMetrics.libraryHeaderHeight(),
     libraryStickyHeight: ScreenMetrics.libraryStickyHeight(),
+    tasksFilterHeight: ScreenMetrics.tasksFilterHeight(),
     rootTitleHeight: ScreenMetrics.rootTitleHeight(false),
     tbGap: Layout.tbGap,
     navHeight: ScreenMetrics.navHeight(),
@@ -58,7 +60,7 @@ export function shellRootHeaderHeight(metrics: ShellMetrics, tab: number, sticky
     return metrics.addressBarHeight + metrics.titlePad * 2;
   }
   if (tab === TAB_TASKS) {
-    return metrics.hdsMainTitleHeight;
+    return metrics.hdsMainTitleHeight + Space.s8 + metrics.tasksFilterHeight;
   }
   if (tab === TAB_LIBRARY) {
     return metrics.hdsMainTitleHeight + metrics.libraryHeaderHeight + Space.s8 + stickyExtra;
@@ -69,7 +71,8 @@ export function shellRootHeaderHeight(metrics: ShellMetrics, tab: number, sticky
 /** List / WaterFlow 的滚动原点为负 contentStartOffset；Scroll 的原点是 0。 */
 export function shellRootScrollStart(metrics: ShellMetrics, tab: number): number {
   if (tab === TAB_TASKS) {
-    return -(metrics.safeTop + metrics.hdsMainTitleHeight + metrics.tbGap);
+    return -(metrics.safeTop + metrics.hdsMainTitleHeight + Space.s8 + metrics.tasksFilterHeight
+      + metrics.tbGap);
   }
   if (tab === TAB_LIBRARY) {
     return -(metrics.safeTop + metrics.rootTitleHeight + metrics.tbGap
@@ -90,7 +93,8 @@ export function shellNoticeTopInset(metrics: ShellMetrics, tab: number, stickyEx
   if (tab === TAB_SETTINGS) {
     return metrics.safeTop + metrics.hdsMainTitleHeight + Space.s8;
   }
-  return metrics.safeTop + metrics.hdsMainTitleHeight + metrics.tbGap + Space.s8;
+  return metrics.safeTop + metrics.hdsMainTitleHeight + Space.s8 + metrics.tasksFilterHeight
+    + metrics.tbGap + Space.s8;
 }
 
 /** 返回顶部按钮紧贴浮动页签栏上沿再往上 8vp。 */

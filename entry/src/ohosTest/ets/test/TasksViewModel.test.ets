@@ -69,16 +69,16 @@ export default function tasksViewModelTest() {
       expect(model.caption()).assertEqual('有打包任务待处理');
     });
 
-    it('hides_zero_counts_in_status_labels', 0, () => {
+    it('keeps_status_counts_for_filters_and_sections', 0, () => {
       DownloadStore.downloads = [task('a', 'completed'), task('b', 'completed')];
 
       const model: TasksViewModel = new TasksViewModel();
       model.sync();
-      expect(model.statusLabels[0]).assertEqual('全部 2');
-      expect(model.statusLabels[1]).assertEqual('进行中');
-      expect(model.statusLabels[2]).assertEqual('已完成 2');
-      expect(model.statusLabels[3]).assertEqual('失败');
-      expect(model.statusLabels[4]).assertEqual('已取消');
+      expect(model.statusCounts[0]).assertEqual(2);
+      expect(model.statusCounts[1]).assertEqual(0);
+      expect(model.statusCounts[2]).assertEqual(2);
+      expect(model.statusCounts[3]).assertEqual(0);
+      expect(model.statusCounts[4]).assertEqual(0);
     });
 
     it('hides_the_summary_when_nothing_is_active', 0, () => {

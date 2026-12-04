@@ -23,6 +23,7 @@ function metrics(): ShellMetrics {
     titlePad: 8,
     libraryHeaderHeight: 44,
     libraryStickyHeight: 18,
+    tasksFilterHeight: 32,
     rootTitleHeight: 56,
     tbGap: 8,
     navHeight: 56,
@@ -57,14 +58,14 @@ export default function shellGeometryTest() {
     it('computes_root_header_height_for_every_tab', 0, () => {
       const m: ShellMetrics = metrics();
       expect(shellRootHeaderHeight(m, TAB_DISCOVER, 0)).assertEqual(40 + 8 * 2);
-      expect(shellRootHeaderHeight(m, TAB_TASKS, 0)).assertEqual(56);
+      expect(shellRootHeaderHeight(m, TAB_TASKS, 0)).assertEqual(56 + 8 + 32);
       expect(shellRootHeaderHeight(m, TAB_LIBRARY, 26)).assertEqual(56 + 44 + 8 + 26);
       expect(shellRootHeaderHeight(m, TAB_SETTINGS, 26)).assertEqual(56);
     });
 
     it('keeps_negative_scroll_start_for_list_and_waterflow', 0, () => {
       const m: ShellMetrics = metrics();
-      expect(shellRootScrollStart(m, TAB_TASKS)).assertEqual(-(28 + 56 + 8));
+      expect(shellRootScrollStart(m, TAB_TASKS)).assertEqual(-(28 + 56 + 8 + 32 + 8));
       expect(shellRootScrollStart(m, TAB_LIBRARY)).assertEqual(-(28 + 56 + 8 + 44 + 8));
       expect(shellRootScrollStart(m, TAB_SETTINGS)).assertEqual(0);
       expect(shellRootScrollStart(m, TAB_DISCOVER)).assertEqual(0);
@@ -75,7 +76,7 @@ export default function shellGeometryTest() {
       expect(shellNoticeTopInset(m, TAB_LIBRARY, 26)).assertEqual(28 + 56 + 8 + 44 + 8 + 26 + 8);
       expect(shellNoticeTopInset(m, TAB_DISCOVER, 0)).assertEqual(28 + 40 + 8 * 2 + 8 + 8);
       expect(shellNoticeTopInset(m, TAB_SETTINGS, 0)).assertEqual(28 + 56 + 8);
-      expect(shellNoticeTopInset(m, TAB_TASKS, 0)).assertEqual(28 + 56 + 8 + 8);
+      expect(shellNoticeTopInset(m, TAB_TASKS, 0)).assertEqual(28 + 56 + 8 + 32 + 8 + 8);
     });
 
     it('anchors_to_top_button_above_or_below_floating_tabs', 0, () => {

@@ -40,6 +40,7 @@ export struct TasksTitleBar {
     Row({ space: Space.s8 }) {
       Column() {
         AppSearch({ text: this.tasks.query, placeholder: '搜索文件名', inputId: 'task-search',
+          controlHeight: ScreenMetrics.settingSelectHeight(),
           useImmersiveMaterial: this.immersiveMaterial(),
           onChange: (value: string): void => { this.tasks.setQuery(value); } })
       }.layoutWeight(1)
