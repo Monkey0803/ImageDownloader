@@ -141,5 +141,56 @@ export default function tasksViewModelTest() {
       model.sync();
       expect(model.settledMixed).assertTrue();
     });
+
+    it('keeps_title_dependencies_stable_across_repeated_sync', 0, () => {
+      DownloadStore.downloads = [task('a', 'completed')];
+      const model: TasksViewModel = new TasksViewModel();
+      model.sync();
+      const options: SelectOption[] = model.collectionOptions;
+      expect(model.showSources).assertFalse();
+      expect(model.hasRecords).assertTrue();
+
+      model.sync();
+      expect(model.collectionOptions === options).assertTrue();
+      expect(model.showSources).assertFalse();
+      expect(model.hasRecords).assertTrue();
+      expect(model.selectedCollectionName).assertEqual('全部来源');
+    });
+
+    it('marks_source_filter_visible_only_when_multiple_sources_exist', 0, () => {
+      const first: DownloadItem = task('a', 'completed');
+      first.collectionId = 'one';
+      first.collectionName = '来源一';
+      DownloadStore.downloads = [first];
+      const model: TasksViewModel = new TasksViewModel();
+      model.sync();
+      expect(model.showSources).assertFalse();
+      expect(model.selectedCollectionName).assertEqual('全部来源');
+
+      const second: DownloadItem = task('b', 'completed');
+      second.collectionId = 'two';
+      second.collectionName = '来源二';
+      DownloadStore.downloads = [first, second];
+      model.sync();
+      expect(model.showSources).assertTrue();
+      expect(model.collections.length).assertEqual(2);
+
+      model.setCollectionFilter('two');
+      expect(model.selectedCollectionName).assertEqual('来源二');
+    });
+
+    it('marks_record_slot_only_when_tasks_exist', 0, () => {
+      const model: TasksViewModel = new TasksViewModel();
+      model.sync();
+      expect(model.hasRecords).assertFalse();
+
+      DownloadStore.downloads = [task('a', 'completed')];
+      model.sync();
+      expect(model.hasRecords).assertTrue();
+
+      DownloadStore.downloads = [];
+      model.sync();
+      expect(model.hasRecords).assertFalse();
+    });
   });
 }

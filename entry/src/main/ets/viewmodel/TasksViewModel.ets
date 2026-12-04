@@ -103,12 +103,26 @@ export class TasksViewModel {
   }
 
   private rebuildCollectionOptions(): void {
-    const options: SelectOption[] = [{ value: '全部来源' }];
-    for (const group of this.collections) { options.push({ value: group.name }); }
-    this.collectionOptions = options;
-    this.selectedCollectionIndex = this.collectionFilter === '*' ? 0
+    const names: string[] = [];
+    for (const group of this.collections) { names.push(group.name); }
+    const key: string = names.join('\u0001');
+    // 名称没变就不要换数组身份：标题栏里的 Select 会因为新 @Param 重建，
+    // 任务状态刷新时这会连带重排整个 HDS 标题槽。
+    if (key !== this.collectionOptionsKey) {
+      const options: SelectOption[] = [{ value: '全部来源' }];
+      for (let index: number = 0; index < names.length; index += 1) {
+        options.push({ value: names[index] });
+      }
+      this.collectionOptions = options;
+      this.collectionOptionsKey = key;
+    }
+    const nextIndex: number = this.collectionFilter === '*' ? 0
       : this.collections.findIndex((group: CollectionSummary): boolean =>
         group.id === this.collectionFilter) + 1;
+    if (this.selectedCollectionIndex !== nextIndex) { this.selectedCollectionIndex = nextIndex; }
+    const selected: CollectionSummary | undefined = this.selectedCollection();
+    const nextName: string = selected === undefined ? '全部来源' : selected.name;
+    if (this.selectedCollectionName !== nextName) { this.selectedCollectionName = nextName; }
   }
 
   private computeSettledMixed(settled: DownloadItem[]): boolean {
@@ -138,6 +152,14 @@ export class TasksViewModel {
   /** 来源下拉的选项与当前下标，避免 build 里反复分配数组 / findIndex。 */
   @Trace collectionOptions: SelectOption[] = [{ value: '全部来源' }];
   @Trace selectedCollectionIndex: number = 0;
+  /** 选项名称未变时不要重建数组，否则标题栏里的 Select 会随每次 sync 重新布局。 */
+  private collectionOptionsKey: string = '';
+  /** 标题行是否需要显示来源下拉；只在来源数量 / 当前筛选真正变化时更新。 */
+  @Trace showSources: boolean = false;
+  /** 当前来源显示名；标题栏直接读它，避免通过 collections 在本轮 build 里反复查找。 */
+  @Trace selectedCollectionName: string = '全部来源';
+  /** 是否至少有一条单图任务或打包批次；只在有无记录变化时更新。 */
+  @Trace hasRecords: boolean = false;
   /** 已结束区块里是否混有多种状态；同质时不显示每行的状态胶囊。 */
   @Trace settledMixed: boolean = false;
   /** 队列摘要在空闲时是重复信息，只在确有活动 / 失败时显示。 */
@@ -257,6 +279,11 @@ export class TasksViewModel {
       this.batches, DownloadStore.collections);
     if (this.collectionFilter !== '*' && !this.collections.some((group: CollectionSummary): boolean =>
       group.id === this.collectionFilter)) { this.collectionFilter = '*'; }
+    // 标题栏只在布局真正需要变化时重建：这两个布尔值不能随每次 sync 重新赋值。
+    const nextShowSources: boolean = this.collections.length > 1 || this.collectionFilter !== '*';
+    if (this.showSources !== nextShowSources) { this.showSources = nextShowSources; }
+    const nextHasRecords: boolean = this.downloads.length > 0 || this.batches.length > 0;
+    if (this.hasRecords !== nextHasRecords) { this.hasRecords = nextHasRecords; }
     this.concurrency = DownloadStore.concurrency;
 
     const needle: string = this.query.toLowerCase();
@@ -478,8 +505,9 @@ export class TasksViewModel {
     return this.collections.find((group: CollectionSummary): boolean => group.id === this.collectionFilter);
   }
 
+  /** 标题行是否显示来源下拉；读稳定字段，避免任务状态刷新反复唤起标题重建。 */
   showCollections(): boolean {
-    return this.collections.length > 1 || this.collectionFilter !== '*';
+    return this.showSources;
   }
 
   /** 只有单任务和打包批次都没有卡片时才显示空态。 */

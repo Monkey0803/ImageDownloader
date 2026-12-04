@@ -4,7 +4,7 @@ import { BottomBuilderShowType, HdsNavigation, HdsNavigationTitleBarOptions,
 import { PREVIEW_LIFECYCLE } from '../../model/PreviewLifecycle';
 import { PictureItem } from '../../model/Models';
 import { ROUTE_BATCH_PAGE, ROUTE_BATCH_PREVIEW, ROUTE_DISCOVER_PREVIEW, ROUTE_EDITOR,
-  ROUTE_RESULTS, ROUTE_VIEWER, TAB_DISCOVER, TAB_LIBRARY, TAB_TASKS,
+  ROUTE_RESULTS, ROUTE_VIEWER, TAB_DISCOVER, TAB_LIBRARY,
   settingsRouteTitle } from '../../model/Navigation';
 import { appLock } from '../../service/AppLockService';
 import { ShellViewModel } from '../../viewmodel/ShellViewModel';
@@ -12,12 +12,11 @@ import { Palette } from '../../theme/Tokens';
 import { SCREEN_INSETS, ScreenMetrics } from '../../theme/Metrics';
 import { AppLockVeil } from '../AppLockVeil';
 import { LibraryTitleBar } from '../LibraryTitleBar';
-import { TasksTitleBar } from '../TasksTitleBar';
 import { PersistentNotice } from '../Widgets';
 import { RootMainTitle } from './RootTitles';
 import { ShellTabs } from './ShellTabs';
 import { ShellOverlays } from './ShellOverlays';
-import { shellTitleFallbackBlur, shellTitleStyle } from './ShellStyle';
+import { shellTitleStyle } from './ShellStyle';
 import { BatchPageDestination, BatchPreviewDestination, DiscoverPreviewDestination,
   EditorDestination, ResultsDestination, SettingsRouteDestination,
   ViewerDestination } from './ShellDestinations';
@@ -58,7 +57,7 @@ export struct ShellRoot {
   @Builder
   private rootMainContent() {
     RootMainTitle({ tab: this.shell.currentTab, peeking: this.shell.device.peeking,
-      library: this.shell.library, settings: this.shell.settings })
+      tasks: this.shell.tasks, library: this.shell.library, settings: this.shell.settings })
   }
 
   private rootTitleOptions(): HdsNavigationTitleBarOptions {
@@ -162,18 +161,6 @@ export struct ShellRoot {
       .hideBackButton(true)
       .hideTitleBar(this.shell.previewOpen || this.shell.currentTab === TAB_DISCOVER)
       .width('100%').height('100%')
-      // 与 HDS 标题同位，覆盖原生标题的触摸层；只在根任务页显示。
-      if (this.shell.currentTab === TAB_TASKS && this.shell.currentDestination.length === 0
-        && !this.shell.previewOpen && !this.shell.device.peeking) {
-        Column() {
-          TasksTitleBar({ tasks: this.shell.tasks, settings: this.shell.settings })
-        }
-        .width('100%')
-        .height(ScreenMetrics.hdsMainTitleHeight())
-        .alignItems(HorizontalAlign.Start)
-        .position({ x: 0, y: 0 })
-        .backgroundBlurStyle(shellTitleFallbackBlur(this.shell.shellPlan(), this.shell.device.peeking))
-      }
       if (!appLock.ready || appLock.locked) { AppLockVeil() }
     }
     .width('100%').height('100%').backgroundColor(Palette.bg)

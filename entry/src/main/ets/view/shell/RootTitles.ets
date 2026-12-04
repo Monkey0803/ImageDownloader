@@ -1,25 +1,28 @@
 import { DiscoverViewModel } from '../../viewmodel/DiscoverViewModel';
 import { LibraryViewModel } from '../../viewmodel/LibraryViewModel';
 import { SettingsViewModel } from '../../viewmodel/SettingsViewModel';
+import { TasksViewModel } from '../../viewmodel/TasksViewModel';
 import { TAB_DISCOVER, TAB_LIBRARY, TAB_TASKS } from '../../model/Navigation';
 import { Control, Font, Palette, Radius, Space } from '../../theme/Tokens';
 import { SCREEN_INSETS, ScreenMetrics } from '../../theme/Metrics';
 import { MaterialController } from '../../service/MaterialController';
 import { AppSearch } from '../AppSearch';
+import { TasksTitleBar } from '../TasksTitleBar';
 import { IconButton, PillButton } from '../Widgets';
 
 /**
- * 壳层标题内容：根主标题（图库搜索行 / 设置标题 / 任务占位）与结果页标题。
+ * 壳层标题内容：根主标题（图库搜索行 / 设置标题 / 任务标题）与结果页标题。
  *
- * 它们由 HDS 的 `stackBuilder` 承载，必须留在壳层绘制；抽成组件后 Index 的构建槽
+ * 它们由 HDS 的 `stackBuilder` 承载，必须留在壳层绘制；抽成组件后 ShellRoot 的构建槽
  * 只保留一行调用，不再把搜索框、筛选按钮和防窥标题混在导航配置里。
  */
 
-/** 根页主标题槽：发现页的地址栏由 Index 单独浮层绘制，这里只处理任务 / 图库 / 设置。 */
+/** 根页主标题槽：发现页的地址栏由 ShellOverlays 单独浮层绘制，这里只处理任务 / 图库 / 设置。 */
 @ComponentV2
 export struct RootMainTitle {
   @Param tab: number = TAB_DISCOVER;
   @Param peeking: boolean = false;
+  @Require @Param tasks: TasksViewModel;
   @Require @Param library: LibraryViewModel;
   @Require @Param settings: SettingsViewModel;
 
@@ -120,8 +123,7 @@ export struct RootMainTitle {
         .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
           right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
     } else if (this.tab === TAB_TASKS) {
-      // HDS 标题构建槽在任务状态刷新后会丢失触摸命中，任务控件由上层浮层绘制。
-      Blank().height(ScreenMetrics.hdsMainTitleHeight())
+      TasksTitleBar({ tasks: this.tasks, settings: this.settings })
     } else if (this.tab === TAB_LIBRARY) {
       this.librarySearchRow()
     } else {

@@ -70,11 +70,3 @@ export function shellTitleStyle(plan: HdsShellPlan, settings: SettingsViewModel,
     };
   return style;
 }
-
-/** 任务控件浮在 HDS 标题之上；只有设备不支持系统材质时用原生模糊补滚动玻璃观感。 */
-export function shellTitleFallbackBlur(plan: HdsShellPlan, peeking: boolean): BlurStyle {
-  if (peeking || !plan.wantsTitleGlass || plan.titleMaterial) {
-    return BlurStyle.NONE;
-  }
-  return BlurStyle.COMPONENT_THIN;
-}

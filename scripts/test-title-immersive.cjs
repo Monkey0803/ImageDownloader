@@ -55,7 +55,7 @@ test('HDS material off disables ordinary blur as well as immersive material', ()
   const ts = require('./lib/typescript.cjs');
   const text = fs.readFileSync(path.join(source, 'view/shell/ShellStyle.ets'), 'utf8');
   const start = text.indexOf('export function shellTitleStyle(');
-  const end = text.indexOf('/** 任务控件浮在 HDS 标题之上', start);
+  const end = text.length;
   const code = ts.transpileModule(text.slice(start, end)
     .replace('export function shellTitleStyle', 'function shellTitleStyle'), {}).outputText;
   const disabled = 0, adaptive = 2;

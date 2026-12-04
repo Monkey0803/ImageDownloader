@@ -7,6 +7,7 @@ import { uiMotion } from '../service/UiMotionController';
  */
 
 import { TransparentGlass } from '../theme/TransparentGlass';
+import { MaterialController } from '../service/MaterialController';
 import { LIBRARY_IMAGES, LIBRARY_ZIPS } from '../model/Navigation';
 import { Control, Font, Layout, Motion, Palette, Radius, Shadow, Space } from '../theme/Tokens';
 import { Glyph } from './Icons';
@@ -76,6 +77,13 @@ export struct SettingSelect {
   /** 固定收起宽度；0 时按内容自适应。 */
   @Param selectWidth: number = 0;
   /**
+   * 是否使用组件级沉浸材质。
+   *
+   * 官方限制：只有 Navigation / NavDestination 标题栏、底部 TabBar 与系统弹层等有效区域会渲染，
+   * 普通内容区传 true 也没有视觉效果。所以只在标题栏实例传 true，其余调用方保持 false。
+   */
+  @Param useImmersiveMaterial: boolean = false;
+  /**
    * 强制这个控件重建一次的版本号，默认 0 就是「不用」。
    *
    * 原生 `Select` 被用户点选后会自己改显示的文字。如果父组件最后**没有接受**这次选择
@@ -96,6 +104,12 @@ export struct SettingSelect {
   @Event onPick: (index: number) => void = () => {
   };
 
+  /** 材质真正生效才把背板让给系统；关闭、无材质或设备不支持时保持语义实色。 */
+  private materialOn(): boolean {
+    return this.useImmersiveMaterial && MaterialController.uiActive(true)
+      && MaterialController.glassMaterial(true) !== undefined;
+  }
+
   @Builder
   private control() {
     Select(this.options)
@@ -106,7 +120,7 @@ export struct SettingSelect {
       .controlSize(ControlSize.SMALL)
       .height(ScreenMetrics.settingSelectHeight())
       .padding({ left: Space.s12, right: Space.s12, top: Space.s4, bottom: Space.s4 })
-      .fontColor(Palette.fontPrimary)
+      .fontColor(this.materialOn() ? $r('sys.color.font_primary') : Palette.fontPrimary)
       .selectedOptionFont({ size: Font.body, weight: FontWeight.Medium })
       .selectedOptionFontColor(Palette.brand)
       .selectedOptionBgColor(Palette.selectOnBg)
@@ -121,8 +135,9 @@ export struct SettingSelect {
       .optionBgColor(Color.Transparent)
       .optionHeight(this.menuMaxHeight)
       .menuBackgroundColor(Palette.card)
-      .backgroundColor(Palette.cardSunken)
+      .backgroundColor(this.materialOn() ? Color.Transparent : Palette.cardSunken)
       .borderRadius(Radius.r12)
+      .systemMaterial(this.useImmersiveMaterial ? MaterialController.glassMaterial(true) : undefined)
       .onSelect((index: number): void => {
         this.onPick(index);
       })

@@ -8,11 +8,15 @@ import { SettingSelect } from './Widgets';
 import { Glyph } from './Icons';
 import { MenuItemSpec, MenuSpec } from './MenuSpec';
 
-/** Search, source filter and actions hosted in the fixed HDS MINI stack slot. */
+/** Search, source filter and actions hosted in the HDS MINI title slot. */
 @ComponentV2
 export struct TasksTitleBar {
   @Require @Param tasks: TasksViewModel;
   @Require @Param settings: SettingsViewModel;
+
+  private immersiveMaterial(): boolean {
+    return this.settings.lightEffect && this.settings.materialType !== 'none';
+  }
 
   private clearMenuSpec(): MenuSpec {
     return new MenuSpec([
@@ -36,23 +40,24 @@ export struct TasksTitleBar {
     Row({ space: Space.s8 }) {
       Column() {
         AppSearch({ text: this.tasks.query, placeholder: '搜索文件名', inputId: 'task-search',
-          useImmersiveMaterial: this.settings.lightEffect && this.settings.materialType !== 'none',
+          useImmersiveMaterial: this.immersiveMaterial(),
           onChange: (value: string): void => { this.tasks.setQuery(value); } })
       }.layoutWeight(1)
-      if (this.tasks.showCollections()) {
+      if (this.tasks.showSources) {
         // 固定宽度：来源名长短不改变标题行几何，搜索框始终占剩余空间。
         SettingSelect({
           options: this.tasks.collectionOptions,
           selectedIndex: this.tasks.selectedCollectionIndex,
-          label: this.tasks.selectedCollection()?.name ?? '全部来源',
+          label: this.tasks.selectedCollectionName,
           selectWidth: Control.taskSourceWidth,
+          useImmersiveMaterial: this.immersiveMaterial(),
           onPick: (index: number): void => {
             this.getUIContext().getFocusController().clearFocus();
             this.tasks.setCollectionFilter(index === 0 ? '*' : this.tasks.collections[index - 1].id);
           }
         })
       }
-      if (this.tasks.downloads.length > 0 || this.tasks.batches.length > 0) {
+      if (this.tasks.hasRecords) {
         Button({ type: ButtonType.Circle }) {
           Glyph({ glyph: 'list', glyphSize: Control.icon, glyphTone: Palette.fontPrimary })
         }
