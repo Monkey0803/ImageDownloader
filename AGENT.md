@@ -6,11 +6,11 @@
 
 | File | Why |
 |------|-----|
-| `entry/src/main/ets/pages/Index.ets` | `@Entry` **外壳**：单个 Navigation / NavPathStack、HdsTabs、Toast、浮层、装配 ViewModel、订阅商店 |
+| `entry/src/main/ets/pages/Index.ets` | `@Entry` **外壳**：单个 HdsNavigation / NavPathStack、HdsTabs、导航目的地、装配 ViewModel、订阅商店 |
 | `entry/src/main/ets/viewmodel/*.ets` | 主页面、Viewer、预览工具、双图对比、动图帧保存及 ImageEditor 的 `@ObservedV2` ViewModel |
 | `entry/src/main/ets/view/screens/*.ets` | 四个 `@ComponentV2` 页面：Discover / Tasks / Library / Settings（展示与事件转发） |
-| `entry/src/main/ets/pages/Viewer.ets` | 第二个 `@Entry`：图片大图预览，独立页面（系统返回键只认页面栈；图库进来可左右滑动换图） |
-| `entry/src/main/ets/pages/ImageEditor.ets` | 图片编辑副本页面；画布手势在 `view/ImageEditorCanvas.ets`，保存经 EditExport → EditJournal → DownloadStore |
+| `entry/src/main/ets/pages/Viewer.ets` | 大图预览组件，由 Index 的 HDS 目的地承载；同文件的 `@Entry` 兼容测试控制器直开 |
+| `entry/src/main/ets/pages/ImageEditor.ets` | 编辑副本组件，由 Index 的 HDS 目的地承载；同文件的 `@Entry` 兼容测试控制器直开 |
 | `entry/src/main/ets/theme/Tokens.ets` | 设计令牌；颜色在 `resources/{base,dark}/element/color.json` |
 | `entry/src/main/ets/theme/Metrics.ets` | 页面几何：安全区 + 标题栏 / 页签栏 / 滚动阈值（`ScreenMetrics`） |
 | `entry/src/main/resources/base/profile/main_pages.json` | 页面路由，新增页面时必须同步更新 |
@@ -22,6 +22,7 @@ UI 的尺寸、字号、色值、交互状态与验收规则统一以根目录 `
 - 主包与测试模块均支持 phone / tablet。使用当前窗口的 `UIContext.px2vp/vp2px` 测量尺寸，不能由截图像素或 DisplayManager 密度推定应用窗口宽度。
 - 全屏背景使用各主页面根容器的100%尺寸、背景与显式 `expandSafeArea(SYSTEM, TOP/BOTTOM)`，不在 EntryAbility 强制全局 `setWindowLayoutFullScreen`。`loadContent` 成功、UIContext 可用后挂载安全区/折叠监听，窗口阶段代次防止销毁后的晚回调重挂；主题系统栏前景色和预览显隐仍由 SystemBars 管理。组件模式回归见 `docs/qa/2026-12-04-expand-safe-area/`。
 - 发现页保留 `Index` 地址栏浮层；根外壳使用同一路由栈的 `HdsNavigation`，底部仍为 HdsTabs，批量子页面保留 HdsNavDestination。HDS MINI 主标题槽固定 56vp（系统 API 尺寸例外），`stackBuilder` 只承载该高度内的现有标题与操作；内置主标题在本机 1/1.3/2 字号下字形未放大，因此不能直接代替项目 fp 标题。默认字号主副标题能放入 56vp；放大后副标题经 `bottomBuilder` 单独增高，图库分段与 Search 始终在 bottomBuilder。`Metrics` 统一计算主标题、附加区域、原生 Search 外沿与滚动占位，普通窗口的组件安全布局已避让标题顶部，根标题与批量子页 `avoidLayoutSafeArea=false`，正文占位只累计一次。标题背板由 HDS 与当前页签的 `bindToScrollable` 管理，材质开启时使用从实际滚动原点起20vp的 GRADIENT_BLUR：List / WaterFlow 传入同一 contentStartOffset 的负值作为阈值起点，Scroll起点为0，maskExtraHeight=0，由HDS覆盖包含bottomBuilder的完整TitleBar，不额外向正文延伸蒙层；关闭或不可用时同步设置 BlurStrategy.DISABLE、关闭热控并使用语义实色，bottomBuilder 复用原容器显式补满同一高度的背景（开启时透明），Tabs 同步禁用模糊，并由原标签背景拼成实色胶囊（SDK 26.0.0 的 floating 背景不响应链式 barBackgroundColor；标签显式clip(false)避免圆角裁掉大字号文字），不能仅设置 MaterialType.NONE。不再在 builder 中手绘材质或维护额外滚动进度。
+- 结果、批量、发现预览、批量图片预览、图库/任务大图及编辑器使用同一个 HDS 路由栈；主栏目仍由 HdsTabs 管理。全屏预览与编辑隐藏 HDS 标题栏并保留沉浸布局。测试控制器直开 Viewer / ImageEditor 的 `@Entry` 是兼容入口，不参与正常应用导航。
 - 预览、对比的沉浸式头部通过 `Metrics.overlayTopInset()` 避让状态栏和窗口 caption；编辑器测量内部Column的实际高度与窗口坐标，只补尚未由布局避让的顶部/底部安全区，画布及工具上限按实际可用区计算，折痕转换到Column坐标；`getWindowDecorHeight()` 返回 vp，不能再次 px2vp。窗口状态、尺寸、安全区变化由 `SafeAreaController` 订阅并在销毁时释放。
 - 字号随系统，最高 2 倍；宽度 320/360/600/840vp 与字号 1/1.3/2 的最新紧凑 GUI 回归记录在 `docs/qa/2026-12-03-ui-compact/`，历史完整媒体回归见 `docs/qa/2026-12-03-ui-followup/`。测试控制器与可清理媒体夹具仅在 `ohosTest` 中，不进入主包。
 - 紧凑几何统一由 `UiValues` → `ResponsiveLayout` → `ScreenMetrics` 提供：页边距 12/16/24、网格间距 6；普通/小按钮 40/32，图标默认 40 且尊重调用尺寸，选择按钮 36、预览胶囊 40/44、预览纵排工具 52、编辑工具 44、紧凑分段 28/32。不得再用统一 48vp 最小外层撑大按钮。大字号按文字行高增高，普通输入框仍最小 48；搜索/地址栏默认 40、设置下拉控件默认 32，分别使用独立几何，字号放大时按正文行高增高。
@@ -69,7 +70,10 @@ PixelMap、动画播放和屏幕效果服务。详细职责见 `docs/architectur
 - `service/Delivery.ets` — 投递层：投递目标分派、相册投递的 800ms 防抖、退出时取消待弹的系统框。
   它的失败语义是独立的（**投递失败绝不能把下载判成失败**），所以只负责送文件 + 如实报结果；
   「怎么告诉用户」通过注入的 `report` 回到商店的 `noteDelivery`。注入项都是**函数**
-  （`target()` / `context()` / `alive()`），因为下载位置用户随时能改，不能在装配时定死。
+  （`target()` / `context()` / `alive()`）。新任务入队时读取默认位置并固定到 SaveReceipt，
+  批次及其成员保留同一计划，完成后传递给 ZIP；首次投递和重试均不读取后续默认位置。
+  `queued` 回执表示尚未开始另存，不能按 `pending` 系统确认中断处理；completed 原件若仍为
+  queued，恢复为可重试的 interrupted（应用内目标直接为 local）。旧任务无计划时首次投递捕获一次默认值。
 - `service/StatePersistence.ets` — 原子状态文件写入。关键事务同步返回成功/失败；进度异步 IO 串行合并，版本检查与同步改名之间不得插入 await。
 - `service/DownloadRetryPolicy.ets` — 手动重试重置与自动重试资格的纯规则；文件清理和系统任务仍由商店编排。
 - `service/Naming.ets` — 文件名 / 扩展名的纯计算（零 IO、零状态）。`uniqueName` **不在**这里：

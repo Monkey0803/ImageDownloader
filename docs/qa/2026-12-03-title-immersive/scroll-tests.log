@@ -1,0 +1,16 @@
+✔ visible motion settles before playback and never exceeds two concurrent players (43.109166ms)
+✔ idle rotation eventually gives every visible thumbnail a turn (9.789417ms)
+✔ scroll/background cancellation stops playback and all timers without late grants (8.888666ms)
+✔ a departed visible player yields its slot without restarting the other active player (5.961709ms)
+✔ programmatic Idle scroll callbacks release the gallery motion gate (3.687292ms)
+✔ real Thumb controller releases playback when hidden, replaced, disabled or destroyed (15.606041ms)
+✔ title backdrop fades over the reference 20vp range and clears on return to top (0.649375ms)
+✔ task title uses the same top inset for search and scaled layouts (5.962708ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 218.480708
