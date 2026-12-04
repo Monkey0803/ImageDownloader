@@ -114,10 +114,6 @@ function DiscoverScreen(props) {
   const visibleIds = visibleImages.map((image) => image.id);
   const hiddenSelectedCount = selectedIds.filter((id) => !visibleIds.includes(id)).length;
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
-  const selectedBytes = images
-    .filter((image) => selectedIds.indexOf(image.id) >= 0)
-    .reduce((sum, image) => sum + image.size, 0);
-
   return (
     <div className="screen fade-swap" data-screen-label={resultsOpen ? '查看图片' : '发现'}
       data-titlebar={resultsOpen ? 'normal' : 'secondary'}>
@@ -243,10 +239,7 @@ function DiscoverScreen(props) {
         <div className="results-toolbar" data-component="results-toolbar">
           <div className={'dock' + (grip && hand === 'left' ? ' dock--hand-left' : '')} data-component="selection-dock">
           <span className="dock__count">
-            <span className="dock__num tnum" lang="zh">已选 {selectedCount} 张</span>
-            <span className="dock__hint tnum" lang="zh">
-              {mode === 'zip' ? '打包为 ZIP · ' : ''}{KD.formatBytes(selectedBytes)}
-            </span>
+            <span className="dock__hint tnum" lang="zh">已选 {selectedCount} 张 · {mode === 'zip' ? '打包 ZIP' : '单独文件'}</span>
           </span>
           <Segmented
             value={mode}

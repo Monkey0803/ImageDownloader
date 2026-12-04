@@ -28,39 +28,29 @@ export struct SelectionDock {
   @Require @Param device: DeviceViewModel;
 
   build() {
-    Stack() {
     Row({ space: Space.s12 }) {
-      Column({ space: 1 }) {
-        Text('可加入 ' + this.discover.eligibleSelectedCount().toString() + ' 张')
-          .fontSize(Font.body)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(Palette.fontPrimary)
-        Text('已选 ' + this.discover.selectedTotal.toString() + ' · '
-          + (this.discover.mode === 'zip' ? '打包 ZIP' : '单独文件'))
-          .fontSize(Font.chip)
-          .fontColor(Palette.fontTertiary)
-          .maxLines(1)
-      }
-      .alignItems(this.device.gripLeft() ? HorizontalAlign.End : HorizontalAlign.Start)
-      .layoutWeight(1)
+      Text('已选 ' + this.discover.selectedTotal.toString() + ' 张 · '
+        + (this.discover.mode === 'zip' ? '打包 ZIP' : '单独文件'))
+        .fontSize(Font.chip)
+        .fontColor(Palette.fontSecondary)
+        .maxLines(1)
+        .layoutWeight(1)
 
-      Column() {
-        AppSegmentButton({
-          labels: MODE_LABELS,
-          selectedIndex: this.discover.mode === 'zip' ? 1 : 0,
-          config: {
-            dense: true,
-            width: segmentCapsuleWidth(MODE_LABELS, Font.aux, Space.s12)
-          },
-          onSelectedIndexChange: (index: number): void => {
-            this.discover.mode = index === 1 ? 'zip' : 'single';
-          }
-        })
-      }.margin({ bottom: Space.s4 })
+      AppSegmentButton({
+        labels: MODE_LABELS,
+        selectedIndex: this.discover.mode === 'zip' ? 1 : 0,
+        config: {
+          dense: true,
+          width: segmentCapsuleWidth(MODE_LABELS, Font.aux, Space.s12)
+        },
+        onSelectedIndexChange: (index: number): void => {
+          this.discover.mode = index === 1 ? 'zip' : 'single';
+        }
+      })
 
       // 图标按钮：`PillButton` 的图标在 label 为空时不渲染文字，方块也就自然收成圆形。
       // 这个按钮只做一件事 —— 把选中的图片下载下来；ZIP 只是打包方式，模式已经由左边的
-      // 分段控件和上方的「打包为 ZIP / 保存为单独文件」说清楚了，不再用图标区分一次。
+      // 分段控件和左侧的文件方式说明说清楚了，不再用图标区分一次。
       PillButton({
         variant: 'primary',
         small: true,
@@ -80,18 +70,6 @@ export struct SelectionDock {
       top: Space.s8,
       bottom: Space.s8
     })
-    .borderRadius(Radius.full)
-    .backgroundColor(Palette.glassStrong)
-    .backdropBlur(30)
-    .shadow(Shadow.float())
-
-    // AppSheet 的根节点是 `height('100%')` 的宿主层（bindSheet 得挂在一个节点上）。
-    // 直接放进这个**没有高度**的 Stack 时，百分比会回退到「父容器的可用空间」：选择条被撑成
-    // 全屏、又被 Stack 默认的 Center 对齐顶到屏幕中线（压住「文件命名 / 预计文件名」），
-    // 而且这层满屏节点是默认 HitTestMode.Default，会把下面 Scroll 的触摸全部吃掉 —— 结果页
-    // 选中一张图后就滑不动。0×0 宿主把半模态从布局里摘出来：只负责挂 sheet，不参与尺寸计算。
-    // 见 AGENT.md 坑 23。
-    }.width('100%')
   }
 }
 
