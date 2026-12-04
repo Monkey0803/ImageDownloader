@@ -127,8 +127,19 @@ function DiscoverScreen(props) {
         onBack={resultsOpen ? () => { setFiltersOpen(false); onBack(); } : undefined}
         content={resultsOpen ? <SearchPill value={filterText} placeholder="搜索图片"
           onChange={setFilterText} /> : undefined}
-        actions={resultsOpen ? [{ label: '更多筛选', icon: 'sliders', active: !!hasFilters || filtersOpen,
-          onClick: () => setFiltersOpen(true) }] : []}
+        actions={resultsOpen ? [
+          { key: 'selection', label: allVisibleSelected ? '反选' : '全选',
+            icon: allVisibleSelected ? 'checkCircle' : 'circle', active: allVisibleSelected,
+            disabled: visibleIds.length === 0,
+            onClick: () => {
+              if (allVisibleSelected) {
+                if (selectionOnly && hiddenSelectedCount === 0) setSelectionOnly(false);
+                onInvert(visibleIds);
+              } else onSelectAll(visibleIds);
+            } },
+          { label: '更多筛选', icon: 'sliders', active: !!hasFilters || filtersOpen,
+            onClick: () => setFiltersOpen(true) },
+        ] : []}
       />
 
       <div className="scroll">
@@ -164,14 +175,6 @@ function DiscoverScreen(props) {
           <Btn variant="tonal" onClick={onRescan}>重新扫描以应用</Btn>
         </div> : null}
         <div>
-          {visibleIds.length > 0 ? <SectionHead className="section-head--results">
-            <button className="text-link" type="button" onClick={() => {
-              if (allVisibleSelected) {
-                if (selectionOnly && hiddenSelectedCount === 0) setSelectionOnly(false);
-                onInvert(visibleIds);
-              } else onSelectAll(visibleIds);
-            }}>{allVisibleSelected ? '反选' : '全选'}</button>
-          </SectionHead> : null}
           {selectedCount > 0 && (selectionOnly || hiddenSelectedCount > 0 || selectedCount < visibleImages.length)
             ? <div className="hintrow" lang="zh">
             <span>{hiddenSelectedCount > 0

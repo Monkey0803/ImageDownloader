@@ -10,7 +10,7 @@ import { Glyph } from '../Icons';
 import { AppSearch } from '../AppSearch';
 import { AppSheet } from '../AppSheet';
 import { SelectTile } from '../Cards';
-import { IconButton, PersistentNotice, PillButton, SectionHead, SettingSelect } from '../Widgets';
+import { IconButton, PersistentNotice, PillButton, SettingSelect } from '../Widgets';
 import { AppSegmentButton, segmentCapsuleWidth } from '../AppSegmentButton';
 import { SCREEN_INSETS } from '../../theme/Metrics';
 import { DiscoverFlowRow } from '../../viewmodel/DiscoverFlowRows';
@@ -431,14 +431,6 @@ export struct DiscoverScreen {
             onAction: (): void => { this.discover.scan(this.settings.pictureQuality, true); } })
         }.width('100%').alignItems(HorizontalAlign.Start)
       }
-      if (this.discover.visiblePictures.length > 0) {
-        SectionHead({
-          actionLabel: this.discover.allVisibleSelected ? '反选' : '全选',
-          mirror: this.device.gripLeft(),
-          onAction: (): void => { this.discover.toggleVisibleSelection(); }
-        })
-      }
-
       if (this.discover.selectedTotal > 0 && (this.discover.selectionOnly
         || this.discover.hiddenSelectedCount > 0
         || this.discover.selectedTotal < this.discover.visiblePictures.length)) {

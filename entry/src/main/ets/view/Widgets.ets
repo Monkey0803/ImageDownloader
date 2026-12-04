@@ -144,6 +144,7 @@ export struct IconButton {
   @Param glyphSize: number = 21;
   @Param tone: ResourceColor = $r('app.color.font_primary');
   @Param diameter: number = Control.iconButton;
+  @Param active: boolean = true;
   /** No glass fill or shadow — used inside cards and dark overlays. */
   @Param plain: boolean = false;
   @Event onAction: () => void = () => {
@@ -158,6 +159,7 @@ export struct IconButton {
     .borderRadius(Radius.full)
     .backgroundColor(this.plain ? Color.Transparent : Palette.glassStrong)
     .padding(0)
+    .enabled(this.active)
     .accessibilityText(this.accessibilityLabel.length > 0 ? this.accessibilityLabel : this.glyph)
     .onClick(() => {
       this.onAction();

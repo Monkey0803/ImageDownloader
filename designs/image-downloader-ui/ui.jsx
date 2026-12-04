@@ -55,12 +55,13 @@ function Titlebar(props) {
         <div className="row" style={{ gap: 'var(--sp-3)' }}>
           {(actions || []).map((action) =>
             <button
-              key={action.label}
+              key={action.key || action.label}
               type="button"
               className={'iconbtn' + (action.active ? ' iconbtn--active' : '')}
               data-light
               aria-label={action.label}
               aria-pressed={action.active || false}
+              disabled={action.disabled || false}
               title={action.label}
               onClick={action.onClick}
             >

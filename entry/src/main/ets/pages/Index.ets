@@ -775,6 +775,16 @@ struct Index {
               useImmersiveMaterial: this.settings.lightEffect && this.settings.materialType !== 'none',
               onChange: (value: string): void => { this.discover.filterText = value; } })
           }.layoutWeight(1)
+          IconButton({ glyph: this.discover.allVisibleSelected ? 'checkCircle' : 'circle',
+            glyphSize: 20, diameter: 40, plain: true,
+            active: this.discover.visiblePictures.length > 0,
+            tone: this.discover.visiblePictures.length === 0 ? Palette.fontTertiary
+              : this.discover.allVisibleSelected ? Palette.brand : Palette.fontPrimary,
+            accessibilityLabel: this.discover.allVisibleSelected ? '反选' : '全选',
+            onAction: (): void => {
+              this.getUIContext().getFocusController().clearFocus();
+              this.discover.toggleVisibleSelection();
+            } })
           IconButton({ glyph: 'sliders', diameter: 40, plain: true,
             tone: this.resultsFiltersOpen || this.discover.hasFilters() ? Palette.brand : Palette.fontPrimary,
             accessibilityLabel: '更多筛选',
