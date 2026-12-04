@@ -488,8 +488,8 @@ export struct SettingsScreen {
         .padding({
           left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
           right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
-          top: this.category.length === 0 ? ScreenMetrics.topInsetForSettings(SCREEN_INSETS.safeTop)
-            : ScreenMetrics.topInsetForDestination(),
+          // 根页签与二级页同一种状态栏处理：页面延伸到状态栏下，正文自己让出 safeTop + 标题槽。
+          top: ScreenMetrics.topInsetForSettings(SCREEN_INSETS.safeTop),
           bottom: this.category.length === 0 ? SCREEN_INSETS.contentBottomInsetVp + Space.s12
             : SCREEN_INSETS.safeBottom + Space.s12
         })

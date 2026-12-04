@@ -276,18 +276,6 @@ export struct DiscoverPreview {
       .map((item: PictureItem): PreviewAsset => this.discover.previewAsset(item));
   }
 
-  private detailsMaterialAllowed(): boolean {
-    const item: PictureItem | undefined = this.current();
-    if (item === undefined || item.kind === 'livephoto') { return false; }
-    const asset: PreviewAsset = this.discover.previewAsset(item);
-    if (asset.downloaded) { return !asset.animated; }
-    // 远程图完成预览解码后才知道是否为动图；静态图无需先下载即可显示玻璃面板。
-    return this.discover.inspectedPicture?.uid === item.uid
-      && this.discover.previewUri.length > 0
-      && !this.discover.previewLocalAnimated
-      && this.discover.previewMotionPath.length === 0;
-  }
-
   @Builder
   private centerOverlay() {
     if (this.browseIds.length === 0) {
@@ -424,7 +412,6 @@ export struct DiscoverPreview {
         && this.discover.previewMotionPath.length > 0,
       detailsLabel: '图片详情',
       detailsToggle: true,
-      detailsMaterialAllowed: this.detailsMaterialAllowed(),
       showFitInTools: this.discover.previewUri.length > 0 && !this.discover.previewLocalAnimated
         && this.discover.previewMotionPath.length === 0,
       showBrowseScope: true,

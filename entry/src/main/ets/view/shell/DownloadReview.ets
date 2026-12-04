@@ -92,7 +92,7 @@ export struct DownloadReview {
   build() {
     Column() {
       AppSheet({ visible: this.active && this.discover.reviewKind.length > 0, initialSize: SheetSize.FIT_CONTENT,
-        useMaterial: false, onDismiss: (): void => { this.discover.closeReview(); } }) {
+        onDismiss: (): void => { this.discover.closeReview(); } }) {
         this.content()
       }
     }.width(0).height(0)

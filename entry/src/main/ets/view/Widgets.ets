@@ -412,7 +412,7 @@ export struct ProgressBar {
 @ComponentV2
 export struct PillButton {
   @Param label: string = '';
-  /** 'primary' | 'tonal' | 'ghost' | 'danger' */
+  /** 'primary' | 'tonal' | 'ghost' | 'danger' | 'flat' */
   @Param variant: string = 'ghost';
   /** @Prop so a caller may flip the icon at runtime (e.g. single / ZIP mode). */
   @Param icon: string = '';
@@ -428,6 +428,10 @@ export struct PillButton {
   };
 
   private surfaceColor(): ResourceColor {
+    // 'flat'：透明底，用于承载在共享玻璃背板上的文字按钮。
+    if (this.variant === 'flat') {
+      return Color.Transparent;
+    }
     if (!this.active) {
       return Palette.cardSunken;
     }

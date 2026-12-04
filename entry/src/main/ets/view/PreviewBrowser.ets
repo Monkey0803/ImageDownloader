@@ -89,7 +89,6 @@ export struct PreviewBrowser {
   @Param livePhotoToggleable: boolean = false;
   @Param detailsLabel: string = '图片详情';
   @Param detailsToggle: boolean = false;
-  @Param detailsMaterialAllowed: boolean = false;
   @Param showFitInTools: boolean = false;
   @Param showBrowseScope: boolean = false;
   @Param allCount: number = 0;
@@ -310,8 +309,6 @@ export struct PreviewBrowser {
         visible: this.panels.tools && this.current() !== undefined,
         initialSize: SheetSize.MEDIUM,
         scrollSizeMode: ScrollSizeMode.CONTINUOUS,
-        useMaterial: this.detailsMaterialAllowed,
-        opaqueBackground: !this.detailsMaterialAllowed,
         onDismiss: (): void => { this.panels.tools = false; }
       }) {
         this.toolsContent()

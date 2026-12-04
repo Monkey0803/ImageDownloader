@@ -231,23 +231,6 @@ export struct BatchPagePanel {
       .padding({ left: Space.s16, right: Space.s16 })
       .scrollBar(BarState.Auto)
       .id('batch-source-groups')
-
-      Row({ space: Space.s8 }) {
-        if (this.discover.batchResolving) {
-          PillButton({ label: '停止解析', variant: 'tonal', small: true,
-            onAction: (): void => { this.discover.stopBatchPages(); } })
-        }
-        Blank()
-        PillButton({ label: '加入任务 · ' + this.discover.batchEligibleCount.toString() + ' 张',
-          variant: 'primary', small: true,
-          active: this.discover.batchEligibleCount > 0 && !this.discover.batchResolving && !this.discover.batchHandling,
-          onAction: (): void => { this.discover.openBatchReview(); } })
-      }
-      .width('100%')
-      .padding({
-        left: Space.s16, right: Space.s16, top: Space.s8,
-        bottom: SCREEN_INSETS.safeBottom + Space.s12
-      })
     }
     .width('100%').height('100%')
   }

@@ -43,7 +43,7 @@ test('HDS root header, list origin and safe area use the same geometry for capti
         assert.equal(metrics.topInset(safeTop, caption),
           safeTop + metrics.rootTitleHeight(caption) + Layout.tbGap);
       }
-      const headerHeight = metrics.rootTitleHeight(true) + Space.s8 + metrics.libraryHeaderHeight();
+      const headerHeight = metrics.rootTitleHeight(false) + Space.s8 + metrics.libraryHeaderHeight();
       assert.equal(metrics.topInsetWithHeader(safeTop, metrics.libraryHeaderHeight()),
         safeTop + headerHeight + Layout.tbGap);
     }
@@ -55,36 +55,56 @@ test('HDS material off disables ordinary blur as well as immersive material', ()
   const ts = require('./lib/typescript.cjs');
   const text = fs.readFileSync(path.join(source, 'pages/Index.ets'), 'utf8');
   const start = text.indexOf('  private titleStyle(');
-  const end = text.indexOf('  private titleCaption(', start);
+  const end = text.indexOf('  private titleFallbackBlur(', start);
   const code = ts.transpileModule(text.slice(start, end).replace('private titleStyle', 'function titleStyle'), {}).outputText;
   const disabled = 0, adaptive = 2;
   let supported = true;
   const titleStyle = new Function('MaterialController', 'hdsMaterial', 'Palette', 'BlurStrategy',
     'ScrollEffectType', 'LengthMetrics', 'Color', code + '; return titleStyle;')(
     { hdsParams: (type, level, enabled) => ({ materialType: supported && enabled ? 1 : 0 }) },
-    { MaterialType: { NONE: 0 } }, { bg: 'opaque-page' }, { DISABLE: disabled, ADAPTIVE: adaptive },
-    { GRADIENT_BLUR: 'gradient', COMMON_BLUR: 'common' }, { vp: value => value }, { Transparent: 'clear' });
+    { MaterialType: { NONE: 0 } }, { bg: 'opaque-page', titleGlass: 'title-glass' },
+    { DISABLE: disabled, ADAPTIVE: adaptive },
+    { GRADIENT_BLUR: 'gradient', COMMON_BLUR: 'common', IMMERSIVE_GRADIENT_BLUR: 'immersive-gradient' },
+    { vp: value => value }, { Transparent: 'clear' });
   const context = { settings: { materialType: 'adaptive', materialLevel: 'auto' },
-    device: { peeking: false }, shellPlan: () => ({ titleMaterial: true }) };
+    device: { peeking: false },
+    shellPlan: () => ({ wantsTitleGlass: true, titleMaterial: true }) };
   assert.deepEqual(titleStyle.call(context, true, -268).scrollEffectOpts, {
-    enableScrollEffect: true, scrollEffectType: 'gradient',
+    enableScrollEffect: true, scrollEffectType: 'immersive-gradient',
     blurEffectiveStartOffset: -268, blurEffectiveEndOffset: -248
   });
+  // 静止态透明，滚动后才露出半透明玻璃背板。
+  assert.equal(titleStyle.call(context, true).originalStyle.backgroundStyle.backgroundColor, 'clear');
+  assert.equal(titleStyle.call(context, true).scrollEffectStyle.backgroundStyle.backgroundColor, 'title-glass');
   assert.equal(titleStyle.call(context, true).originalStyle.backgroundStyle.maskExtraHeight, 0);
   assert.equal(titleStyle.call(context, true).scrollEffectStyle.backgroundStyle.maskExtraHeight, 0);
-  assert.equal(titleStyle.call(context).blurStrategy, adaptive);
-  assert.equal(titleStyle.call(context).scrollEffectOpts.scrollEffectType, 'gradient');
-  for (const reason of ['user-off', 'unsupported', 'privacy']) {
+  assert.equal(titleStyle.call(context, true).blurStrategy, adaptive);
+  assert.equal(titleStyle.call(context, true).scrollEffectOpts.scrollEffectType, 'immersive-gradient');
+
+  const expectations = {
+    'user-off': { surface: 'opaque-page', blur: disabled, material: false, scroll: true },
+    unsupported: { surface: 'title-glass', blur: adaptive, material: false, scroll: true },
+    privacy: { surface: 'opaque-page', blur: disabled, material: false, scroll: true }
+  };
+  for (const reason of Object.keys(expectations)) {
+    const expected = expectations[reason];
     supported = reason !== 'unsupported';
     context.device.peeking = reason === 'privacy';
-    context.shellPlan = () => ({ titleMaterial: reason !== 'user-off' });
+    context.shellPlan = () => ({ wantsTitleGlass: reason !== 'user-off', titleMaterial: reason !== 'user-off' });
     for (const scroll of [true, false]) {
       const style = titleStyle.call(context, scroll);
       assert.equal(style.systemMaterialEffect.materialType, 0, reason);
-      assert.equal(style.blurStrategy, disabled, reason);
-      assert.equal(style.thermoCtrl, false, reason);
-      assert.equal(style.scrollEffectStyle.backgroundStyle.backgroundColor, 'opaque-page', reason);
-      if (scroll) assert.equal(style.scrollEffectOpts.scrollEffectType, 'common', reason);
+      assert.equal(style.blurStrategy, expected.blur, reason);
+      assert.equal(style.thermoCtrl, expected.material, reason);
+      assert.equal(style.scrollEffectStyle.backgroundStyle.backgroundColor, expected.surface, reason);
+      if (scroll) {
+        assert.equal(style.originalStyle.backgroundStyle.backgroundColor, 'clear', reason);
+        assert.equal(style.scrollEffectOpts.scrollEffectType, 'common', reason);
+        assert.equal(style.scrollEffectOpts.enableScrollEffect, expected.scroll, reason);
+      } else {
+        // 无滚动容器的子页直接使用滚动后的样式。
+        assert.equal(style.originalStyle.backgroundStyle.backgroundColor, expected.surface, reason);
+      }
     }
   }
 });

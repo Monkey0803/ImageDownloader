@@ -68,7 +68,12 @@ export class ScreenMetrics {
     return safeTop + ScreenMetrics.addressBarHeight() + Layout.tbTitlePad * 2 + Layout.tbGap;
   }
 
-  /** Destination body starts below the system status area; reserve only the HDS title slot. */
+  /**
+   * 仍依赖系统窗口安全区避让的目的地（如结果页）的正文起点。
+   *
+   * 设置二级页已改为与设置首页一致：目的地自身 `ignoreLayoutSafeArea`，正文改用
+   * `topInsetForSettings(safeTop)` 自己让出状态栏，不再走这里。
+   */
   static topInsetForDestination(): number {
     return ScreenMetrics.hdsMainTitleHeight() + Layout.tbGap;
   }
@@ -80,7 +85,7 @@ export class ScreenMetrics {
    * 只能由页面的 `contentStartOffset` 让出来。
    */
   static topInsetWithHeader(safeTop: number, header: number): number {
-    return ScreenMetrics.topInset(safeTop, true) + header + Layout.tbGap;
+    return ScreenMetrics.topInset(safeTop, false) + header + Layout.tbGap;
   }
 
   /** 浮动页签栏连安全区一共占掉多少高度。 */
@@ -156,15 +161,19 @@ export class ScreenMetrics {
   }
 
   static libraryHeaderHeight(): number {
-    // Reserve the native title-region Search material backdrop's extra 16vp vertical extent.
-    const searchHeight: number = ScreenMetrics.searchHeight() + Space.s16;
-    return ScreenMetrics.libraryControlsHeight() + Space.s8 + searchHeight;
+    // 搜索已移入 HDS 主标题槽；这里只预留主标题之下到分段行结束的高度。
+    return Space.s8 + ScreenMetrics.libraryControlsHeight();
   }
 
   static libraryControlsHeight(): number {
-    // A narrow toolbar may replace the segment with a native Select at its own compact height.
-    return Math.max(Control.iconButton, ScreenMetrics.settingSelectHeight(),
+    // 图标按钮已移到主标题行，分段行只按分段外框与窄屏 Select 兜底高度计算。
+    return Math.max(ScreenMetrics.settingSelectHeight(),
       ResponsiveLayout.segmentItemHeight(true, safeArea.fontScale) + Space.s4);
+  }
+
+  /** 图库吸顶分组行高度：单行分组标题，随系统字号缩放。 */
+  static libraryStickyHeight(): number {
+    return ResponsiveLayout.scaledLine(Font.captionLine, safeArea.fontScale);
   }
 
   static sideInset(safeSide: number): number {

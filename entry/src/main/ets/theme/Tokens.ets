@@ -35,6 +35,8 @@ export class Palette {
   static readonly scrim: Resource = $r('app.color.scrim');
   static readonly glass: Resource = $r('app.color.glass');
   static readonly glassStrong: Resource = $r('app.color.glass_strong');
+  /** 标题栏常显玻璃背板；系统材质不可用时的降级表面。 */
+  static readonly titleGlass: Resource = $r('app.color.title_glass');
 
   static readonly chipOkBg: Resource = $r('app.color.chip_ok_bg');
   static readonly chipWarnBg: Resource = $r('app.color.chip_warn_bg');

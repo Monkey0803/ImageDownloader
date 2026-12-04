@@ -19,10 +19,8 @@ export struct AppSheet {
   @Param detents: [SheetSize | Length, SheetSize | Length, SheetSize | Length] | undefined = undefined;
   @Param showClose: boolean = false;
   @Param dragBar: boolean = true;
-  @Param useMaterial: boolean = true;
-  @Param keyboardAvoidMode: SheetKeyboardAvoidMode = SheetKeyboardAvoidMode.RESIZE_ONLY;
-  @Param opaqueBackground: boolean = false;
   @Param scrollSizeMode: ScrollSizeMode | undefined = undefined;
+  @Param keyboardAvoidMode: SheetKeyboardAvoidMode = SheetKeyboardAvoidMode.RESIZE_ONLY;
   @Event onDismiss: () => void = (): void => {};
   @Event onShown: () => void = (): void => {};
   @Event onWillDismiss: (action: DismissSheetAction) => void = (action: DismissSheetAction): void => {
@@ -58,8 +56,7 @@ export struct AppSheet {
   }
 
   private options(): SheetOptions {
-    const immersiveOn: boolean = this.useMaterial && DownloadStore.lightEffect
-      && DownloadStore.materialType !== 'none';
+    const immersiveOn: boolean = DownloadStore.lightEffect && DownloadStore.materialType !== 'none';
     const material: SystemUiMaterial | undefined = SheetStyle.material(immersiveOn);
     return {
       detents: this.sheetDetents(),
@@ -69,7 +66,7 @@ export struct AppSheet {
       dragBar: this.dragBar,
       showClose: this.showClose,
       scrollSizeMode: this.scrollSizeMode,
-      backgroundColor: SheetStyle.sheetBackground(material, immersiveOn, this.opaqueBackground),
+      backgroundColor: SheetStyle.sheetBackground(material, immersiveOn),
       systemMaterial: material,
       onWillDismiss: (action: DismissSheetAction): void => { this.onWillDismiss(action); },
       onAppear: (): void => { this.onShown(); },

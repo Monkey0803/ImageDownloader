@@ -21,11 +21,9 @@ export class SheetStyle {
   }
 
   /** 材质生效时显式让出背板，失败时回退实色。 */
-  static sheetBackground(material: SystemUiMaterial | undefined, enabled: boolean,
-    opaque: boolean): ResourceColor | undefined {
+  static sheetBackground(material: SystemUiMaterial | undefined, enabled: boolean): ResourceColor {
     if (enabled && material !== undefined) { return Color.Transparent; }
-    if (opaque || enabled) { return Palette.card; }
-    return undefined;
+    return Palette.card;
   }
 
   /** 确认弹窗使用较薄的系统材质。 */

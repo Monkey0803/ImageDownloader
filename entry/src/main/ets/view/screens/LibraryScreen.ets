@@ -21,8 +21,9 @@ import { SCREEN_INSETS } from '../../theme/Metrics';
 /**
  * 「图库」页：照片流 + 详情面板。
  *
- * 分段（图片 / 压缩包）、布局与筛选图标、搜索框都挂在 HDS 标题栏里
- * （见 `view/LibraryTitleBar.ets`），这里只画照片、空态、选择条与弹层。
+ * 搜索框、网格/筛选图标与小「选择」按钮在主标题行（`Index.rootMainContent()`），
+ * 图片 / 压缩包分段单独挂在 HDS bottomBuilder（见 `view/LibraryTitleBar.ets`）；
+ * 这里只画照片、空态、选择条与弹层。
  * 搜索过滤与两段列表都在 `LibraryViewModel` 里预算好（`images` / `archives`），
  * 「空」和「搜不到」两种空态的区分由 `query` 是否为空决定。
  */
@@ -304,28 +305,6 @@ export struct LibraryScreen {
       })
       .onScrollStop((): void => { this.motionScrolling = false; })
       .onScrollIndex((first: number, last: number): void => { this.library.noteVisibleIndex(first); })
-
-      if (this.active && !this.library.selecting && this.library.stickyGroup.length > 0) {
-        Column() {
-          Text(this.library.stickyGroup)
-            .fontSize(Font.caption)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(Palette.fontSecondary)
-            .padding({ left: Space.s8, right: Space.s8, top: Space.s4, bottom: Space.s4 })
-            .borderRadius(Radius.r6)
-            .backgroundColor(Palette.bg)
-        }
-        .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.Start)
-        .alignItems(HorizontalAlign.Start)
-        .padding({
-          left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft) + Space.s8,
-          right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
-          top: ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight()) + Space.s8
-        })
-        .hitTestBehavior(HitTestMode.None)
-      }
 
       if (this.active && this.library.selecting) {
         LibrarySelectionBar({

@@ -22,7 +22,7 @@ import { DeviceViewModel } from '../viewmodel/DeviceViewModel';
 import { LibraryViewModel } from '../viewmodel/LibraryViewModel';
 import { SettingsViewModel } from '../viewmodel/SettingsViewModel';
 import { TasksViewModel } from '../viewmodel/TasksViewModel';
-import { Control, Font, Layout, Palette, Radius, Space, formatBytes } from '../theme/Tokens';
+import { Control, Font, Layout, Palette, Radius, Space } from '../theme/Tokens';
 import { ScreenMetrics } from '../theme/Metrics';
 import { SheetStyle } from '../theme/SheetStyle';
 import { AppSheet } from '../view/AppSheet';
@@ -580,7 +580,8 @@ struct Index {
   /** 弹窗离屏幕顶部的距离：挂在标题栏下方，随当前页签的表头高度变。 */
   private noticeTopInset(): number {
     return this.currentTab === TAB_LIBRARY
-      ? ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight()) + Space.s8
+      ? ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight())
+        + this.libraryStickyExtra() + Space.s8
       : (this.currentTab === TAB_DISCOVER ? ScreenMetrics.topInsetForDiscover(SCREEN_INSETS.safeTop)
         : this.currentTab === TAB_SETTINGS ? ScreenMetrics.topInsetForSettings(SCREEN_INSETS.safeTop)
           : ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, this.tasks.showCollections())) + Space.s8;
@@ -702,7 +703,7 @@ struct Index {
     return style;
   }
 
-  /** 根页与子页面共用 HDS 标题材质；模糊边界不向内容区额外延伸。 */
+  /** 根页与子页面共用 HDS 标题材质；静止透明，滚动后才出现玻璃背板。 */
   private titleStyle(scrollEffect: boolean = true, scrollStart: number = 0): TitleBarStyleOptions {
     const content: HdsTitleBarContentStyle = {
       titleStyle: { mainTitleColor: Palette.fontPrimary, subTitleColor: Palette.fontSecondary },
@@ -710,27 +711,29 @@ struct Index {
       backIconStyle: { iconColor: Palette.fontPrimary, backgroundColor: Palette.card },
       dividerStyle: { dividerColor: Palette.divider }
     };
-    const enabled: boolean = this.shellPlan().titleMaterial && !this.device.peeking;
+    const plan: HdsShellPlan = this.shellPlan();
+    const wantsGlass: boolean = plan.wantsTitleGlass && !this.device.peeking;
+    // 系统材质受设备能力限制；模拟器上通常为 NONE，此时靠原生模糊补滚动玻璃观感。
     const material: SystemMaterialParams = MaterialController.hdsParams(this.settings.materialType,
-      this.settings.materialLevel, enabled);
-    const materialActive: boolean = material.materialType !== hdsMaterial.MaterialType.NONE;
-    // 材质生效时让玻璃材质自己当背板；材质不可用时滚动后补不透明底色，保证标题仍可读。
-    const backdrop: ResourceColor = material.materialType === hdsMaterial.MaterialType.NONE
-      ? Palette.bg : Color.Transparent;
+      this.settings.materialLevel, wantsGlass);
+    const materialActive: boolean = wantsGlass && material.materialType !== hdsMaterial.MaterialType.NONE;
+    // 静止态保持透明；滚动后材质开启时用半透明玻璃，关闭 / 无材质 / 防窥回退语义实色。
+    const scrolledSurface: ResourceColor = wantsGlass ? Palette.titleGlass : Palette.bg;
     const original: HdsNavigationTitleBarStyle = {
       contentStyle: content, backgroundStyle: { backgroundColor: Color.Transparent, maskExtraHeight: 0 }
     };
     const scrolled: HdsNavigationTitleBarStyle = {
-      contentStyle: content, backgroundStyle: { backgroundColor: backdrop, maskExtraHeight: 0 }
+      contentStyle: content, backgroundStyle: { backgroundColor: scrolledSurface, maskExtraHeight: 0 }
     };
     const style: TitleBarStyleOptions = scrollEffect
       ? {
         originalStyle: original, scrollEffectStyle: scrolled, thermoCtrl: materialActive,
-        blurStrategy: materialActive ? BlurStrategy.ADAPTIVE : BlurStrategy.DISABLE,
+        blurStrategy: wantsGlass ? BlurStrategy.ADAPTIVE : BlurStrategy.DISABLE,
         systemMaterialEffect: material,
         scrollEffectOpts: {
           enableScrollEffect: true,
-          scrollEffectType: materialActive ? ScrollEffectType.GRADIENT_BLUR : ScrollEffectType.COMMON_BLUR,
+          scrollEffectType: materialActive ? ScrollEffectType.IMMERSIVE_GRADIENT_BLUR
+            : ScrollEffectType.COMMON_BLUR,
           blurEffectiveStartOffset: LengthMetrics.vp(scrollStart),
           blurEffectiveEndOffset: LengthMetrics.vp(scrollStart + 20)
         }
@@ -739,19 +742,19 @@ struct Index {
         // 没有绑定滚动容器时不要开热控与渐变模糊遮罩：MaskBlur 会越过标题栏下边界
         // 往内容区多铺一段（实测约 32vp），压在地址栏下方第一个内容上。
         originalStyle: scrolled, scrollEffectStyle: scrolled, thermoCtrl: false,
-        blurStrategy: materialActive ? BlurStrategy.ADAPTIVE : BlurStrategy.DISABLE,
+        blurStrategy: wantsGlass ? BlurStrategy.ADAPTIVE : BlurStrategy.DISABLE,
         systemMaterialEffect: material
       };
     return style;
   }
 
-  private titleCaption(): string {
-    if (this.currentTab === TAB_TASKS) { return this.tasks.caption(); }
-    if (this.currentTab === TAB_LIBRARY) {
-      return this.library.isZips() ? this.library.zips.length.toString() + ' 个压缩包'
-        : this.library.imageCount.toString() + ' 张图片 · ' + formatBytes(this.library.imageBytes);
+  /** 任务控件浮在 HDS 标题之上；只有设备不支持系统材质时用原生模糊补滚动玻璃观感。 */
+  private titleFallbackBlur(): BlurStyle {
+    const plan: HdsShellPlan = this.shellPlan();
+    if (this.device.peeking || !plan.wantsTitleGlass || plan.titleMaterial) {
+      return BlurStyle.NONE;
     }
-    return '';
+    return BlurStyle.COMPONENT_THIN;
   }
 
   @Builder
@@ -807,6 +810,82 @@ struct Index {
     LibraryTitleBar({ library: this.library, settings: this.settings })
   }
 
+  /** 网格/导入：图片段切网格形态，压缩包段换成导入。 */
+  @Builder
+  private libraryLeadingAction() {
+    if (this.library.isZips()) {
+      IconButton({ glyph: 'plus', diameter: 40, plain: true, accessibilityLabel: '导入压缩包',
+        onAction: (): void => { this.library.importZip(); } })
+    } else {
+      IconButton({ glyph: this.library.squareTiles() ? 'grid' : 'image', diameter: 40, plain: true,
+        accessibilityLabel: this.library.squareTiles() ? '切换为瀑布流' : '切换为三列方形',
+        onAction: (): void => { this.library.toggleGridStyle(); } })
+    }
+  }
+
+  @Builder
+  private libraryFilterAction() {
+    Stack({ alignContent: Alignment.TopEnd }) {
+      IconButton({ glyph: 'sliders', diameter: 40, plain: true,
+        tone: this.library.filterCount() > 0 ? Palette.brand : Palette.fontPrimary,
+        accessibilityLabel: this.library.filterCount() > 0
+          ? '筛选，已启用 ' + this.library.filterCount().toString() + ' 项' : '筛选',
+        onAction: (): void => { this.library.sheet = 'filter'; } })
+      if (this.library.filterCount() > 0) {
+        Text(this.library.filterCount() > 9 ? '9+' : this.library.filterCount().toString())
+          .fontSize(Font.caption).fontColor(Palette.fontOnPrimary).textAlign(TextAlign.Center)
+          .width(Control.chip).height(Control.chip).borderRadius(Radius.full).backgroundColor(Palette.primaryButton)
+          .hitTestBehavior(HitTestMode.None)
+      }
+    }
+  }
+
+  @Builder
+  private librarySelectAction() {
+    PillButton({ label: this.library.selecting ? '完成' : '选择', small: true, variant: 'flat',
+      onAction: (): void => {
+        if (this.library.selecting) { this.library.endSelection(); }
+        else { this.library.startSelection(); }
+      } })
+  }
+
+  /** 网格/导入 + 筛选 + 选择共用一块沉浸玻璃胶囊，材质与搜索框同源。 */
+  @Builder
+  private libraryActionGroup() {
+    Stack() {
+      Row({ space: Space.s2 }) {
+        this.libraryLeadingAction()
+        this.libraryFilterAction()
+        this.librarySelectAction()
+      }.alignItems(VerticalAlign.Center)
+    }
+    .height(Control.iconButton)
+    .padding({ left: Space.s4, right: Space.s4 })
+    .borderRadius(Radius.full)
+    .backgroundColor($r('app.color.hm_value_chip_background'))
+    .systemMaterial(MaterialController.glassMaterial(
+      this.settings.lightEffect && this.settings.materialType !== 'none'))
+  }
+
+  /** 图库主标题行：搜索 + 共用玻璃操作组（标题与副标题已移除）。 */
+  @Builder
+  private librarySearchRow() {
+    Row({ space: Space.s8 }) {
+      Column() {
+        AppSearch({
+          placeholder: this.library.isZips() ? '搜索压缩包' : '搜索图片',
+          text: this.library.query,
+          useImmersiveMaterial: this.settings.lightEffect && this.settings.materialType !== 'none',
+          onChange: (value: string): void => { this.library.setQuery(value); }
+        })
+      }.layoutWeight(1)
+      this.libraryActionGroup()
+    }.width('100%').height(ScreenMetrics.hdsMainTitleHeight())
+      .alignItems(VerticalAlign.Center)
+      .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
+        right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
+  }
+
   @Builder
   private rootMainContent() {
     if (this.device.peeking) {
@@ -816,26 +895,17 @@ struct Index {
         .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
           right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
     } else if (this.currentTab === TAB_TASKS) {
-      // HDS 保留标题材质与几何；任务控件由上层绘制，状态刷新后才不会丢失触摸命中。
+      // HDS 标题构建槽在任务状态刷新后会丢失触摸命中，任务控件由上层浮层绘制。
       Blank().height(ScreenMetrics.hdsMainTitleHeight())
+    } else if (this.currentTab === TAB_LIBRARY) {
+      this.librarySearchRow()
     } else {
-      Row({ space: Space.s12 }) {
+      Row() {
         Column({ space: Space.s2 }) {
-          Text(this.currentTab === TAB_LIBRARY ? '图库' : '设置')
+          Text('设置')
             .fontSize(Font.title).lineHeight(Font.titleLine).fontWeight(FontWeight.Medium)
             .fontColor(Palette.fontPrimary).maxLines(1)
-          if (this.currentTab === TAB_LIBRARY && ScreenMetrics.rootInlineCaption()) {
-            Text(this.titleCaption()).fontSize(Font.subtitle).lineHeight(Font.subtitleLine)
-              .fontColor(Palette.fontSecondary).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-          }
         }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-        if (this.currentTab === TAB_LIBRARY) {
-          PillButton({ label: this.library.selecting ? '完成' : '选择',
-            onAction: (): void => {
-              if (this.library.selecting) { this.library.endSelection(); }
-              else { this.library.startSelection(); }
-            } })
-        }
       }.width('100%').height(ScreenMetrics.hdsMainTitleHeight())
         .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
           right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
@@ -877,21 +947,20 @@ struct Index {
 
   @Builder
   private rootBottomContent() {
-    Column({ space: Space.s8 }) {
-      if (!this.device.peeking) {
-        if (!ScreenMetrics.rootInlineCaption() && this.currentTab === TAB_LIBRARY) {
-          Text(this.titleCaption())
-            .fontSize(Font.subtitle).lineHeight(Font.subtitleLine).fontColor(Palette.fontSecondary)
-            .width('100%').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-            .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-              right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
-        }
-        if (this.currentTab === TAB_LIBRARY) { this.libraryTitleContent() }
-      }
+    Column() {
+      if (!this.device.peeking && this.currentTab === TAB_LIBRARY) { this.libraryTitleContent() }
     }.width('100%').height(Math.max(0, this.rootHeaderHeight() - ScreenMetrics.hdsMainTitleHeight()))
+      .justifyContent(FlexAlign.Center)
       .alignItems(HorizontalAlign.Start)
-      // HDS 关闭普通模糊时不为 bottomBuilder 绘制实色，复用现有容器补降级底色。
-      .backgroundColor(this.shellPlan().titleMaterial && !this.device.peeking ? Color.Transparent : Palette.bg)
+      // HDS 背景负责滚动后的玻璃背板；静止时保持透明，让内容区没有玻璃。
+      .backgroundColor(this.shellPlan().wantsTitleGlass && !this.device.peeking
+        ? Color.Transparent : Palette.bg)
+  }
+
+  /** 图库滚动出分组时，标题栏 bottomBuilder 需要额外让出的高度。 */
+  private libraryStickyExtra(): number {
+    return this.library.stickyGroup.length > 0 && !this.library.selecting
+      ? Space.s8 + ScreenMetrics.libraryStickyHeight() : 0;
   }
 
   private rootHeaderHeight(): number {
@@ -901,8 +970,12 @@ struct Index {
     if (this.currentTab === TAB_TASKS) {
       return ScreenMetrics.tasksHeaderHeight(this.tasks.showCollections());
     }
-    return ScreenMetrics.rootTitleHeight(this.currentTab === TAB_LIBRARY)
-      + (this.currentTab === TAB_LIBRARY ? Space.s8 + ScreenMetrics.libraryHeaderHeight() : 0);
+    if (this.currentTab === TAB_LIBRARY) {
+      // 主标题槽（搜索） + 分段行 + 可选吸顶分组行及其间距。
+      return ScreenMetrics.hdsMainTitleHeight() + ScreenMetrics.libraryHeaderHeight()
+        + Space.s8 + this.libraryStickyExtra();
+    }
+    return ScreenMetrics.rootTitleHeight(false);
   }
 
   @Builder
@@ -939,6 +1012,24 @@ struct Index {
   }
 
   @Builder
+  private batchToolbar() {
+    Row({ space: Space.s8 }) {
+      if (this.discover.batchResolving) {
+        PillButton({ label: '停止解析', variant: 'tonal', small: true,
+          onAction: (): void => { this.discover.stopBatchPages(); } })
+      }
+      Blank()
+      PillButton({ label: '加入任务 · ' + this.discover.batchEligibleCount.toString() + ' 张',
+        variant: 'primary', small: true,
+        active: this.discover.batchEligibleCount > 0 && !this.discover.batchResolving && !this.discover.batchHandling,
+        onAction: (): void => { this.discover.openBatchReview(); } })
+    }
+    .width('100%')
+    .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
+      right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
+  }
+
+  @Builder
   private pageMap(name: string) {
     if (settingsRouteTitle(name).length > 0) {
       HdsNavDestination() {
@@ -952,6 +1043,8 @@ struct Index {
         style: this.titleStyle(true),
         content: { title: { mainTitle: this.device.peeking
           ? $r('app.string.privacy_title_hidden') : settingsRouteTitle(name) } } })
+      // 与根页签保持一致：内容延伸到状态栏下，由页面自己用 safeTop + 标题槽占位。
+      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
       .bindToScrollable([this.settingsDetailScroller])
       .onBackPressed((): boolean => { this.popRoute(); return true; })
       .width('100%').height('100%').backgroundColor(Palette.bg)
@@ -1001,6 +1094,7 @@ struct Index {
       .bindToScrollable([this.discover.scrollController()])
       .onBackPressed((): boolean => {
         if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
+        if (this.resultsFiltersOpen) { this.resultsFiltersOpen = false; return true; }
         this.showBrowser(); return true;
       })
       .width('100%').height('100%').backgroundColor(Palette.bg)
@@ -1019,7 +1113,6 @@ struct Index {
           }
         }.width('100%').height('100%')
       }
-        if (this.resultsFiltersOpen) { this.resultsFiltersOpen = false; return true; }
       .hideTitleBar(true)
       .onBackPressed((): boolean => {
         if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
@@ -1070,6 +1163,8 @@ struct Index {
           subTitle: this.device.peeking ? '' : this.discover.batchHandling ? '登录或验证后返回重试'
             : '每行一条链接，解析后选择要下载的图片'
         } } })
+      .toolbarConfiguration(this.batchToolbar)
+      .hideToolBar(this.device.peeking || this.discover.batchStage !== 'review' || this.discover.batchHandling)
       .onBackPressed((): boolean => {
         if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
         if (this.discover.batchHandling) { this.discover.finishBatchHandling(); return true; }
@@ -1195,8 +1290,6 @@ struct Index {
           && this.discover.browserPanel.length > 0)
           || (this.currentTab === TAB_LIBRARY && this.library.renameId.length > 0)),
         initialSize: this.library.renameId.length > 0 ? SheetSize.FIT_CONTENT : this.browserSheetHeight(),
-        useMaterial: this.library.renameId.length > 0,
-        opaqueBackground: this.library.renameId.length === 0,
         onDismiss: (): void => {
           this.discover.browserPanel = '';
           this.library.cancelRename();
@@ -1227,6 +1320,7 @@ struct Index {
       .height(ScreenMetrics.tasksHeaderHeight(this.tasks.showCollections()))
       .alignItems(HorizontalAlign.Start)
       .position({ x: 0, y: 0 })
+      .backgroundBlurStyle(this.titleFallbackBlur())
     }
     if (!appLock.ready || appLock.locked) { AppLockVeil() }
     }

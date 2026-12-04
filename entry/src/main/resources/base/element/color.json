@@ -101,6 +101,10 @@
       "value": "#FAFFFFFF"
     },
     {
+      "name": "title_glass",
+      "value": "#CCFFFFFF"
+    },
+    {
       "name": "chip_ok_bg",
       "value": "#E6F2EA"
     },

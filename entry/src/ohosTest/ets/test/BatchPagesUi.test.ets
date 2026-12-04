@@ -20,20 +20,23 @@ export default function batchPagesUiTest() {
         : 'http://127.0.0.1:18767/one.html\nhttp://127.0.0.1:18767/two\n'
           + 'http://127.0.0.1:18767/login.html\nhttp://127.0.0.1:18767/a.png';
       await editor.inputText(input);
-      // 编辑态返回会关闭批量页（页面自己消费返回事件）；重新打开验证文本仍在。
+      // 输入法可能先消费一次返回；确保已回到发现页后再打开批量页验证文本仍在。
       await driver.pressBack();
+      if (await driver.waitForComponent(ON.id('batch-link-entry'), 1500) === null) { await driver.pressBack(); }
       await (await driver.waitForComponent(ON.id('batch-link-entry'), 10000)).click();
       await (await driver.waitForComponent(ON.text('解析并预览'), 10000)).click();
       const expected: Object | undefined = args.parameters['-s batchExpected'];
       const count: string = typeof expected === 'string' ? expected : '6';
       const suffix: string = zip ? ' · 每个网页一个 ZIP' : ' · 单图下载';
-      const summary: Component = await driver.waitForComponent(ON.text('已选 ' + count + ' 张' + suffix), 60000);
-      expect(await summary.getText()).assertEqual('已选 ' + count + ' 张' + suffix);
+      const reviewSummary = (selected: number): string => '已选 ' + selected.toString() + ' 张 · 可加入 '
+        + selected.toString() + ' 张 · 跳过 0 张' + suffix;
+      const summary: Component = await driver.waitForComponent(ON.text(reviewSummary(Number(count))), 60000);
+      expect(await summary.getText()).assertEqual(reviewSummary(Number(count)));
       let selected: number = Number(count);
       if (args.parameters['-s batchDeselect'] === 'true') {
         await (await driver.findComponent(ON.id('batch-select-line-1-0'))).click();
         selected--;
-        await driver.waitForComponent(ON.text('已选 ' + selected.toString() + ' 张' + suffix), 5000);
+        await driver.waitForComponent(ON.text(reviewSummary(selected)), 5000);
       }
       if (args.parameters['-s batchHandleFixture'] === 'true') {
         const sources: Component = await driver.findComponent(ON.id('batch-source-groups'));
@@ -41,10 +44,10 @@ export default function batchPagesUiTest() {
         // 处理页的标题由 HDS 导航栏提供；返回走页面返回语义，回到批量结果。
         await driver.waitForComponent(ON.text('网页处理'), 5000);
         await driver.pressBack();
-        await driver.waitForComponent(ON.text('已选 ' + selected.toString() + ' 张' + suffix), 5000);
+        await driver.waitForComponent(ON.text(reviewSummary(selected)), 5000);
         await (await sources.scrollSearch(ON.text('重试此页'))).click();
         await driver.delayMs(500);
-        await driver.waitForComponent(ON.text('已选 ' + selected.toString() + ' 张' + suffix), 10000);
+        await driver.waitForComponent(ON.text(reviewSummary(selected)), 10000);
       }
       const confirm: Component = await driver.findComponent(ON.text('加入任务 · ' + selected.toString() + ' 张'));
       expect(await confirm.getText()).assertEqual('加入任务 · ' + selected.toString() + ' 张');

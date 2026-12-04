@@ -25,6 +25,7 @@
   --scrim: #00000066;
   --glass: #FFFFFFF2;
   --glass-strong: #FFFFFFFA;
+  --title-glass: #FFFFFFCC;
   --chip-ok-bg: #E6F2EA;
   --chip-warn-bg: #FBE9EB;
   --chip-alert-bg: #FFF1D6;
@@ -79,6 +80,7 @@
   --scrim: #00000099;
   --glass: #1B1D22F2;
   --glass-strong: #1B1D22FA;
+  --title-glass: #1B1D22CC;
   --chip-ok-bg: #1C382A;
   --chip-warn-bg: #42282E;
   --chip-alert-bg: #3B301C;

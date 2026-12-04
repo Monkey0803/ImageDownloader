@@ -31,6 +31,7 @@ UI 的尺寸、字号、色值、交互状态与验收规则统一以根目录 `
 - `UiPort.confirm()` 的可选 `destructive` 只控制危险确认文字颜色；删除、清空调用显式传入，取消及业务回调语义不变。
 - `ResponsiveLayout.stackedDetails` 统一判断窄屏大字排布：窗口宽度除以字号比例小于 300 时，设置复用 `StackedRow`、任务详情与操作分行、编辑标题与按钮分行；不得靠降低字号维持横排。操作超宽时换行或横向滚动，保留完整操作名。
 - `AppSegmentButton` 保留每项 `TextModifier.minFontScale(1).maxFontScale(2)`。仅传 `LengthMetrics.fp` 不足以覆盖原生分段自身的缩放上限；须量化实际文字随字号变化，不能用控件占位变大代替文字放大，设备证据见上述回归报告。
+- 所有业务半模态面板统一使用 `AppSheet` 的沉浸材质表面，包括确认下载、浏览面板及动态媒体详情；不在调用方按内容或媒体类型关闭材质。用户关闭沉浸光感、选择无材质或设备不支持时，由 `AppSheet` 统一回退语义实色。动态媒体场景需在真机检查播放流畅度和文字可读性。
 
 ## 分层
 
@@ -194,8 +195,8 @@ PixelMap、动画播放和屏幕效果服务。详细职责见 `docs/architectur
       「压缩包」被截成「压…」；
     - `itemSelectedBackgroundColor` / `itemSelectedFontColor` **不能因为开了 `backgroundSystemMaterial`
       就留空**：材质只管组件背景板，选中项会掉回系统默认（蓝色药丸 + 近黑字）。两个颜色要按设计稿写死；
-    - 内容区（页面正文、弹层）官方不渲染组件级沉浸材质，弹层 / 正文一律走不透明兜底；
-      只有标题栏、底栏等生效区域才传 `material: true`；
+    - 内容区中的分段控件（页面正文、弹层内容）官方不渲染组件级沉浸材质，
+      此控件一律走不透明兜底；只有标题栏、底栏等生效区域才传 `material: true`；
     - **5 项以上用 `config.compact`（11fp / 每项内边距 4）并全宽等分**，不要用
       `segmentCapsuleWidth()` 算定宽 —— 5 项 × 12fp 约 430vp，超出 328vp 内容宽会被等分截字；
       组件本身不滚动，别指望把它塞进横向 `Scroll`。

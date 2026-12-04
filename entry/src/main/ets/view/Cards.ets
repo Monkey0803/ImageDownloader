@@ -1372,12 +1372,6 @@ export struct ImageViewer {
       })
   }
 
-  private detailsMaterialAllowed(): boolean {
-    const slide: ViewerSlide | undefined = this.current();
-    return slide !== undefined && slide.downloaded && slide.localPath.length > 0
-      && !slide.animated && slide.motionPath.length === 0;
-  }
-
   build() {
     PreviewBrowser({
       panels: this.panels,
@@ -1391,7 +1385,6 @@ export struct ImageViewer {
       livePhotoToggleable: (this.current()?.motionPath.length ?? 0) > 0,
       detailsLabel: '图片详情与工具',
       detailsToggle: false,
-      detailsMaterialAllowed: this.detailsMaterialAllowed(),
       showFitInTools: false,
       compareAssets: this.slides,
       onIndexChange: (next: number): void => { this.onIndexChange(next); },
