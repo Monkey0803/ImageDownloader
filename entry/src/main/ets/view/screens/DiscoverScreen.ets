@@ -431,15 +431,13 @@ export struct DiscoverScreen {
             onAction: (): void => { this.discover.scan(this.settings.pictureQuality, true); } })
         }.width('100%').alignItems(HorizontalAlign.Start)
       }
-      SectionHead({
-        actionLabel: '全选当前',
-        secondLabel: '反选当前',
-        thirdLabel: '清空全部',
-        mirror: this.device.gripLeft(),
-        onAction: (): void => { this.discover.selectAll(true); },
-        onSecond: (): void => { this.discover.invertSelection(); },
-        onThird: (): void => { this.discover.selectAll(false); }
-      })
+      if (this.discover.visiblePictures.length > 0) {
+        SectionHead({
+          actionLabel: this.discover.allVisibleSelected ? '反选' : '全选',
+          mirror: this.device.gripLeft(),
+          onAction: (): void => { this.discover.toggleVisibleSelection(); }
+        })
+      }
 
       if (this.discover.selectedTotal > 0 && (this.discover.selectionOnly
         || this.discover.hiddenSelectedCount > 0

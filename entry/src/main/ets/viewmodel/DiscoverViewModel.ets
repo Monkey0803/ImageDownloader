@@ -1673,6 +1673,17 @@ export class DiscoverViewModel {
     if (this.selectionOnly) { this.updateFlowRows(); }
   }
 
+  @Computed
+  get allVisibleSelected(): boolean {
+    const visible: PictureItem[] = this.visiblePictures;
+    return visible.length > 0 && visible.every((item: PictureItem): boolean => item.selected);
+  }
+
+  toggleVisibleSelection(): void {
+    if (this.allVisibleSelected) { this.invertSelection(); }
+    else { this.selectAll(true); }
+  }
+
   invertSelection(): void {
     if (this.visiblePictures.length === 0) {
       this.ui.say('还没有扫描到图片');
@@ -1681,8 +1692,10 @@ export class DiscoverViewModel {
     for (const item of this.visiblePictures) {
       item.selected = !item.selected;
     }
+    const remaining: number = this.selectedCount();
+    if (this.selectionOnly && remaining === 0) { this.selectionOnly = false; }
     if (this.selectionOnly) { this.updateFlowRows(); }
-    this.ui.say('已反选当前结果，共选中 ' + this.selectedTotal.toString() + ' 张');
+    this.ui.say('已反选当前结果，共选中 ' + remaining.toString() + ' 张');
   }
 
   // ------------------------------------------------------------------ 入队

@@ -1713,6 +1713,32 @@ test('select all and invert affect current discover results while retaining hidd
   assert.equal(vm.hiddenSelectedCount, 0);
 });
 
+test('single discover selection action switches between select all and invert', () => {
+  const { vm } = discoveryPreviewHarness();
+  const messages = [];
+  vm.ui.say = (message) => messages.push(message);
+  vm.pictures[0].selected = true; vm.pictures[1].selected = false;
+  vm.filterText = 'b.png';
+  assert.equal(vm.allVisibleSelected, false);
+  vm.toggleVisibleSelection();
+  assert.equal(vm.allVisibleSelected, true);
+  assert.equal(vm.selectedTotal, 2);
+  vm.toggleVisibleSelection();
+  assert.equal(vm.allVisibleSelected, false);
+  assert.equal(vm.pictures[0].selected, true);
+  assert.equal(vm.pictures[1].selected, false);
+  assert.match(messages[messages.length - 1], /共选中 1 张/);
+
+  vm.scroller = { scrollTo: () => {} };
+  global.Curve = { FastOutSlowIn: 1 };
+  vm.showSelected();
+  vm.toggleVisibleSelection();
+  assert.equal(vm.selectedTotal, 0);
+  assert.equal(vm.selectionOnly, false);
+  assert.equal(vm.visiblePictures.length, 2);
+  assert.match(messages[messages.length - 1], /共选中 0 张/);
+});
+
 test('ZIP confirmation distinguishes a local archive from album delivery of Live Photos', () => {
   const h = discoveryPreviewHarness();
   h.store.downloadLocation = 'gallery'; h.vm.mode = 'zip';

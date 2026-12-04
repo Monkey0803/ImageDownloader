@@ -61,7 +61,7 @@ function MiniBrowser(props) {
 function DiscoverScreen(props) {
   const {
     address, onAddressChange, onOpen, onPaste, resultsOpen, onShowResults, onBack,
-    images, selectedIds, onToggle, onSelectAll, onInvert, onClearAll,
+    images, selectedIds, onToggle, onSelectAll, onInvert,
     mode, onModeChange, onDownload,
     scanning, onRescan, notice, completionNotice, onNoticeAction, onNoticeDismiss,
     pictureQuality, onPictureQuality, scannedQuality, downloadLocation,
@@ -113,6 +113,7 @@ function DiscoverScreen(props) {
   };
   const visibleIds = visibleImages.map((image) => image.id);
   const hiddenSelectedCount = selectedIds.filter((id) => !visibleIds.includes(id)).length;
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
   const selectedBytes = images
     .filter((image) => selectedIds.indexOf(image.id) >= 0)
     .reduce((sum, image) => sum + image.size, 0);
@@ -163,11 +164,14 @@ function DiscoverScreen(props) {
           <Btn variant="tonal" onClick={onRescan}>重新扫描以应用</Btn>
         </div> : null}
         <div>
-          <SectionHead className="section-head--results">
-            <button className="text-link" type="button" onClick={() => onSelectAll(visibleIds)}>全选当前</button>
-            <button className="text-link" type="button" onClick={() => onInvert(visibleIds)} disabled={visibleImages.length === 0}>反选当前</button>
-            <button className="text-link" type="button" onClick={() => { setSelectionOnly(false); onClearAll(); }} disabled={selectedCount === 0}>清空全部</button>
-          </SectionHead>
+          {visibleIds.length > 0 ? <SectionHead className="section-head--results">
+            <button className="text-link" type="button" onClick={() => {
+              if (allVisibleSelected) {
+                if (selectionOnly && hiddenSelectedCount === 0) setSelectionOnly(false);
+                onInvert(visibleIds);
+              } else onSelectAll(visibleIds);
+            }}>{allVisibleSelected ? '反选' : '全选'}</button>
+          </SectionHead> : null}
           {selectedCount > 0 && (selectionOnly || hiddenSelectedCount > 0 || selectedCount < visibleImages.length)
             ? <div className="hintrow" lang="zh">
             <span>{hiddenSelectedCount > 0

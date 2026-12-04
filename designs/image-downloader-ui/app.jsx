@@ -380,7 +380,6 @@ function App() {
           onSelectAll={(ids) => setSelectedIds((previous) => Array.from(new Set(previous.concat(ids))))}
           onInvert={(ids) => setSelectedIds((previous) => previous.filter((id) => !ids.includes(id))
             .concat(ids.filter((id) => !previous.includes(id))))}
-          onClearAll={() => setSelectedIds([])}
           mode={mode}
           onModeChange={setMode}
           onDownload={download}
