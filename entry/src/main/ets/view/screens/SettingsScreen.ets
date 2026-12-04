@@ -9,6 +9,9 @@ import { Font, Layout, Palette, Space } from '../../theme/Tokens';
 import { ScreenMetrics } from '../../theme/Metrics';
 import { Card, ListRow, SectionHead, SettingSelect } from '../Widgets';
 import { SCREEN_INSETS } from '../../theme/Metrics';
+import { Glyph } from '../Icons';
+import { ROUTE_SETTINGS_DOWNLOAD, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_SYSTEM,
+  ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_EDIT, ROUTE_SETTINGS_DATA } from '../../model/Navigation';
 
 const AUTO_LOCK_LABELS: string[] = ['立即', '1 分钟', '5 分钟', '15 分钟'];
 const AUTO_LOCK_CHOICES: SelectOption[] =
@@ -19,21 +22,13 @@ const CONCURRENCY_CHOICES: SelectOption[] = [
   { value: '6' }, { value: '7' }, { value: '8' }, { value: '9' }, { value: '10' }
 ];
 
-/**
- * 「设置」页：外观 / 系统特性 / 下载 / 编辑 / 数据五节。
- *
- * 从 Index 的 `settingsScreen()` / `sliderRow()` 搬过来。这一页是「一堆行 + 一行一个控件」，
- * 所以每一行的**档位表、当前下标、当前名字、说明文字**全部来自 ViewModel，
- * 组件里只剩「这行长什么样」——原来五行各自写了一遍 `choiceIndex/choiceOf/choiceLabels`。
- *
- * 三个 ViewModel 的分工：
- * - `settings`：主题 / 材质 / 图片质量 / 下载位置 / 占用 / 清理与清空；
- * - `device`：智感握姿 / 防窥保护（只有它们要跟系统订阅打交道）；
- * - `tasks`：只有「同时下载数量」一行 —— 并发数属于下载队列，不属于外观设置。
- */
+/** 设置首页和六个二级页共用现有控件及 ViewModel；category 为空时显示分类入口。 */
 @ComponentV2
 export struct SettingsScreen {
   @Require @Param scroller: Scroller;
+  @Param category: string = '';
+  @Param refreshRevision: number = 0;
+  @Event onOpen: (route: string) => void = (route: string): void => {};
   @Require @Param settings: SettingsViewModel;
   @Require @Param device: DeviceViewModel;
   @Require @Param tasks: TasksViewModel;
@@ -62,7 +57,6 @@ export struct SettingsScreen {
   }
 
   // 安全区改读 V2 单例：@StorageProp 在 @ComponentV2 里非法（报 10905339）。
-  // 安全区改读 V2 单例：@StorageProp 在 @ComponentV2 里非法（报 10905339）。
 
   /** 防窥保护那一行的说明：「开关开了」和「真的在保护我」必须能分清。 */
   private antiPeepHint(): string {
@@ -90,10 +84,135 @@ export struct SettingsScreen {
       : '未生效：' + this.device.gripProblem;
   }
 
+  @Builder
+  private categoryRow(route: string, glyph: string, title: string, summary: string) {
+    ListRow({ glyph: glyph, heading: title, aux: summary,
+      onAction: (): void => { this.onOpen(route); } }) {
+      Glyph({ glyph: 'chevronRight', glyphSize: 16, glyphTone: Palette.fontSecondary })
+    }
+  }
+
+  /** Recreate the overview when returning from HDS: hidden tab content is kept alive. */
+  @Builder
+  private categoryOverview() {
+    Card({ pad: 0 }) {
+      Column() {
+        this.categoryRow(ROUTE_SETTINGS_DOWNLOAD, 'download', '下载与保存',
+          this.settings.qualityLabel() + ' · ' + this.settings.locationLabel())
+        Divider().color(Palette.divider).margin({ left: 60 })
+        this.categoryRow(ROUTE_SETTINGS_APPEARANCE, 'sparkle', '外观与显示',
+          THEME_CHOICES.label(this.settings.themeMode) + ' · 动图'
+            + (this.settings.galleryAutoplay ? '自动播放' : '静止'))
+        Divider().color(Palette.divider).margin({ left: 60 })
+        this.categoryRow(ROUTE_SETTINGS_SYSTEM, 'grip', '系统特性',
+          '智感握姿' + (this.device.grip ? '已开启' : '已关闭') + ' · 防窥'
+            + (this.device.antiPeep ? '已开启' : '已关闭'))
+        Divider().color(Palette.divider).margin({ left: 60 })
+        this.categoryRow(ROUTE_SETTINGS_SECURITY, 'shield', '安全',
+          '应用锁' + (this.settings.appLockEnabled ? '已开启 · ' + this.settings.autoLockLabel() : '已关闭'))
+        Divider().color(Palette.divider).margin({ left: 60 })
+        this.categoryRow(ROUTE_SETTINGS_EDIT, 'brush', '编辑', this.settings.editQualityLabel())
+        Divider().color(Palette.divider).margin({ left: 60 })
+        this.categoryRow(ROUTE_SETTINGS_DATA, 'archive', '数据',
+          this.settings.saveProblem.length > 0 ? this.settings.saveProblem : this.settings.usedLabel)
+      }.width('100%')
+    }
+  }
+
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
       Scroll(this.scroller) {
         Column({ space: Space.s16 }) {
+          if (this.category.length === 0) {
+            if (this.refreshRevision % 2 === 0) {
+              this.categoryOverview()
+            } else {
+              this.categoryOverview()
+            }
+          }
+          if (this.category === ROUTE_SETTINGS_DOWNLOAD) {
+          Column({ space: Space.s8 }) {
+            Card({ pad: 0 }) {
+              Column() {
+                ListRow({
+                  glyph: 'image',
+                  heading: '取图方式',
+                  // aux 跟着档位走，讲清这一档会取网页里的哪个地址。
+                  aux: this.settings.qualityHint()
+                }) {
+                  SettingSelect({
+                    options: PICTURE_QUALITIES.selectOptions(),
+                    selectedIndex: this.settings.qualityIndex(),
+                    label: this.settings.qualityLabel(),
+                    onPick: (index: number): void => {
+                      this.settings.pickPictureQuality(index);
+                    }
+                  })
+                }
+
+                Divider().color(Palette.divider).margin({ left: 60 })
+
+                ListRow({
+                  glyph: 'archive',
+                  heading: '默认保存位置',
+                  // aux 跟着档位走：相册 / 自定义目录各有一句，投递失败时被原因顶掉。
+                  aux: this.settings.locationHint() + '；下载前可为本次任务单独选择位置'
+                }) {
+                  // 与材质两行同一个下拉控件：三档「应用文件 / 系统相册 / 自定义目录」。
+                  // 选「自定义目录」时会先拉起系统目录选择器，选到了才真正落档。
+                  SettingSelect({
+                    options: DOWNLOAD_LOCATIONS.selectOptions(),
+                    selectedIndex: this.settings.locationIndex(),
+                    label: this.settings.locationLabel(),
+                    // 选了自定义目录又在选择器里取消时，靠这个号把控件刷回已提交的档位。
+                    revision: this.settings.locationRevision,
+                    onPick: (index: number): void => {
+                      this.settings.pickDownloadLocation(index);
+                    }
+                  })
+                }
+
+                Divider().color(Palette.divider).margin({ left: 60 })
+
+                ListRow({
+                  glyph: 'wifi',
+                  heading: '仅 Wi-Fi 下载',
+                  aux: '只影响之后启动的任务；进行中的任务沿用原网络设置'
+                }) {
+                  Toggle({ type: ToggleType.Switch, isOn: this.settings.wifiOnly })
+                    .onChange((value: boolean): void => {
+                      this.settings.setWifiOnly(value);
+                    })
+                }
+
+                Divider().color(Palette.divider).margin({ left: 60 })
+
+                ListRow({
+                  glyph: 'download',
+                  heading: '同时下载数量',
+                  aux: '超出的任务自动排队，范围 1–10'
+                }) {
+                  SettingSelect({
+                    options: CONCURRENCY_CHOICES,
+                    selectedIndex: this.tasks.concurrency - 1,
+                    label: this.tasks.concurrency.toString(),
+                    menuMaxHeight: 240,
+                    onPick: (index: number): void => {
+                      if (index >= 0 && index < CONCURRENCY_CHOICES.length) {
+                        this.tasks.setConcurrency(index + 1);
+                      }
+                    }
+                  })
+                }
+              }
+              .width('100%')
+            }
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          }
+
+          if (this.category === ROUTE_SETTINGS_APPEARANCE) {
           Column({ space: Space.s8 }) {
             SectionHead({ heading: '外观' })
             Card({ pad: 0 }) {
@@ -205,8 +324,13 @@ export struct SettingsScreen {
               }
             }
 
-            SectionHead({ heading: '系统特性' })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          }
 
+          if (this.category === ROUTE_SETTINGS_SYSTEM) {
+          Column({ space: Space.s8 }) {
             Card({ pad: 0 }) {
               Column() {
                 ListRow({
@@ -243,9 +367,10 @@ export struct SettingsScreen {
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
+          }
 
+          if (this.category === ROUTE_SETTINGS_SECURITY) {
           Column({ space: Space.s8 }) {
-            SectionHead({ heading: '安全' })
             Card({ pad: 0 }) {
               Column() {
                 ListRow({ glyph: 'shield', heading: '应用锁',
@@ -282,90 +407,10 @@ export struct SettingsScreen {
             }
           }
           .width('100%').alignItems(HorizontalAlign.Start)
-
-          Column({ space: Space.s8 }) {
-            SectionHead({ heading: '下载' })
-            Card({ pad: 0 }) {
-              Column() {
-                ListRow({
-                  glyph: 'download',
-                  heading: '同时下载数量',
-                  aux: '超出的任务自动排队，范围 1–10'
-                }) {
-                  SettingSelect({
-                    options: CONCURRENCY_CHOICES,
-                    selectedIndex: this.tasks.concurrency - 1,
-                    label: this.tasks.concurrency.toString(),
-                    menuMaxHeight: 240,
-                    onPick: (index: number): void => {
-                      if (index >= 0 && index < CONCURRENCY_CHOICES.length) {
-                        this.tasks.setConcurrency(index + 1);
-                      }
-                    }
-                  })
-                }
-
-                Divider().color(Palette.divider).margin({ left: 60 })
-
-                ListRow({
-                  glyph: 'wifi',
-                  heading: '仅 Wi-Fi 下载',
-                  aux: '只影响之后启动的任务；进行中的任务沿用原网络设置'
-                }) {
-                  Toggle({ type: ToggleType.Switch, isOn: this.settings.wifiOnly })
-                    .onChange((value: boolean): void => {
-                      this.settings.setWifiOnly(value);
-                    })
-                }
-
-                Divider().color(Palette.divider).margin({ left: 60 })
-
-                ListRow({
-                  glyph: 'image',
-                  heading: '下载图片质量',
-                  // aux 跟着档位走，讲清这一档会取网页里的哪个地址。
-                  aux: this.settings.qualityHint()
-                }) {
-                  SettingSelect({
-                    options: PICTURE_QUALITIES.selectOptions(),
-                    selectedIndex: this.settings.qualityIndex(),
-                    label: this.settings.qualityLabel(),
-                    onPick: (index: number): void => {
-                      this.settings.pickPictureQuality(index);
-                    }
-                  })
-                }
-
-                Divider().color(Palette.divider).margin({ left: 60 })
-
-                ListRow({
-                  glyph: 'archive',
-                  heading: '下载位置',
-                  // aux 跟着档位走：相册 / 自定义目录各有一句，投递失败时被原因顶掉。
-                  aux: this.settings.locationHint()
-                }) {
-                  // 与材质两行同一个下拉控件：三档「应用文件 / 系统相册 / 自定义目录」。
-                  // 选「自定义目录」时会先拉起系统目录选择器，选到了才真正落档。
-                  SettingSelect({
-                    options: DOWNLOAD_LOCATIONS.selectOptions(),
-                    selectedIndex: this.settings.locationIndex(),
-                    label: this.settings.locationLabel(),
-                    // 选了自定义目录又在选择器里取消时，靠这个号把控件刷回已提交的档位。
-                    revision: this.settings.locationRevision,
-                    onPick: (index: number): void => {
-                      this.settings.pickDownloadLocation(index);
-                    }
-                  })
-                }
-              }
-              .width('100%')
-            }
           }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
 
+          if (this.category === ROUTE_SETTINGS_EDIT) {
           Column({ space: Space.s8 }) {
-            SectionHead({ heading: '编辑' })
             Card({ pad: 0 }) {
               ListRow({
                 glyph: 'brush',
@@ -386,13 +431,13 @@ export struct SettingsScreen {
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
+          }
 
+          if (this.category === ROUTE_SETTINGS_DATA) {
           Column({ space: Space.s8 }) {
             // 写盘失败时这句话顶掉占用说明：状态可能保不住，比「占用多少」重要得多。
-            SectionHead({
-              heading: '数据',
-              meta: this.settings.saveProblem.length > 0 ? this.settings.saveProblem : this.settings.usedLabel
-            })
+            Text(this.settings.saveProblem.length > 0 ? this.settings.saveProblem : this.settings.usedLabel)
+              .fontSize(Font.aux).fontColor(Palette.fontSecondary)
             Card({ pad: 0 }) {
               Column() {
                 ListRow({
@@ -428,12 +473,15 @@ export struct SettingsScreen {
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
+          }
 
+          if (this.category.length === 0) {
           Text(this.appVersionLabel())
             .fontSize(Font.caption)
             .fontColor(Palette.fontTertiary)
             .textAlign(TextAlign.Center)
             .width('100%')
+          }
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
@@ -441,8 +489,10 @@ export struct SettingsScreen {
         .padding({
           left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
           right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
-          top: ScreenMetrics.topInsetForSettings(SCREEN_INSETS.safeTop),
-          bottom: SCREEN_INSETS.contentBottomInsetVp + Space.s12
+          top: this.category.length === 0 ? ScreenMetrics.topInsetForSettings(SCREEN_INSETS.safeTop)
+            : ScreenMetrics.topInsetForDestination(),
+          bottom: this.category.length === 0 ? SCREEN_INSETS.contentBottomInsetVp + Space.s12
+            : SCREEN_INSETS.safeBottom + Space.s12
         })
       }
       .width('100%')

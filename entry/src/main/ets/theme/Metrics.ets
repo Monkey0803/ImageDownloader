@@ -68,6 +68,11 @@ export class ScreenMetrics {
     return safeTop + ScreenMetrics.addressBarHeight() + Layout.tbTitlePad * 2 + Layout.tbGap;
   }
 
+  /** Destination body starts below the system status area; reserve only the HDS title slot. */
+  static topInsetForDestination(): number {
+    return ScreenMetrics.hdsMainTitleHeight() + Layout.tbGap;
+  }
+
   /**
    * 标题栏里还挂了一层自定义控件（图库页的分段 + 搜索）时的上内边距。
    *

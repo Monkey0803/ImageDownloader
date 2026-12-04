@@ -31,12 +31,15 @@ body { font-size: 14px; line-height: 20px; }
 .list__row:has(.list__aux) { min-height: 64px; padding-block: 8px; }
 .list__title { font-size: 14px; line-height: 20px; }
 .list__aux { font-size: 12px; line-height: 18px; }
+.setting-select { min-height: 32px; max-width: 150px; padding: 4px 8px; border: 0;
+  border-radius: 8px; background: var(--card-sunken); color: var(--font-primary); font: inherit; }
 .dialog__title, .sheet__title { font-size: 18px; line-height: 24px; font-weight: 500; }
 .dialog__field { min-height: 48px; font-size: 14px; border-radius: 8px; }
 .empty__body { font-size: 12px; line-height: 18px; }
 .grid-images, .grid-two { gap: 6px; }
 .section-head { flex-wrap: wrap; gap: 8px; }
 .section-head__title, .section-head__meta { max-width: 100%; overflow-wrap: anywhere; }
+.setting-advanced-action { border: 0; background: transparent; color: var(--brand); font: inherit; cursor: pointer; }
 .task__thumb { min-width: 48px; min-height: 48px; }
 .task__ext { height: auto; min-height: 16px; font-size: 12px; line-height: 16px; }
 .viewer__act { height: auto; min-height: 52px; font-size: 12px; line-height: 16px; white-space: normal; }
@@ -65,6 +68,9 @@ body { font-size: 14px; line-height: 20px; }
 .screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"]) .titlebar__text {
   gap: 2px;
 }
+
+.titlebar__back { margin-right: 8px; }
+.titlebar__back :is(svg, .hm-symbol) { transform: rotate(180deg); }
 
 /* The HDS main slot already includes the old settings title-to-content gap. */
 .screen[data-screen-label="设置"] { --tb-gap: 0px; }

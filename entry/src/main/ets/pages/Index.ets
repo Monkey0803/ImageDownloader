@@ -9,7 +9,7 @@ import { HdsNavigation, HdsNavigationTitleMode, HdsNavigationTitleBarOptions,
   HdsTitleBarContentStyle, SystemMaterialParams,
   TitleBarStyleOptions, TextStyleMode, ScrollEffectType, BlurStrategy, BottomBuilderShowType, hdsMaterial } from '@kit.UIDesignKit';
 import { DownloadItem } from '../model/Models';
-import { TAB_DISCOVER, TAB_LIBRARY, TAB_TASKS, TAB_SETTINGS } from '../model/Navigation';
+import { TAB_DISCOVER, TAB_LIBRARY, TAB_TASKS, TAB_SETTINGS, settingsRouteTitle } from '../model/Navigation';
 import { DownloadStore, StoreNotice } from '../service/DownloadStore';
 import { LIBRARY_CATALOG } from '../service/LibraryCatalog';
 import { UiPort } from '../service/UiPort';
@@ -68,6 +68,25 @@ struct Index {
   private tabs: HdsTabsController = new HdsTabsController();
   private tabsReady: boolean = false;
   private settingsScroller: Scroller = new Scroller();
+  private settingsDetailScroller: Scroller = new Scroller();
+  @Local private settingsRevision: number = 0;
+
+  private settingsTopRoute(): string {
+    const paths: string[] = this.stack.getAllPathName();
+    return paths.length > 0 ? paths[paths.length - 1] : '';
+  }
+
+  private closeSettingsDetail(): void {
+    if (settingsRouteTitle(this.settingsTopRoute()).length === 0) { return; }
+    this.stack.pop();
+    this.settingsRevision++;
+  }
+
+  private openSettingsDetail(route: string): void {
+    if (settingsRouteTitle(route).length === 0) { return; }
+    this.settingsDetailScroller = new Scroller();
+    this.stack.pushPath({ name: route });
+  }
   /** 页面是否在前台：图库预览页盖在上面时不要把这边的提示取走。 */
   @Local private pageVisible: boolean = true;
   /**
@@ -203,6 +222,10 @@ struct Index {
 
   onBackPress(): boolean {
     if (!appLock.ready || appLock.locked) { return true; }
+    if (settingsRouteTitle(this.settingsTopRoute()).length > 0) {
+      this.closeSettingsDetail();
+      return true;
+    }
     if (this.discover.batchHandling) {
       this.discover.finishBatchHandling();
       return true;
@@ -551,6 +574,7 @@ struct Index {
 
   private selectTab(index: number, fromTabs: boolean = false): void {
     if (index < TAB_DISCOVER || index > TAB_SETTINGS) { return; }
+    if (index !== this.currentTab) { this.closeSettingsDetail(); }
     // 离开发现页时收掉覆盖全屏的网页预览，避免它跨页签残留、与图库预览叠在一起。
     if (index !== TAB_DISCOVER && this.previewOpen) { this.closeDiscoverPreview(); }
     if (this.currentTab !== index) {
@@ -797,7 +821,22 @@ struct Index {
 
   @Builder
   private pageMap(name: string) {
-    if (name === BATCH_PAGE_NAME) {
+    if (settingsRouteTitle(name).length > 0) {
+      HdsNavDestination() {
+        Stack() {
+          SettingsScreen({ settings: this.settings, device: this.device, tasks: this.tasks,
+            scroller: this.settingsDetailScroller, category: name })
+          if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
+        }.width('100%').height('100%')
+      }
+      .titleBar({ avoidLayoutSafeArea: false, enableComponentSafeArea: false,
+        style: this.titleStyle(true),
+        content: { title: { mainTitle: this.device.peeking
+          ? $r('app.string.privacy_title_hidden') : settingsRouteTitle(name) } } })
+      .bindToScrollable([this.settingsDetailScroller])
+      .onBackPressed((): boolean => { this.closeSettingsDetail(); return true; })
+      .width('100%').height('100%').backgroundColor(Palette.bg)
+    } else if (name === BATCH_PAGE_NAME) {
       HdsNavDestination() {
         Stack() {
           BatchPagePanel({ discover: this.discover })
@@ -872,7 +911,8 @@ struct Index {
           TabContent() {
             Stack() {
               SettingsScreen({ settings: this.settings, device: this.device,
-                tasks: this.tasks, scroller: this.settingsScroller })
+                tasks: this.tasks, scroller: this.settingsScroller, refreshRevision: this.settingsRevision,
+                onOpen: (route: string): void => { this.openSettingsDetail(route); } })
               if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
             }.width('100%').height('100%')
           }

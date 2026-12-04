@@ -66,6 +66,7 @@ function useLightEffect(enabled) {
 function App() {
   /* ---------- chrome ---------- */
   const [tab, setTab] = useState('discover');
+  const [settingsCategory, setSettingsCategory] = useState('');
   const [themeMode, setThemeMode] = useState('system');
   const systemDark = useSystemDark();
   const theme = themeMode === 'system' ? (systemDark ? 'dark' : 'light') : themeMode;
@@ -105,6 +106,9 @@ function App() {
     KD.PAGE_IMAGES.filter((image) => image.selected).map((image) => image.id));
   const [mode, setMode] = useState('single');
   const [scanning, setScanning] = useState(false);
+  const [pictureQuality, setPictureQuality] = useState('original');
+  const [downloadLocation, setDownloadLocation] = useState('app');
+  const [wifiOnly, setWifiOnly] = useState(false);
 
   /* ---------- library ---------- */
   const [downloads, setDownloads] = useState(KD.BATCH_TASKS.concat(KD.TASKS));
@@ -408,6 +412,15 @@ function App() {
       {tab === 'settings' ?
         <SettingsScreen
           {...screenProps}
+          category={settingsCategory}
+          onOpen={setSettingsCategory}
+          onBack={() => setSettingsCategory('')}
+          pictureQuality={pictureQuality}
+          onPictureQuality={setPictureQuality}
+          downloadLocation={downloadLocation}
+          onDownloadLocation={setDownloadLocation}
+          wifiOnly={wifiOnly}
+          onWifiOnly={setWifiOnly}
           concurrency={concurrency}
           onConcurrency={setConcurrency}
           theme={theme}
@@ -431,14 +444,14 @@ function App() {
           onClearAll={() => setDialog({ type: 'confirm', payload: { action: 'clear-all' } })}
         /> : null}
 
-      <TabBar
+      {!settingsCategory ? <TabBar
         items={TAB_ITEMS.map((item) => ({
           ...item,
           badge: item.key === 'tasks' ? activeCount(downloads, batchViews) : 0,
         }))}
         active={tab}
-        onSelect={setTab}
-      />
+        onSelect={(next) => { setSettingsCategory(''); setTab(next); }}
+      /> : null}
 
       {/* ---------- 防窥保护: content veil + system live view ---------- */}
       {peeking ?

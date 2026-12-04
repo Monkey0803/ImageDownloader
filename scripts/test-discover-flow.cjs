@@ -50,6 +50,23 @@ test('settings version comes from the installed bundle', () => {
   assert.doesNotMatch(screen, /图片下载管理 · 1\.0\.0/);
 });
 
+test('six settings categories have distinct destinations and return to the root', () => {
+  const navigation = load(ets('model/Navigation'));
+  const routes = [navigation.ROUTE_SETTINGS_DOWNLOAD, navigation.ROUTE_SETTINGS_APPEARANCE,
+    navigation.ROUTE_SETTINGS_SYSTEM, navigation.ROUTE_SETTINGS_SECURITY,
+    navigation.ROUTE_SETTINGS_EDIT, navigation.ROUTE_SETTINGS_DATA];
+  assert.equal(new Set(routes).size, 6);
+  assert.deepEqual(routes.map(navigation.settingsRouteTitle),
+    ['下载与保存', '外观与显示', '系统特性', '安全', '编辑', '数据']);
+  const index = fs.readFileSync(ets('pages/Index'), 'utf8');
+  const screen = fs.readFileSync(ets('view/screens/SettingsScreen'), 'utf8');
+  assert.match(index, /if \(settingsRouteTitle\(this\.(?:topRoute|settingsTopRoute)\(\)\)\.length > 0\)[\s\S]{0,100}this\.(?:popRoute|closeSettingsDetail)\(\)/);
+  for (const route of routes) {
+    const constant = Object.entries(navigation).find(([, value]) => value === route)?.[0];
+    assert.match(screen, new RegExp('category === ' + constant));
+  }
+});
+
 test('unchanged 1000-picture refresh only updates the header rather than every lazy item', () => {
   const sourceRows = new DiscoverFlowRows();
   const first = rows(1000); sourceRows.replace(first);

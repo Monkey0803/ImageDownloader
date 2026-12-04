@@ -11,6 +11,24 @@ export const TAB_TASKS: number = 1;
 export const TAB_LIBRARY: number = 2;
 export const TAB_SETTINGS: number = 3;
 
+export const ROUTE_SETTINGS_DOWNLOAD: string = 'settings-download';
+export const ROUTE_SETTINGS_APPEARANCE: string = 'settings-appearance';
+export const ROUTE_SETTINGS_SYSTEM: string = 'settings-system';
+export const ROUTE_SETTINGS_SECURITY: string = 'settings-security';
+export const ROUTE_SETTINGS_EDIT: string = 'settings-edit';
+export const ROUTE_SETTINGS_DATA: string = 'settings-data';
+
+/** Empty title means the route does not belong to Settings. */
+export function settingsRouteTitle(route: string): string {
+  if (route === ROUTE_SETTINGS_DOWNLOAD) { return '下载与保存'; }
+  if (route === ROUTE_SETTINGS_APPEARANCE) { return '外观与显示'; }
+  if (route === ROUTE_SETTINGS_SYSTEM) { return '系统特性'; }
+  if (route === ROUTE_SETTINGS_SECURITY) { return '安全'; }
+  if (route === ROUTE_SETTINGS_EDIT) { return '编辑'; }
+  if (route === ROUTE_SETTINGS_DATA) { return '数据'; }
+  return '';
+}
+
 /**
  * 「图库」页里的两个分段。
  *
