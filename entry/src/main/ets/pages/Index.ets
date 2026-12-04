@@ -946,7 +946,7 @@ struct Index {
     }
     .width('100%')
     .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-      right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight), top: Space.s4, bottom: Space.s4 })
+      right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
   }
 
   @Builder
