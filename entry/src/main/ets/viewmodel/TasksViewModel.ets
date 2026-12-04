@@ -478,6 +478,10 @@ export class TasksViewModel {
     return this.collections.find((group: CollectionSummary): boolean => group.id === this.collectionFilter);
   }
 
+  showCollections(): boolean {
+    return this.collections.length > 1 || this.collectionFilter !== '*';
+  }
+
   /** 只有单任务和打包批次都没有卡片时才显示空态。 */
   isEmpty(): boolean {
     return this.active.length === 0 && this.settled.length === 0 && this.batchViews.length === 0;

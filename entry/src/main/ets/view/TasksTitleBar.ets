@@ -1,22 +1,18 @@
 import { TasksViewModel } from '../viewmodel/TasksViewModel';
 import { SettingsViewModel } from '../viewmodel/SettingsViewModel';
-import { MaterialController } from '../service/MaterialController';
-import { Control, Font, Layout, Palette, Radius, Space } from '../theme/Tokens';
+import { Control, Palette, Space } from '../theme/Tokens';
 import { SCREEN_INSETS, ScreenMetrics } from '../theme/Metrics';
 import { AppMenu } from './AppMenu';
-import { IconButton } from './Widgets';
+import { AppSearch } from './AppSearch';
+import { SettingSelect } from './Widgets';
 import { Glyph } from './Icons';
 import { MenuItemSpec, MenuSpec } from './MenuSpec';
 
-/** Task title and actions hosted in the fixed HDS MINI stack slot; scaled captions move to bottomBuilder. */
+/** Search and actions hosted in the fixed HDS MINI stack slot. */
 @ComponentV2
 export struct TasksTitleBar {
   @Require @Param tasks: TasksViewModel;
   @Require @Param settings: SettingsViewModel;
-
-  private actionMaterialOn(): boolean {
-    return this.settings.lightEffect && this.settings.materialType !== 'none';
-  }
 
   private clearMenuSpec(): MenuSpec {
     return new MenuSpec([
@@ -37,22 +33,13 @@ export struct TasksTitleBar {
   }
 
   build() {
-    Row({ space: Space.s12 }) {
-      Column({ space: Space.s2 }) {
-        Text('任务').fontSize(Font.title).lineHeight(Font.titleLine)
-          .fontWeight(FontWeight.Medium).fontColor(Palette.fontPrimary)
-        if (!this.tasks.searching && ScreenMetrics.rootInlineCaption()) {
-          Text(this.tasks.caption()).fontSize(Font.caption).lineHeight(Font.captionLine).fontColor(Palette.fontSecondary)
-            .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-        }
-      }
-      .layoutWeight(1).alignItems(HorizontalAlign.Start)
-      if (!this.tasks.isEmpty() || this.tasks.searching) {
-        IconButton({ glyph: this.tasks.searching ? 'close' : 'search', plain: true,
-          accessibilityLabel: this.tasks.searching ? '取消搜索' : '搜索任务',
-          onAction: (): void => { this.tasks.toggleSearch(); } })
-      }
-      if (!this.tasks.isEmpty()) {
+    Row({ space: Space.s8 }) {
+      Column() {
+        AppSearch({ text: this.tasks.query, placeholder: '搜索文件名', inputId: 'task-search',
+          useImmersiveMaterial: this.settings.lightEffect && this.settings.materialType !== 'none',
+          onChange: (value: string): void => { this.tasks.setQuery(value); } })
+      }.layoutWeight(1)
+      if (this.tasks.downloads.length > 0 || this.tasks.batches.length > 0) {
         Button({ type: ButtonType.Circle }) {
           Glyph({ glyph: 'list', glyphSize: Control.icon, glyphTone: Palette.fontPrimary })
         }
@@ -64,6 +51,31 @@ export struct TasksTitleBar {
     .width('100%').height(ScreenMetrics.hdsMainTitleHeight())
     .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
       right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
+    .alignItems(VerticalAlign.Center)
+  }
+}
+
+/** Source picker occupies the HDS title's bottomBuilder when multiple sources exist. */
+@ComponentV2
+export struct TasksSourceFilter {
+  @Require @Param tasks: TasksViewModel;
+
+  build() {
+    Row() {
+      SettingSelect({
+        options: this.tasks.collectionOptions,
+        selectedIndex: this.tasks.selectedCollectionIndex,
+        label: this.tasks.selectedCollection()?.name ?? '全部来源',
+        onPick: (index: number): void => {
+          this.getUIContext().getFocusController().clearFocus();
+          this.tasks.setCollectionFilter(index === 0 ? '*' : this.tasks.collections[index - 1].id);
+        }
+      })
+    }
+    .width('100%')
+    .height(ScreenMetrics.taskSourceHeaderHeight())
+    .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
+      right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight), top: Space.s8, bottom: Space.s8 })
     .alignItems(VerticalAlign.Center)
   }
 }

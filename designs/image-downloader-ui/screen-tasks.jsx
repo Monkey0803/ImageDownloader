@@ -117,8 +117,13 @@ function TasksScreen(props) {
   const { tasks, batches, concurrency, onCancel, onRetry, onLocate, onRename } = props;
 
   const [statusFilter, setStatusFilter] = useState('all');
-  const visible = tasks.filter(task => statusFilter === 'all' ||
-    (statusFilter === 'active' ? KD.ACTIVE_STATUS.includes(task.status) : task.status === statusFilter));
+  const [query, setQuery] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('*');
+  const sources = [...new Set(tasks.map((task) => task.sourcePage).filter(Boolean))];
+  const visible = tasks.filter(task => (sourceFilter === '*' || task.sourcePage === sourceFilter)
+    && task.name.toLowerCase().includes(query.trim().toLowerCase())
+    && (statusFilter === 'all' ||
+    (statusFilter === 'active' ? KD.ACTIVE_STATUS.includes(task.status) : task.status === statusFilter)));
   const running = visible.filter((task) => KD.ACTIVE_STATUS.indexOf(task.status) >= 0 && task.status !== 'queued');
   const queued = visible.filter((task) => task.status === 'queued');
   const settled = visible.filter((task) => task.status === 'completed' || task.status === 'failed' || task.status === 'cancelled');
@@ -126,10 +131,14 @@ function TasksScreen(props) {
   const visibleBatches = statusFilter === 'all' || statusFilter === 'active' ? batches : [];
 
   return (
-    <div className="screen fade-swap" data-screen-label="任务" data-titlebar="secondary">
+    <div className="screen fade-swap" data-screen-label="任务" data-titlebar="normal">
       <Titlebar
-        title="任务"
-        subtitle={activeCount > 0 ? activeCount + ' 个任务进行中 · 并发 ' + concurrency : '队列为空'}
+        content={<SearchPill value={query} placeholder="搜索文件名" onChange={setQuery} />}
+        bottom={<select className="task-source-select" aria-label="任务来源" value={sourceFilter}
+          onChange={(event) => setSourceFilter(event.target.value)}>
+          <option value="*">全部来源</option>
+          {sources.map((source) => <option key={source} value={source}>{source}</option>)}
+        </select>}
       />
 
       <div className="scroll">

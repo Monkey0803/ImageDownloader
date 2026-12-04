@@ -28,7 +28,7 @@ function Img(props) {
 
 /* ---------- floating title bar ---------- */
 function Titlebar(props) {
-  const { title, subtitle, actions, onBack, content } = props;
+  const { title, subtitle, actions, onBack, content, bottom } = props;
   const titleRef = useRef(null);
   useEffect(() => {
     const header = titleRef.current;
@@ -70,6 +70,7 @@ function Titlebar(props) {
           )}
         </div>
       </div>
+      {bottom ? <div className="titlebar__bottom">{bottom}</div> : null}
     </header>
   );
 }

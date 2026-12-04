@@ -5,8 +5,7 @@ import { TASK_STATUS_IDS, TasksViewModel } from '../../viewmodel/TasksViewModel'
 import { Font, Palette, Radius, Space } from '../../theme/Tokens';
 import { ScreenMetrics, SCREEN_INSETS } from '../../theme/Metrics';
 import { BatchCard, TaskCard } from '../Cards';
-import { AppSearch } from '../AppSearch';
-import { EmptyState, PersistentNotice, PillButton, SectionHead, SettingSelect } from '../Widgets';
+import { EmptyState, PersistentNotice, PillButton, SectionHead } from '../Widgets';
 
 /** Task filters stay at the top; the cards below are created only when visible. */
 @ComponentV2
@@ -23,7 +22,7 @@ export struct TasksScreen {
   @Event onNoticeDismiss: () => void = (): void => {};
 
   private contentTopInset(): number {
-    return ScreenMetrics.topInset(SCREEN_INSETS.safeTop, !this.tasks.searching);
+    return ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, this.tasks.showCollections());
   }
 
   /** 已结束任务只在状态混合时显示胶囊；筛选到单一状态时整列同质，胶囊是重复信息。 */
@@ -61,24 +60,9 @@ export struct TasksScreen {
     })
   }
 
-  /** 只有一个来源时下拉没有选择意义，省掉一行高度。 */
-  private showCollections(): boolean {
-    return this.tasks.collections.length > 1 || this.tasks.collectionFilter !== '*';
-  }
-
-  @Builder
-  private searchField() {
-    AppSearch({ text: this.tasks.query, placeholder: '搜索文件名',
-      inputId: 'task-search',
-      onChange: (value: string): void => { this.tasks.setQuery(value); } })
-  }
-
   @Builder
   private filters() {
     Column({ space: Space.s8 }) {
-      if (this.tasks.searching) {
-        this.searchField()
-      }
       // 五项状态带动态计数，使用可横向滚动的内容宽度按钮：系统放大字体时不再压缩或截断标签。
       Scroll() {
         Row({ space: Space.s8 }) {
@@ -113,24 +97,12 @@ export struct TasksScreen {
             onAction: (): void => { this.tasks.retryAllFailed(); } })
         }.width('100%').alignItems(VerticalAlign.Center)
       }
-      if (this.showCollections()) {
-        Column({ space: Space.s8 }) {
-          SettingSelect({
-            options: this.tasks.collectionOptions,
-            selectedIndex: this.tasks.selectedCollectionIndex,
-            label: this.tasks.selectedCollection()?.name ?? '全部来源',
-            onPick: (index: number): void => {
-              this.tasks.setCollectionFilter(index === 0 ? '*' : this.tasks.collections[index - 1].id);
-            }
-          })
-          if (this.tasks.selectedCollection() !== undefined) {
-            Text('累计加入 ' + this.tasks.selectedCollection()!.added.toString() + ' · 跳过 '
-              + this.tasks.selectedCollection()!.skipped.toString() + ' · 完成 '
-              + this.tasks.selectedCollection()!.completed.toString() + ' · 失败 '
-              + this.tasks.selectedCollection()!.failed.toString())
-              .fontSize(Font.caption).fontColor(Palette.fontSecondary)
-          }
-        }.width('100%').alignItems(HorizontalAlign.Start)
+      if (this.tasks.selectedCollection() !== undefined) {
+        Text('累计加入 ' + this.tasks.selectedCollection()!.added.toString() + ' · 跳过 '
+          + this.tasks.selectedCollection()!.skipped.toString() + ' · 完成 '
+          + this.tasks.selectedCollection()!.completed.toString() + ' · 失败 '
+          + this.tasks.selectedCollection()!.failed.toString())
+          .fontSize(Font.caption).fontColor(Palette.fontSecondary)
       }
     }.width('100%').alignItems(HorizontalAlign.Start)
   }
@@ -197,10 +169,10 @@ export struct TasksScreen {
           ListItem() {
             EmptyState({
               glyph: 'inbox',
-              heading: this.tasks.searching && this.tasks.query.length > 0 ? '没有匹配的任务' :
+              heading: this.tasks.query.length > 0 ? '没有匹配的任务' :
                 this.tasks.statusFilter !== 'all' ? '此状态下没有任务' :
                 this.tasks.collectionFilter === '*' ? '还没有下载任务' : '此来源没有待处理任务',
-              body: this.tasks.searching && this.tasks.query.length > 0 ? '换个文件名关键词再试。' :
+              body: this.tasks.query.length > 0 ? '换个文件名关键词再试。' :
                 this.tasks.statusFilter !== 'all' ? '可切换上方状态查看其他任务。' :
                 this.tasks.collectionFilter === '*' ? '回到「发现」，扫描网页并选择要保存的图片。'
                   : '已完成的素材可在「图库」按来源查看。'
@@ -212,7 +184,7 @@ export struct TasksScreen {
       .height('100%')
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-      // 搜索态标题只剩一行，搜索框可以贴近标题栏下沿。
+      // 顶部占位与 HDS 搜索及来源筛选共享同一几何计算。
       .contentStartOffset(this.contentTopInset())
       .contentEndOffset(SCREEN_INSETS.contentBottomInsetVp + Space.s12)
       .padding({

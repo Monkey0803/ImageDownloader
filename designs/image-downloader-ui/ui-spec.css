@@ -75,6 +75,25 @@ body { font-size: 14px; line-height: 20px; }
 /* The HDS main slot already includes the old settings title-to-content gap. */
 .screen[data-screen-label="设置"] { --tb-gap: 0px; }
 
+.screen[data-screen-label="任务"] { --tb-layer: 104px; }
+.screen[data-screen-label="任务"] .titlebar__bottom {
+  position: relative;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 8px var(--page-pad);
+}
+.screen[data-screen-label="任务"] .task-source-select {
+  min-height: 32px;
+  max-width: min(248px, 100%);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-4);
+  color: var(--font-primary);
+  background: var(--card-sunken);
+  font: inherit;
+}
+
 /* HDS owns the scrolling backdrop; the app mask covers its measured bottomBuilder only. */
 .screen:is([data-screen-label="任务"], [data-screen-label="图库"], [data-screen-label="设置"]) .titlebar::before {
   bottom: var(--tb-fade);

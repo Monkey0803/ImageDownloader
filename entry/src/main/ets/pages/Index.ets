@@ -31,7 +31,7 @@ import { BATCH_PAGE_NAME, BatchPagePanel, BatchPreview } from '../view/BatchPage
 import { DownloadReview } from '../view/shell/DownloadReview';
 import { DiscoverTitleBar } from '../view/DiscoverTitleBar';
 import { LibraryTitleBar } from '../view/LibraryTitleBar';
-import { TasksTitleBar } from '../view/TasksTitleBar';
+import { TasksTitleBar, TasksSourceFilter } from '../view/TasksTitleBar';
 import { ToastLatch } from '../util/Toast';
 import { NoticeDialogLatch } from '../util/NoticeDialog';
 import { DiscoverScreen } from '../view/screens/DiscoverScreen';
@@ -583,7 +583,7 @@ struct Index {
       ? ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight()) + Space.s8
       : (this.currentTab === TAB_DISCOVER ? ScreenMetrics.topInsetForDiscover(SCREEN_INSETS.safeTop)
         : this.currentTab === TAB_SETTINGS ? ScreenMetrics.topInsetForSettings(SCREEN_INSETS.safeTop)
-          : ScreenMetrics.topInset(SCREEN_INSETS.safeTop, !this.tasks.searching)) + Space.s8;
+          : ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, this.tasks.showCollections())) + Space.s8;
   }
 
   // ------------------------------------------------------------------ 返回顶部
@@ -850,7 +850,7 @@ struct Index {
   /** List/WaterFlow 的初始原点为负 contentStartOffset；Scroll 的原点是0。 */
   private rootScrollStart(): number {
     if (this.currentTab === TAB_TASKS) {
-      return -ScreenMetrics.topInset(SCREEN_INSETS.safeTop, !this.tasks.searching);
+      return -ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, this.tasks.showCollections());
     }
     if (this.currentTab === TAB_LIBRARY) {
       return -ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight());
@@ -878,13 +878,15 @@ struct Index {
   private rootBottomContent() {
     Column({ space: Space.s8 }) {
       if (!this.device.peeking) {
-        if (!ScreenMetrics.rootInlineCaption()
-          && (this.currentTab === TAB_LIBRARY || (this.currentTab === TAB_TASKS && !this.tasks.searching))) {
-          Text(this.currentTab === TAB_TASKS ? this.tasks.caption() : this.titleCaption())
+        if (!ScreenMetrics.rootInlineCaption() && this.currentTab === TAB_LIBRARY) {
+          Text(this.titleCaption())
             .fontSize(Font.subtitle).lineHeight(Font.subtitleLine).fontColor(Palette.fontSecondary)
             .width('100%').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
               right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
+        }
+        if (this.currentTab === TAB_TASKS && this.tasks.showCollections()) {
+          TasksSourceFilter({ tasks: this.tasks })
         }
         if (this.currentTab === TAB_LIBRARY) { this.libraryTitleContent() }
       }
@@ -898,8 +900,10 @@ struct Index {
     if (this.currentTab === TAB_DISCOVER) {
       return ScreenMetrics.addressBarHeight() + Layout.tbTitlePad * 2;
     }
-    return ScreenMetrics.rootTitleHeight(this.currentTab === TAB_LIBRARY
-      || (this.currentTab === TAB_TASKS && !this.tasks.searching))
+    if (this.currentTab === TAB_TASKS) {
+      return ScreenMetrics.tasksHeaderHeight(this.tasks.showCollections());
+    }
+    return ScreenMetrics.rootTitleHeight(this.currentTab === TAB_LIBRARY)
       + (this.currentTab === TAB_LIBRARY ? Space.s8 + ScreenMetrics.libraryHeaderHeight() : 0);
   }
 

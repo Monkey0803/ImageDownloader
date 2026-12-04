@@ -115,6 +115,18 @@ export class ScreenMetrics {
       ? ResponsiveLayout.scaledLine(Font.subtitleLine, safeArea.fontScale) + Space.s8 : 0);
   }
 
+  static taskSourceHeaderHeight(): number {
+    return ScreenMetrics.settingSelectHeight() + Space.s16;
+  }
+
+  static tasksHeaderHeight(showSources: boolean): number {
+    return ScreenMetrics.hdsMainTitleHeight() + (showSources ? ScreenMetrics.taskSourceHeaderHeight() : 0);
+  }
+
+  static topInsetForTasks(safeTop: number, showSources: boolean): number {
+    return safeTop + ScreenMetrics.tasksHeaderHeight(showSources) + Layout.tbGap;
+  }
+
   static titleHeight(tall: boolean): number {
     return ResponsiveLayout.titleHeight(tall, safeArea.fontScale);
   }
