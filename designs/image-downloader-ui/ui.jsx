@@ -181,9 +181,9 @@ function Card(props) {
 function SectionHead(props) {
   return (
     <div className={'section-head' + (props.className ? ' ' + props.className : '')}>
-      <span className="section-head__title" lang="zh">{props.title}</span>
+      {props.title ? <span className="section-head__title" lang="zh">{props.title}</span> : null}
       {props.meta ? <span className="section-head__meta tnum">{props.meta}</span> : null}
-      <span className="section-head__spacer" />
+      {props.title || props.meta ? <span className="section-head__spacer" /> : null}
       {props.children}
     </div>
   );

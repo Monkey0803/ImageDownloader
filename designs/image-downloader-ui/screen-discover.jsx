@@ -163,8 +163,7 @@ function DiscoverScreen(props) {
           <Btn variant="tonal" onClick={onRescan}>重新扫描以应用</Btn>
         </div> : null}
         <div>
-          <SectionHead className="section-head--results" title="图片" meta={visibleImages.length === images.length
-            ? '共 ' + images.length + ' 张' : '筛选后 ' + visibleImages.length + ' 张'}>
+          <SectionHead className="section-head--results">
             <button className="text-link" type="button" onClick={() => onSelectAll(visibleIds)}>全选当前</button>
             <button className="text-link" type="button" onClick={() => onInvert(visibleIds)} disabled={visibleImages.length === 0}>反选当前</button>
             <button className="text-link" type="button" onClick={() => { setSelectionOnly(false); onClearAll(); }} disabled={selectedCount === 0}>清空全部</button>

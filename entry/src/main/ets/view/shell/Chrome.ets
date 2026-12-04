@@ -44,17 +44,19 @@ export struct SelectionDock {
       .alignItems(this.device.gripLeft() ? HorizontalAlign.End : HorizontalAlign.Start)
       .layoutWeight(1)
 
-      AppSegmentButton({
-        labels: MODE_LABELS,
-        selectedIndex: this.discover.mode === 'zip' ? 1 : 0,
-        config: {
-          dense: true,
-          width: segmentCapsuleWidth(MODE_LABELS, Font.aux, Space.s12)
-        },
-        onSelectedIndexChange: (index: number): void => {
-          this.discover.mode = index === 1 ? 'zip' : 'single';
-        }
-      })
+      Column() {
+        AppSegmentButton({
+          labels: MODE_LABELS,
+          selectedIndex: this.discover.mode === 'zip' ? 1 : 0,
+          config: {
+            dense: true,
+            width: segmentCapsuleWidth(MODE_LABELS, Font.aux, Space.s12)
+          },
+          onSelectedIndexChange: (index: number): void => {
+            this.discover.mode = index === 1 ? 'zip' : 'single';
+          }
+        })
+      }.margin({ bottom: Space.s4 })
 
       // 图标按钮：`PillButton` 的图标在 label 为空时不渲染文字，方块也就自然收成圆形。
       // 这个按钮只做一件事 —— 把选中的图片下载下来；ZIP 只是打包方式，模式已经由左边的
@@ -71,6 +73,7 @@ export struct SelectionDock {
     }
     .width('100%')
     .reverse(this.device.gripLeft())
+    .alignItems(VerticalAlign.Center)
     .padding({
       left: this.device.gripLeft() ? Space.s8 : Space.s16,
       right: this.device.gripLeft() ? Space.s16 : Space.s8,

@@ -623,9 +623,11 @@ export struct SectionHead {
   build() {
     Flex({ wrap: FlexWrap.Wrap, direction: this.mirror ? FlexDirection.RowReverse : FlexDirection.Row,
       justifyContent: FlexAlign.SpaceBetween, alignItems: ItemAlign.Center }) {
-      Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
-        this.title()
-      }.constraintSize({ maxWidth: '100%' })
+      if (this.heading.length > 0 || this.meta.length > 0) {
+        Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
+          this.title()
+        }.constraintSize({ maxWidth: '100%' })
+      }
       Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
         this.actions()
       }.constraintSize({ maxWidth: '100%' })

@@ -787,7 +787,7 @@ struct Index {
     }
     .width('100%').height(ScreenMetrics.hdsMainTitleHeight())
     .alignItems(VerticalAlign.Center)
-    .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft) + Control.iconButton + Space.s8,
+    .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft) + Control.iconButton + Space.s12,
       right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
   }
 

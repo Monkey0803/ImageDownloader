@@ -432,10 +432,6 @@ export struct DiscoverScreen {
         }.width('100%').alignItems(HorizontalAlign.Start)
       }
       SectionHead({
-        heading: '图片',
-        meta: this.discover.visiblePictures.length === this.discover.pictures.length
-          ? '共 ' + this.discover.pictures.length.toString() + ' 张'
-          : '筛选后 ' + this.discover.visiblePictures.length.toString() + ' 张',
         actionLabel: '全选当前',
         secondLabel: '反选当前',
         thirdLabel: '清空全部',
