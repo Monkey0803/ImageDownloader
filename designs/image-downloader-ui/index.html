@@ -39,6 +39,7 @@
   --bg-canvas: rgba(238, 240, 243, 1);
   --card: rgba(255, 255, 255, 1);
   --card-sunken: rgba(0, 0, 0, 0.03);
+  --seg-on: #FFFFFF;
   --divider: rgba(0, 0, 0, 0.08);
   --switch-off: rgba(0, 0, 0, 0.12);
   --hover: rgba(0, 0, 0, 0.047);
@@ -130,6 +131,7 @@
   --bg-canvas: rgba(14, 15, 16, 1);
   --card: rgba(32, 34, 36, 1);
   --card-sunken: rgba(255, 255, 255, 0.05);
+  --seg-on: #3B4962;
   --divider: rgba(255, 255, 255, 0.1);
   --switch-off: rgba(255, 255, 255, 0.18);
   --hover: rgba(255, 255, 255, 0.047);
@@ -811,9 +813,8 @@ ul { margin: 0; padding: 0; list-style: none; }
   white-space: nowrap;
   transition: background 0.16s ease, color 0.16s ease;
 }
-.seg__item--on { background: var(--card); color: var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.seg__item--on { background: var(--seg-on); color: var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
 .results-filters { margin-bottom: var(--sp-4); }
-[data-theme="dark"] .seg__item--on { background: rgba(255,255,255,0.14); }
 
 /* ============================ Chip / status ============================ */
 .chip {
