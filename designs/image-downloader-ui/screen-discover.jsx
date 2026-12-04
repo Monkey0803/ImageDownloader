@@ -70,9 +70,21 @@ function DiscoverScreen(props) {
 
   const selectedCount = selectedIds.length;
   const [selectionOnly, setSelectionOnly] = useState(false);
+  const [filterText, setFilterText] = useState('');
+  const [quickFilter, setQuickFilter] = useState('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewLocation, setReviewLocation] = useState(downloadLocation);
-  const visibleImages = selectionOnly ? images.filter((image) => selectedIds.includes(image.id)) : images;
+  const visibleImages = images.filter((image) => {
+    if (selectionOnly && !selectedIds.includes(image.id)) return false;
+    if (filterText.trim() && !(image.name + ' ' + image.description + ' ' + image.url)
+      .toLowerCase().includes(filterText.trim().toLowerCase())) return false;
+    if (quickFilter === 'large' && (Math.max(image.width, image.height) < 1200
+      || Math.min(image.width, image.height) < 800)) return false;
+    if (quickFilter === 'landscape' && image.width <= image.height) return false;
+    if (quickFilter === 'portrait' && image.height <= image.width) return false;
+    return true;
+  });
   const visibleIds = visibleImages.map((image) => image.id);
   const hiddenSelectedCount = selectedIds.filter((id) => !visibleIds.includes(id)).length;
   const selectedBytes = images
@@ -83,9 +95,11 @@ function DiscoverScreen(props) {
     <div className="screen fade-swap" data-screen-label={resultsOpen ? '查看图片' : '发现'}
       data-titlebar={resultsOpen ? 'normal' : 'secondary'}>
       <Titlebar
-        title={resultsOpen ? '查看图片' : '发现'}
+        title={resultsOpen ? '' : '发现'}
         subtitle={!resultsOpen && scanning ? '正在扫描当前网页…' : undefined}
         onBack={resultsOpen ? onBack : undefined}
+        content={resultsOpen ? <SearchPill value={filterText} placeholder="搜索图片"
+          onChange={setFilterText} /> : undefined}
       />
 
       <div className="scroll">
@@ -118,28 +132,43 @@ function DiscoverScreen(props) {
           <span>取图方式已改变，当前结果仍按旧方式显示。</span>
           <Btn variant="tonal" onClick={onRescan}>重新扫描以应用</Btn>
         </div> : null}
-        <div className="hintrow" lang="zh">
-          <span>取图方式</span>
-          <select className="setting-select" value={pictureQuality}
-            onChange={(event) => onPictureQuality(event.target.value)}>
-            <option value="original">原图优先</option>
-            <option value="display">网页显示图</option>
-            <option value="all">全部</option>
-          </select>
-        </div>
-
         <div>
-          <SectionHead title="选择要下载的图片" meta={selectedCount > 0 ? '已选 ' + selectedCount : images.length + ' 张'} />
-          <SectionHead>
+          <SectionHead className="section-head--results" title="图片" meta={visibleImages.length === images.length
+            ? '共 ' + images.length + ' 张' : '筛选后 ' + visibleImages.length + ' 张'}>
             <button className="text-link" type="button" onClick={() => onSelectAll(visibleIds)}>全选当前</button>
             <button className="text-link" type="button" onClick={() => onInvert(visibleIds)} disabled={visibleImages.length === 0}>反选当前</button>
             <button className="text-link" type="button" onClick={() => { setSelectionOnly(false); onClearAll(); }} disabled={selectedCount === 0}>清空全部</button>
           </SectionHead>
-          {selectedCount > 0 || selectionOnly ? <div className="hintrow" lang="zh">
-            <span>共选 {selectedCount} 张，其中 {hiddenSelectedCount} 张不在当前结果</span>
+          {selectedCount > 0 && (selectionOnly || hiddenSelectedCount > 0 || selectedCount < visibleImages.length)
+            ? <div className="hintrow" lang="zh">
+            <span>{hiddenSelectedCount > 0
+              ? `已选 ${selectedCount} 张，其中 ${hiddenSelectedCount} 张不在当前结果`
+              : selectionOnly ? '仅看已选' : `已选 ${selectedCount} 张`}</span>
             <button className="text-link" type="button" onClick={() => setSelectionOnly(!selectionOnly)}>
               {selectionOnly ? '查看全部图片' : '查看已选'}
             </button>
+          </div> : null}
+          <div className="results-filters">
+            <Segmented value={quickFilter} onChange={setQuickFilter} options={[
+              { value: 'all', label: '全部' }, { value: 'large', label: '大图' },
+              { value: 'landscape', label: '横图' }, { value: 'portrait', label: '竖图' },
+            ]} />
+            <button className={'iconbtn' + (filtersOpen || filterText || quickFilter !== 'all' ? ' results-filters__active' : '')}
+              type="button" aria-label={filtersOpen ? '收起更多筛选' : '更多筛选'}
+              onClick={() => setFiltersOpen(!filtersOpen)}><Icon name="sliders" size={20} /></button>
+          </div>
+          {filterText || quickFilter !== 'all' ? <div className="hintrow" lang="zh">
+            <span>已筛选 · {visibleImages.length} 张</span>
+            <button className="text-link" type="button" onClick={() => { setFilterText(''); setQuickFilter('all'); }}>清除</button>
+          </div> : null}
+          {filtersOpen ? <div className="hintrow" lang="zh">
+            <span>取图方式</span>
+            <select className="setting-select" value={pictureQuality}
+              onChange={(event) => onPictureQuality(event.target.value)}>
+              <option value="original">原图优先</option>
+              <option value="display">网页显示图</option>
+              <option value="all">全部</option>
+            </select>
           </div> : null}
           {completionNotice ? <div className="task-completion discover-completion" role="status">
             <Icon name="checkCircle" size={20} />
@@ -160,6 +189,7 @@ function DiscoverScreen(props) {
               />
             )}
           </div>
+          {visibleImages.length === 0 ? <p className="hintrow">没有符合条件的图片，请调整筛选。</p> : null}
         </div>
 
         <div className="hintrow" lang="zh">

@@ -26,6 +26,7 @@ import { Control, Font, Layout, Palette, Radius, Space, formatBytes } from '../t
 import { ScreenMetrics } from '../theme/Metrics';
 import { SheetStyle } from '../theme/SheetStyle';
 import { AppSheet } from '../view/AppSheet';
+import { AppSearch } from '../view/AppSearch';
 import { BATCH_PAGE_NAME, BatchPagePanel, BatchPreview } from '../view/BatchPagePanel';
 import { DownloadReview } from '../view/shell/DownloadReview';
 import { DiscoverTitleBar } from '../view/DiscoverTitleBar';
@@ -155,6 +156,8 @@ struct Index {
   }
 
   private showResults(): void {
+    // 从地址栏进入结果页时先结束输入，避免新标题栏搜索继承焦点并自动弹键盘。
+    this.getUIContext().getFocusController().clearFocus();
     this.discover.browserPanel = '';
     if (this.topRoute() === BATCH_PAGE_NAME) { this.popRoute(); }
     while (this.hasRoute(ROUTE_RESULTS) && this.topRoute() !== ROUTE_RESULTS) { this.popRoute(); }
@@ -747,11 +750,22 @@ struct Index {
 
   @Builder
   private resultsTitleContent() {
-    Text(this.device.peeking ? $r('app.string.privacy_title_hidden') : '查看图片')
-      .fontSize(Font.title).lineHeight(Font.titleLine).fontWeight(FontWeight.Medium)
-      .fontColor(Palette.fontPrimary).maxLines(2).width('100%').textAlign(TextAlign.Start)
-      .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft) + Control.iconButton + Space.s8,
-        right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
+    Row() {
+      if (this.device.peeking) {
+        Text($r('app.string.privacy_title_hidden'))
+          .fontSize(Font.title).lineHeight(Font.titleLine).fontWeight(FontWeight.Medium)
+          .fontColor(Palette.fontPrimary).maxLines(1)
+      } else {
+        AppSearch({ text: this.discover.filterText, placeholder: '搜索图片',
+          inputId: 'discover-results-search',
+          useImmersiveMaterial: this.settings.lightEffect && this.settings.materialType !== 'none',
+          onChange: (value: string): void => { this.discover.filterText = value; } })
+      }
+    }
+    .width('100%').height(ScreenMetrics.hdsMainTitleHeight())
+    .alignItems(VerticalAlign.Center)
+    .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft) + Control.iconButton + Space.s8,
+      right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
   }
 
   /** 图库附加控件放在 HDS bottomBuilder，与主标题共享系统材质区域。 */

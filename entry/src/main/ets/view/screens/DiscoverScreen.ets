@@ -10,7 +10,7 @@ import { Glyph } from '../Icons';
 import { AppSearch } from '../AppSearch';
 import { SelectTile } from '../Cards';
 import { IconButton, PersistentNotice, PillButton, SectionHead, SettingSelect } from '../Widgets';
-import { AppSegmentButton } from '../AppSegmentButton';
+import { AppSegmentButton, segmentCapsuleWidth } from '../AppSegmentButton';
 import { SCREEN_INSETS } from '../../theme/Metrics';
 import { DiscoverFlowRow } from '../../viewmodel/DiscoverFlowRows';
 import { PICTURE_QUALITIES } from '../../model/SettingsOptions';
@@ -34,7 +34,7 @@ const NAME_OPTIONS: SelectOption[] = NAME_LABELS.map((label: string): SelectOpti
  * 「页面自己的字段」换成三个 ViewModel：
  * - `discover`：地址、扫描结果、选中计数、扫描中、模式；
  * - `settings`：只有一处用 —— 扫描时要读「下载图片质量」当前档位；
- * - `device`：只有一处用 —— 左手握持时把「选择要下载的图片」那一行镜像过去。
+ * - `device`：左手握持时镜像结果区的选择操作。
  *
  * 安全区高度直接读 `SCREEN_INSETS` 单例（EntryAbility 写入，字段是 `@Trace`），不再层层透传；
  * 迁移前这里是 `@StorageProp` —— V2 里它非法（报 10905339）。
@@ -54,13 +54,11 @@ export struct DiscoverScreen {
   @Event onOpenPreview: (uid: string) => void = (uid: string): void => {};
   @Event onOpenQuickPreview: (uid: string) => void = (uid: string): void => {};
   @Local private filtersOpen: boolean = false;
-  @Local private resultsSearchActive: boolean = false;
   @Local private quickImageUrl: string = '';
   private quickMenuResult: WebContextMenuResult | undefined = undefined;
 
   @Monitor('browserOpen')
   private onBrowserOpenChanged(monitor: IMonitor): void {
-    this.resultsSearchActive = false;
     if (!this.browserOpen) {
       this.getUIContext().getFocusController().clearFocus();
     }
@@ -264,14 +262,22 @@ export struct DiscoverScreen {
 
   @Builder
   private quickFilters() {
-    AppSegmentButton({
-      labels: QUICK_LABELS,
-      selectedIndex: Math.max(0, QUICK_IDS.indexOf(this.discover.quickFilter)),
-      config: { dense: true },
-      onSelectedIndexChange: (index: number): void => {
-        this.discover.quickFilter = QUICK_IDS[index];
-      }
-    })
+    Row({ space: Space.s8 }) {
+      Column() {
+        AppSegmentButton({
+          labels: QUICK_LABELS,
+          selectedIndex: Math.max(0, QUICK_IDS.indexOf(this.discover.quickFilter)),
+          config: { dense: true, width: segmentCapsuleWidth(QUICK_LABELS, Font.aux, Space.s12) },
+          onSelectedIndexChange: (index: number): void => {
+            this.discover.quickFilter = QUICK_IDS[index];
+          }
+        })
+      }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      IconButton({ glyph: 'sliders', diameter: 40, plain: true,
+        tone: this.filtersOpen || this.discover.hasFilters() ? Palette.brand : Palette.fontPrimary,
+        accessibilityLabel: this.filtersOpen ? '收起更多筛选' : '更多筛选',
+        onAction: (): void => { this.filtersOpen = !this.filtersOpen; } })
+    }.width('100%').alignItems(VerticalAlign.Center)
   }
 
   @Builder
@@ -339,12 +345,10 @@ export struct DiscoverScreen {
         }.width('100%').alignItems(HorizontalAlign.Start)
       }
       SectionHead({
-        heading: '选择要下载的图片',
-        meta: this.discover.selectedTotal > 0
-          ? '已选 ' + this.discover.selectedTotal.toString()
-          : this.discover.pictures.length.toString() + ' 张'
-      })
-      SectionHead({
+        heading: '图片',
+        meta: this.discover.visiblePictures.length === this.discover.pictures.length
+          ? '共 ' + this.discover.pictures.length.toString() + ' 张'
+          : '筛选后 ' + this.discover.visiblePictures.length.toString() + ' 张',
         actionLabel: '全选当前',
         secondLabel: '反选当前',
         thirdLabel: '清空全部',
@@ -354,11 +358,18 @@ export struct DiscoverScreen {
         onThird: (): void => { this.discover.selectAll(false); }
       })
 
-      if (this.discover.selectedTotal > 0) {
+      if (this.discover.selectedTotal > 0 && (this.discover.selectionOnly
+        || this.discover.hiddenSelectedCount > 0
+        || this.discover.selectedTotal < this.discover.visiblePictures.length)) {
         Row({ space: Space.s8 }) {
-          Text('共选 ' + this.discover.selectedTotal.toString() + ' 张，其中 '
-            + this.discover.hiddenSelectedCount.toString() + ' 张不在当前结果')
-            .fontSize(Font.caption).fontColor(Palette.fontSecondary).layoutWeight(1)
+          if (this.discover.hiddenSelectedCount > 0) {
+            Text('已选 ' + this.discover.selectedTotal.toString() + ' 张，其中 '
+              + this.discover.hiddenSelectedCount.toString() + ' 张不在当前结果')
+              .fontSize(Font.caption).fontColor(Palette.fontSecondary).layoutWeight(1)
+          } else {
+            Text(this.discover.selectionOnly ? '仅看已选' : '已选 ' + this.discover.selectedTotal.toString() + ' 张')
+              .fontSize(Font.caption).fontColor(Palette.fontSecondary).layoutWeight(1)
+          }
           PillButton({ label: this.discover.selectionOnly ? '查看全部图片' : '查看已选',
             variant: 'ghost', small: true,
             onAction: (): void => {
@@ -376,39 +387,14 @@ export struct DiscoverScreen {
       }
 
       this.quickFilters()
-      if (this.resultsSearchActive) {
-        AppSearch({ placeholder: '搜索文件名、图片描述或链接', text: this.discover.filterText,
-          inputId: 'discover-results-search', focusOnAppear: true,
-          useImmersiveMaterial: true,
-          onChange: (value: string): void => { this.discover.filterText = value; } })
-      } else {
+      if (this.discover.hasFilters()) {
         Row({ space: Space.s8 }) {
-          Glyph({ glyph: 'search', glyphSize: 16, glyphTone: Palette.fontTertiary })
-          Text(this.discover.filterText || '搜索文件名、图片描述或链接')
-            .fontSize(Font.aux)
-            .fontColor(this.discover.filterText ? Palette.fontPrimary : Palette.fontSecondary)
-        }
-        .width('100%')
-        .height(ScreenMetrics.searchHeight())
-        .padding({ left: Space.s12, right: Space.s12 })
-        .borderRadius($r('app.float.radius_chip'))
-        .backgroundColor($r('app.color.hm_value_chip_background'))
-        .onClick((): void => { this.resultsSearchActive = true; })
-      }
-
-      Row({ space: Space.s8 }) {
-        PillButton({
-          label: this.filtersOpen ? '收起更多选项' : '更多选项',
-          icon: 'sliders', variant: this.discover.hasFilters() ? 'tonal' : 'ghost', small: true,
-          onAction: (): void => { this.filtersOpen = !this.filtersOpen; }
-        })
-        if (this.discover.hasFilters()) {
           Text('已筛选 · ' + this.discover.visiblePictures.length.toString() + ' 张')
             .fontSize(Font.caption).fontColor(Palette.fontSecondary).layoutWeight(1)
           PillButton({ label: '清除', variant: 'ghost', small: true,
             onAction: (): void => { this.discover.clearFilters(); } })
-        }
-      }.width('100%')
+        }.width('100%')
+      }
 
       if (this.filtersOpen) {
         this.expansionControls()

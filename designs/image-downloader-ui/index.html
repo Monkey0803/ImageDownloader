@@ -495,6 +495,13 @@ ul { margin: 0; padding: 0; list-style: none; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.titlebar__text .search {
+  height: 40px;
+  padding-left: 12px;
+  border-radius: var(--r-4);
+  background: var(--card-sunken);
+  box-shadow: none;
+}
 
 /* Floating circular icon button (HarmonyOS titlebar action) */
 .iconbtn {
@@ -665,6 +672,8 @@ ul { margin: 0; padding: 0; list-style: none; }
   font-variant-numeric: tabular-nums;
 }
 .section-head__spacer { flex: 1; }
+.section-head--results { flex-wrap: wrap; align-items: center; }
+.section-head--results .section-head__spacer { min-width: 0; }
 .text-link {
   border: 0;
   background: transparent;
@@ -802,6 +811,10 @@ ul { margin: 0; padding: 0; list-style: none; }
   transition: background 0.16s ease, color 0.16s ease;
 }
 .seg__item--on { background: var(--card); color: var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.results-filters { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-4); }
+.results-filters .seg { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.results-filters .iconbtn { flex: 0 0 40px; }
+.results-filters__active { color: var(--brand); }
 [data-theme="dark"] .seg__item--on { background: rgba(255,255,255,0.14); }
 
 /* ============================ Chip / status ============================ */

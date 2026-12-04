@@ -28,7 +28,7 @@ function Img(props) {
 
 /* ---------- floating title bar ---------- */
 function Titlebar(props) {
-  const { title, subtitle, actions, onBack } = props;
+  const { title, subtitle, actions, onBack, content } = props;
   const titleRef = useRef(null);
   useEffect(() => {
     const header = titleRef.current;
@@ -47,8 +47,10 @@ function Titlebar(props) {
         {onBack ? <button type="button" className="iconbtn titlebar__back" aria-label="返回"
           onClick={onBack}><Icon name="chevronRight" size={21} /></button> : null}
         <div className="titlebar__text">
-          <h2 className="titlebar__title" lang="zh">{title}</h2>
-          {subtitle ? <p className="titlebar__sub" lang="zh">{subtitle}</p> : null}
+          {content || <React.Fragment>
+            <h2 className="titlebar__title" lang="zh">{title}</h2>
+            {subtitle ? <p className="titlebar__sub" lang="zh">{subtitle}</p> : null}
+          </React.Fragment>}
         </div>
         <div className="row" style={{ gap: 'var(--sp-3)' }}>
           {(actions || []).map((action) =>
@@ -177,7 +179,7 @@ function Card(props) {
 
 function SectionHead(props) {
   return (
-    <div className="section-head">
+    <div className={'section-head' + (props.className ? ' ' + props.className : '')}>
       <span className="section-head__title" lang="zh">{props.title}</span>
       {props.meta ? <span className="section-head__meta tnum">{props.meta}</span> : null}
       <span className="section-head__spacer" />
