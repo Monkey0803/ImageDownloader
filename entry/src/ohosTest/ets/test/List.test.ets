@@ -36,6 +36,7 @@ import superResolutionTest from './SuperResolution.test';
 import collectionGroupsTest from './CollectionGroups.test';
 import galleryFlowTest from './GalleryFlow.test';
 import hdsShellPolicyTest from './HdsShellPolicy.test';
+import shellGeometryTest from './ShellGeometry.test';
 import windowAvoidPolicyTest from './WindowAvoidPolicy.test';
 
 export default function testsuite() {
@@ -80,5 +81,6 @@ export default function testsuite() {
   collectionGroupsTest();
   galleryFlowTest();
   hdsShellPolicyTest();
+  shellGeometryTest();
   windowAvoidPolicyTest();
 }

@@ -2,12 +2,10 @@ import { PreviewOverlayState } from '../model/PreviewOverlayState';
 import { PREVIEW_LIFECYCLE } from '../model/PreviewLifecycle';
 import { common } from '@kit.AbilityKit';
 import { LengthMetrics } from '@kit.ArkUI';
-import { BusinessError } from '@kit.BasicServicesKit';
-import { HdsNavigation, HdsNavigationTitleMode, HdsNavDestinationTitleMode, HdsNavigationTitleBarOptions,
-  HdsNavDestination, HdsNavigationTitleBarStyle, HdsTabs,
+import { HdsNavigation, HdsNavigationTitleMode, HdsNavigationTitleBarOptions,
+  HdsTabs,
   HdsTabsController, HdsTabsFloatingStyle,
-  HdsTitleBarContentStyle, SystemMaterialParams,
-  TitleBarStyleOptions, TextStyleMode, ScrollEffectType, BlurStrategy, BottomBuilderShowType, hdsMaterial } from '@kit.UIDesignKit';
+  TitleBarStyleOptions, BlurStrategy, BottomBuilderShowType } from '@kit.UIDesignKit';
 import { DownloadItem, PictureItem } from '../model/Models';
 import { TAB_DISCOVER, TAB_LIBRARY, TAB_TASKS, TAB_SETTINGS, ROUTE_RESULTS,
   ROUTE_DISCOVER_PREVIEW, ROUTE_VIEWER, ROUTE_EDITOR, ROUTE_BATCH_PREVIEW,
@@ -22,12 +20,12 @@ import { DeviceViewModel } from '../viewmodel/DeviceViewModel';
 import { LibraryViewModel } from '../viewmodel/LibraryViewModel';
 import { SettingsViewModel } from '../viewmodel/SettingsViewModel';
 import { TasksViewModel } from '../viewmodel/TasksViewModel';
-import { Control, Font, Layout, Palette, Radius, Space } from '../theme/Tokens';
+import { ViewerRequest } from '../viewmodel/ViewerViewModel';
+import { Control, Font, Layout, Palette, Space } from '../theme/Tokens';
 import { ScreenMetrics } from '../theme/Metrics';
 import { SheetStyle } from '../theme/SheetStyle';
 import { AppSheet } from '../view/AppSheet';
-import { AppSearch } from '../view/AppSearch';
-import { BATCH_PAGE_NAME, BatchPagePanel, BatchPreview } from '../view/BatchPagePanel';
+import { BATCH_PAGE_NAME } from '../view/BatchPagePanel';
 import { DownloadReview } from '../view/shell/DownloadReview';
 import { DiscoverTitleBar } from '../view/DiscoverTitleBar';
 import { LibraryTitleBar } from '../view/LibraryTitleBar';
@@ -36,22 +34,25 @@ import { ToastLatch } from '../util/Toast';
 import { NoticeDialogLatch } from '../util/NoticeDialog';
 import { DiscoverScreen } from '../view/screens/DiscoverScreen';
 import { BrowserLibrarySheet } from '../view/BrowserLibrarySheet';
-import { DiscoverPreview } from '../view/DiscoverPreview';
-import { Viewer } from './Viewer';
-import { ImageEditor } from './ImageEditor';
-import { ViewerRequest } from '../viewmodel/ViewerViewModel';
 import { LibraryScreen } from '../view/screens/LibraryScreen';
 import { SettingsScreen } from '../view/screens/SettingsScreen';
 import { TasksScreen } from '../view/screens/TasksScreen';
-import { GripChip, PrivacyVeil, SelectionDock, ToTopButton } from '../view/shell/Chrome';
+import { PrivacyVeil, ToTopButton } from '../view/shell/Chrome';
 import { Glyph } from '../view/Icons';
-import { IconButton, PersistentNotice, PillButton, RenameDialog, TABS, TabItem } from '../view/Widgets';
+import { PersistentNotice, RenameDialog, TABS, TabItem } from '../view/Widgets';
 import { SCREEN_INSETS } from '../theme/Metrics';
-import { MaterialController } from '../service/MaterialController';
 import { ThumbnailImages } from '../service/ThumbnailImages';
 import { appLock, AppLockService } from '../service/AppLockService';
 import { AppLockVeil } from '../view/AppLockVeil';
-import { HdsShellPlan, hdsShellPlan } from '../util/HdsShellPolicy';
+import { HdsShellPlan } from '../util/HdsShellPolicy';
+import { shellBrowserSheetHeight, shellLibraryStickyExtra, shellMetrics, shellNoticeHidden,
+  shellNoticeInline, shellNoticeTopInset, shellRootHeaderHeight, shellRootScrollStart,
+  shellToTopBottomInset, shellToTopSideInset, shellTopVisible } from '../util/ShellGeometry';
+import { shellPlanFor, shellTabsStyle, shellTitleFallbackBlur, shellTitleStyle } from '../view/shell/ShellStyle';
+import { RootMainTitle } from '../view/shell/RootTitles';
+import { BatchPageDestination, BatchPreviewDestination, DiscoverPreviewDestination,
+  EditorDestination, ResultsDestination, SettingsRouteDestination,
+  ViewerDestination } from '../view/shell/ShellDestinations';
 
 /**
  * 应用外壳（Index）。
@@ -551,13 +552,12 @@ struct Index {
    * 系统弹窗层比页面内的防窥遮罩 / 应用锁遮罩更高，所以这些状态只能靠自己收起。
    */
   private noticeHidden(): boolean {
-    return !this.pageVisible || this.device.peeking || !appLock.ready || appLock.locked;
+    return shellNoticeHidden(this.pageVisible, this.device.peeking, appLock.ready, appLock.locked);
   }
 
   /** 所有会影响可见性的入口都只调这一个方法，避免漏掉某条收起的路径。 */
   private inlineNotice(): boolean {
-    return (this.currentTab === TAB_TASKS || (this.currentTab === TAB_DISCOVER && !this.browserOpen))
-      && this.notice.action === 'library' && this.notice.text.length > 0;
+    return shellNoticeInline(this.currentTab, this.browserOpen, this.notice.action, this.notice.text);
   }
 
   private syncNoticeDialog(): void {
@@ -579,12 +579,7 @@ struct Index {
 
   /** 弹窗离屏幕顶部的距离：挂在标题栏下方，随当前页签的表头高度变。 */
   private noticeTopInset(): number {
-    return this.currentTab === TAB_LIBRARY
-      ? ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight())
-        + this.libraryStickyExtra() + Space.s8
-      : (this.currentTab === TAB_DISCOVER ? ScreenMetrics.topInsetForDiscover(SCREEN_INSETS.safeTop)
-        : this.currentTab === TAB_SETTINGS ? ScreenMetrics.topInsetForSettings(SCREEN_INSETS.safeTop)
-          : ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, false)) + Space.s8;
+    return shellNoticeTopInset(shellMetrics(), this.currentTab, this.libraryStickyExtra());
   }
 
   // ------------------------------------------------------------------ 返回顶部
@@ -596,14 +591,8 @@ struct Index {
    * 滚动状态仍由 DiscoverViewModel 维护（扫图、结果切换要用），只是不再驱动按钮。
    */
   private topVisible(): boolean {
-    if (this.currentTab === TAB_TASKS) {
-      return this.tasks.scrolled;
-    }
-    if (this.currentTab === TAB_LIBRARY) {
-      return this.library.scrolled;
-    }
-    // 结果页的头部会随网格滚走，这里用悬浮按钮补一个一键回顶。
-    return this.currentTab === TAB_DISCOVER && !this.browserOpen && this.discover.scrolled;
+    return shellTopVisible(this.currentTab, this.browserOpen, this.tasks.scrolled,
+      this.library.scrolled, this.discover.scrolled);
   }
 
   private scrollToTop(): void {
@@ -628,8 +617,7 @@ struct Index {
    * 按钮会飘在半空，且带不带手势条的设备上间距还不一样。这里直接读页签栏自己的几何。
    */
   private toTopBottomInset(): number {
-    const plan: HdsShellPlan = this.shellPlan();
-    return plan.bottomMargin + ScreenMetrics.navHeight() + Space.s8;
+    return shellToTopBottomInset(shellMetrics(), this.shellPlan());
   }
 
   /**
@@ -639,14 +627,13 @@ struct Index {
    * 所以这里对齐的是**页面内容边距**，不是页签胶囊的左右边缘。
    */
   private toTopSideInset(): number {
-    return Math.max(Layout.pagePad, SCREEN_INSETS.safeLeft, SCREEN_INSETS.safeRight);
+    return shellToTopSideInset(shellMetrics());
   }
 
   private browserSheetHeight(): number {
     const count: number = this.discover.browserPanel === 'bookmarks'
       ? this.discover.bookmarks.length : this.discover.history.length;
-    return Math.min(ScreenMetrics.height() * 0.6,
-      Math.max(200, 150 + count * 64 + SCREEN_INSETS.safeBottom));
+    return shellBrowserSheetHeight(shellMetrics(), count);
   }
 
   private selectTab(index: number, fromTabs: boolean = false): void {
@@ -682,79 +669,22 @@ struct Index {
   }
 
   private shellPlan(): HdsShellPlan {
-    const supported: boolean = MaterialController.hdsParams(this.settings.materialType, this.settings.materialLevel,
-      this.settings.lightEffect).materialType !== hdsMaterial.MaterialType.NONE;
-    return hdsShellPlan(this.currentTab, this.browserOpen, this.settings.lightEffect,
-      this.settings.materialType, supported, SCREEN_INSETS.safeBottom);
+    return shellPlanFor(this.settings, this.currentTab, this.browserOpen, SCREEN_INSETS.safeBottom);
   }
 
   private tabsStyle(): HdsTabsFloatingStyle {
-    const plan: HdsShellPlan = this.shellPlan();
-    const barWidth: number = ScreenMetrics.tabBarWidth();
-    const style: HdsTabsFloatingStyle = {
-      barWidth: { smallWidth: barWidth, mediumWidth: barWidth, largeWidth: barWidth },
-      barBottomMargin: plan.bottomMargin, thermoCtrl: plan.tabMaterial,
-      barSideMargin: ScreenMetrics.tabSideMargin(),
-      adaptToHandedness: DownloadStore.gripEnabled
-    };
-    style.systemMaterialEffect = MaterialController.hdsParams(this.settings.materialType, this.settings.materialLevel,
-      plan.tabMaterial);
-    style.gradientMask = { maskColor: Color.Transparent };
-    return style;
+    return shellTabsStyle(this.shellPlan(), this.settings, DownloadStore.gripEnabled,
+      ScreenMetrics.tabBarWidth(), ScreenMetrics.tabSideMargin());
   }
 
   /** 根页与子页面共用 HDS 标题材质；静止透明，滚动后才出现玻璃背板。 */
   private titleStyle(scrollEffect: boolean = true, scrollStart: number = 0): TitleBarStyleOptions {
-    const content: HdsTitleBarContentStyle = {
-      titleStyle: { mainTitleColor: Palette.fontPrimary, subTitleColor: Palette.fontSecondary },
-      menuStyle: { textColor: Palette.fontPrimary, iconColor: Palette.fontPrimary },
-      backIconStyle: { iconColor: Palette.fontPrimary, backgroundColor: Palette.card },
-      dividerStyle: { dividerColor: Palette.divider }
-    };
-    const plan: HdsShellPlan = this.shellPlan();
-    const wantsGlass: boolean = plan.wantsTitleGlass && !this.device.peeking;
-    // 系统材质受设备能力限制；模拟器上通常为 NONE，此时靠原生模糊补滚动玻璃观感。
-    const material: SystemMaterialParams = MaterialController.hdsParams(this.settings.materialType,
-      this.settings.materialLevel, wantsGlass);
-    const materialActive: boolean = wantsGlass && material.materialType !== hdsMaterial.MaterialType.NONE;
-    // 静止态保持透明；滚动后材质开启时用半透明玻璃，关闭 / 无材质 / 防窥回退语义实色。
-    const scrolledSurface: ResourceColor = wantsGlass ? Palette.titleGlass : Palette.bg;
-    const original: HdsNavigationTitleBarStyle = {
-      contentStyle: content, backgroundStyle: { backgroundColor: Color.Transparent, maskExtraHeight: 0 }
-    };
-    const scrolled: HdsNavigationTitleBarStyle = {
-      contentStyle: content, backgroundStyle: { backgroundColor: scrolledSurface, maskExtraHeight: 0 }
-    };
-    const style: TitleBarStyleOptions = scrollEffect
-      ? {
-        originalStyle: original, scrollEffectStyle: scrolled, thermoCtrl: materialActive,
-        blurStrategy: wantsGlass ? BlurStrategy.ADAPTIVE : BlurStrategy.DISABLE,
-        systemMaterialEffect: material,
-        scrollEffectOpts: {
-          enableScrollEffect: true,
-          scrollEffectType: materialActive ? ScrollEffectType.IMMERSIVE_GRADIENT_BLUR
-            : ScrollEffectType.COMMON_BLUR,
-          blurEffectiveStartOffset: LengthMetrics.vp(scrollStart),
-          blurEffectiveEndOffset: LengthMetrics.vp(scrollStart + 20)
-        }
-      }
-      : {
-        // 没有绑定滚动容器时不要开热控与渐变模糊遮罩：MaskBlur 会越过标题栏下边界
-        // 往内容区多铺一段（实测约 32vp），压在地址栏下方第一个内容上。
-        originalStyle: scrolled, scrollEffectStyle: scrolled, thermoCtrl: false,
-        blurStrategy: wantsGlass ? BlurStrategy.ADAPTIVE : BlurStrategy.DISABLE,
-        systemMaterialEffect: material
-      };
-    return style;
+    return shellTitleStyle(this.shellPlan(), this.settings, this.device.peeking, scrollEffect, scrollStart);
   }
 
   /** 任务控件浮在 HDS 标题之上；只有设备不支持系统材质时用原生模糊补滚动玻璃观感。 */
   private titleFallbackBlur(): BlurStyle {
-    const plan: HdsShellPlan = this.shellPlan();
-    if (this.device.peeking || !plan.wantsTitleGlass || plan.titleMaterial) {
-      return BlurStyle.NONE;
-    }
-    return BlurStyle.COMPONENT_THIN;
+    return shellTitleFallbackBlur(this.shellPlan(), this.device.peeking);
   }
 
   @Builder
@@ -763,153 +693,16 @@ struct Index {
       onOpenBrowser: (): void => { this.showBrowser(); this.discover.resumeBrowser(); } })
   }
 
-  @Builder
-  private resultsTitleContent() {
-    Row() {
-      if (this.device.peeking) {
-        Text($r('app.string.privacy_title_hidden'))
-          .fontSize(Font.title).lineHeight(Font.titleLine).fontWeight(FontWeight.Medium)
-          .fontColor(Palette.fontPrimary).maxLines(1)
-      } else {
-        Row({ space: Space.s8 }) {
-          Column() {
-            AppSearch({ text: this.discover.filterText, placeholder: '搜索图片',
-              inputId: 'discover-results-search',
-              useImmersiveMaterial: this.settings.lightEffect && this.settings.materialType !== 'none',
-              onChange: (value: string): void => { this.discover.filterText = value; } })
-          }.layoutWeight(1)
-          IconButton({ glyph: this.discover.allVisibleSelected ? 'checkCircle' : 'circle',
-            glyphSize: 20, diameter: 40, plain: true,
-            active: this.discover.visiblePictures.length > 0,
-            tone: this.discover.visiblePictures.length === 0 ? Palette.fontTertiary
-              : this.discover.allVisibleSelected ? Palette.brand : Palette.fontPrimary,
-            accessibilityLabel: this.discover.allVisibleSelected ? '反选' : '全选',
-            onAction: (): void => {
-              this.getUIContext().getFocusController().clearFocus();
-              this.discover.toggleVisibleSelection();
-            } })
-          IconButton({ glyph: 'sliders', diameter: 40, plain: true,
-            tone: this.resultsFiltersOpen || this.discover.hasFilters() ? Palette.brand : Palette.fontPrimary,
-            accessibilityLabel: '更多筛选',
-            onAction: (): void => {
-              this.getUIContext().getFocusController().clearFocus();
-              this.resultsFiltersOpen = true;
-            } })
-        }.width('100%').alignItems(VerticalAlign.Center)
-      }
-    }
-    .width('100%').height(ScreenMetrics.hdsMainTitleHeight())
-    .alignItems(VerticalAlign.Center)
-    .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft) + Control.iconButton + Space.s12,
-      right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
-  }
-
   /** 图库附加控件放在 HDS bottomBuilder，与主标题共享系统材质区域。 */
   @Builder
   private libraryTitleContent() {
     LibraryTitleBar({ library: this.library, settings: this.settings })
   }
 
-  /** 网格/导入：图片段切网格形态，压缩包段换成导入。 */
-  @Builder
-  private libraryLeadingAction() {
-    if (this.library.isZips()) {
-      IconButton({ glyph: 'plus', diameter: 40, plain: true, accessibilityLabel: '导入压缩包',
-        onAction: (): void => { this.library.importZip(); } })
-    } else {
-      IconButton({ glyph: this.library.squareTiles() ? 'grid' : 'image', diameter: 40, plain: true,
-        accessibilityLabel: this.library.squareTiles() ? '切换为瀑布流' : '切换为三列方形',
-        onAction: (): void => { this.library.toggleGridStyle(); } })
-    }
-  }
-
-  @Builder
-  private libraryFilterAction() {
-    Stack({ alignContent: Alignment.TopEnd }) {
-      IconButton({ glyph: 'sliders', diameter: 40, plain: true,
-        tone: this.library.filterCount() > 0 ? Palette.brand : Palette.fontPrimary,
-        accessibilityLabel: this.library.filterCount() > 0
-          ? '筛选，已启用 ' + this.library.filterCount().toString() + ' 项' : '筛选',
-        onAction: (): void => { this.library.sheet = 'filter'; } })
-      if (this.library.filterCount() > 0) {
-        Text(this.library.filterCount() > 9 ? '9+' : this.library.filterCount().toString())
-          .fontSize(Font.caption).fontColor(Palette.fontOnPrimary).textAlign(TextAlign.Center)
-          .width(Control.chip).height(Control.chip).borderRadius(Radius.full).backgroundColor(Palette.primaryButton)
-          .hitTestBehavior(HitTestMode.None)
-      }
-    }
-  }
-
-  @Builder
-  private librarySelectAction() {
-    PillButton({ label: this.library.selecting ? '完成' : '选择', small: true, variant: 'flat',
-      onAction: (): void => {
-        if (this.library.selecting) { this.library.endSelection(); }
-        else { this.library.startSelection(); }
-      } })
-  }
-
-  /** 网格/导入 + 筛选 + 选择共用一块沉浸玻璃胶囊，材质与搜索框同源。 */
-  @Builder
-  private libraryActionGroup() {
-    Stack() {
-      Row({ space: Space.s2 }) {
-        this.libraryLeadingAction()
-        this.libraryFilterAction()
-        this.librarySelectAction()
-      }.alignItems(VerticalAlign.Center)
-    }
-    .height(Control.iconButton)
-    .padding({ left: Space.s4, right: Space.s4 })
-    .borderRadius(Radius.full)
-    .backgroundColor($r('app.color.hm_value_chip_background'))
-    .systemMaterial(MaterialController.glassMaterial(
-      this.settings.lightEffect && this.settings.materialType !== 'none'))
-  }
-
-  /** 图库主标题行：搜索 + 共用玻璃操作组（标题与副标题已移除）。 */
-  @Builder
-  private librarySearchRow() {
-    Row({ space: Space.s8 }) {
-      Column() {
-        AppSearch({
-          placeholder: this.library.isZips() ? '搜索压缩包' : '搜索图片',
-          text: this.library.query,
-          useImmersiveMaterial: this.settings.lightEffect && this.settings.materialType !== 'none',
-          onChange: (value: string): void => { this.library.setQuery(value); }
-        })
-      }.layoutWeight(1)
-      this.libraryActionGroup()
-    }.width('100%').height(ScreenMetrics.hdsMainTitleHeight())
-      .alignItems(VerticalAlign.Center)
-      .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-        right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
-  }
-
   @Builder
   private rootMainContent() {
-    if (this.device.peeking) {
-      Text($r('app.string.privacy_title_hidden')).fontSize(Font.title).lineHeight(Font.titleLine)
-        .fontColor(Palette.fontPrimary).width('100%')
-        .height(ScreenMetrics.hdsMainTitleHeight())
-        .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-          right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
-    } else if (this.currentTab === TAB_TASKS) {
-      // HDS 标题构建槽在任务状态刷新后会丢失触摸命中，任务控件由上层浮层绘制。
-      Blank().height(ScreenMetrics.hdsMainTitleHeight())
-    } else if (this.currentTab === TAB_LIBRARY) {
-      this.librarySearchRow()
-    } else {
-      Row() {
-        Column({ space: Space.s2 }) {
-          Text('设置')
-            .fontSize(Font.title).lineHeight(Font.titleLine).fontWeight(FontWeight.Medium)
-            .fontColor(Palette.fontPrimary).maxLines(1)
-        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-      }.width('100%').height(ScreenMetrics.hdsMainTitleHeight())
-        .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-          right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
-    }
+    RootMainTitle({ tab: this.currentTab, peeking: this.device.peeking,
+      library: this.library, settings: this.settings })
   }
 
   private rootScrollers(): Scroller[] {
@@ -920,13 +713,7 @@ struct Index {
 
   /** List/WaterFlow 的初始原点为负 contentStartOffset；Scroll 的原点是0。 */
   private rootScrollStart(): number {
-    if (this.currentTab === TAB_TASKS) {
-      return -ScreenMetrics.topInsetForTasks(SCREEN_INSETS.safeTop, false);
-    }
-    if (this.currentTab === TAB_LIBRARY) {
-      return -ScreenMetrics.topInsetWithHeader(SCREEN_INSETS.safeTop, ScreenMetrics.libraryHeaderHeight());
-    }
-    return 0;
+    return shellRootScrollStart(shellMetrics(), this.currentTab);
   }
 
   private rootTitleOptions(): HdsNavigationTitleBarOptions {
@@ -959,23 +746,11 @@ struct Index {
 
   /** 图库滚动出分组时，标题栏 bottomBuilder 需要额外让出的高度。 */
   private libraryStickyExtra(): number {
-    return this.library.stickyGroup.length > 0 && !this.library.selecting
-      ? Space.s8 + ScreenMetrics.libraryStickyHeight() : 0;
+    return shellLibraryStickyExtra(shellMetrics(), this.library.stickyGroup.length, this.library.selecting);
   }
 
   private rootHeaderHeight(): number {
-    if (this.currentTab === TAB_DISCOVER) {
-      return ScreenMetrics.addressBarHeight() + Layout.tbTitlePad * 2;
-    }
-    if (this.currentTab === TAB_TASKS) {
-      return ScreenMetrics.hdsMainTitleHeight();
-    }
-    if (this.currentTab === TAB_LIBRARY) {
-      // 主标题槽（搜索） + 分段行 + 可选吸顶分组行及其间距。
-      return ScreenMetrics.hdsMainTitleHeight() + ScreenMetrics.libraryHeaderHeight()
-        + Space.s8 + this.libraryStickyExtra();
-    }
-    return ScreenMetrics.rootTitleHeight(false);
+    return shellRootHeaderHeight(shellMetrics(), this.currentTab, this.libraryStickyExtra());
   }
 
   @Builder
@@ -1002,177 +777,51 @@ struct Index {
   }
 
   @Builder
-  private resultsToolbar() {
-    Column() {
-      SelectionDock({ discover: this.discover, device: this.device })
-    }
-    .width('100%')
-    .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-      right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
-  }
-
-  @Builder
-  private batchToolbar() {
-    Row({ space: Space.s8 }) {
-      if (this.discover.batchResolving) {
-        PillButton({ label: '停止解析', variant: 'tonal', small: true,
-          onAction: (): void => { this.discover.stopBatchPages(); } })
-      }
-      Blank()
-      PillButton({ label: '加入任务 · ' + this.discover.batchEligibleCount.toString() + ' 张',
-        variant: 'primary', small: true,
-        active: this.discover.batchEligibleCount > 0 && !this.discover.batchResolving && !this.discover.batchHandling,
-        onAction: (): void => { this.discover.openBatchReview(); } })
-    }
-    .width('100%')
-    .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-      right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight) })
-  }
-
-  @Builder
   private pageMap(name: string) {
     if (settingsRouteTitle(name).length > 0) {
-      HdsNavDestination() {
-        Stack() {
-          SettingsScreen({ settings: this.settings, device: this.device, tasks: this.tasks,
-            scroller: this.settingsDetailScroller, category: name })
-          if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
-        }.width('100%').height('100%')
-      }
-      .titleBar({ avoidLayoutSafeArea: false, enableComponentSafeArea: false,
-        style: this.titleStyle(true),
-        content: { title: { mainTitle: this.device.peeking
-          ? $r('app.string.privacy_title_hidden') : settingsRouteTitle(name) } } })
-      // 与根页签保持一致：内容延伸到状态栏下，由页面自己用 safeTop + 标题槽占位。
-      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
-      .bindToScrollable([this.settingsDetailScroller])
-      .onBackPressed((): boolean => { this.popRoute(); return true; })
-      .width('100%').height('100%').backgroundColor(Palette.bg)
+      SettingsRouteDestination({ settings: this.settings, device: this.device, tasks: this.tasks,
+        scroller: this.settingsDetailScroller, category: name, plan: this.shellPlan(),
+        peeking: this.device.peeking, onClose: (): void => { this.popRoute(); } })
     } else if (name === ROUTE_BATCH_PREVIEW) {
-      HdsNavDestination() {
-        if (this.batchPreviewPicture !== undefined) {
-          BatchPreview({ picture: this.batchPreviewPicture, referer: this.batchPreviewReferer,
-            onClose: (): void => { this.popRoute(); } })
-        }
-      }
-      .hideTitleBar(true)
-      .onBackPressed((): boolean => { this.popRoute(); return true; })
-      .width('100%').height('100%').backgroundColor(Palette.bg)
+      BatchPreviewDestination({ picture: this.batchPreviewPicture, referer: this.batchPreviewReferer,
+        onClose: (): void => { this.popRoute(); } })
     } else if (name === ROUTE_RESULTS) {
-      HdsNavDestination() {
-        Stack({ alignContent: Alignment.Bottom }) {
-          DiscoverScreen({ discover: this.discover, settings: this.settings, device: this.device,
-            page: 'results', browserOpen: false, filtersOpen: this.resultsFiltersOpen,
-            onFiltersDismiss: (): void => { this.resultsFiltersOpen = false; },
-            onOpenPreview: (uid: string): void => { this.openDiscoverPreview(uid); },
-            onOpenQuickPreview: (uid: string): void => { this.openQuickDiscoverPreview(uid); } })
-          if (!this.device.peeking && this.discover.scrolled) {
-            ToTopButton({ mirror: this.device.gripLeft(), sideSpace: this.toTopSideInset(),
-              bottomSpace: (this.discover.selectedTotal > 0 ? 0 : SCREEN_INSETS.safeBottom) + Space.s8,
-              glass: this.shellPlan().titleMaterial,
-              onTap: (): void => { this.discover.scrollToTop(); } })
-          }
-          if (!this.device.peeking && this.device.gripChipVisible()) {
-            Column() { GripChip({ device: this.device }) }
-              .width('100%').padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
-                right: ScreenMetrics.sideInset(SCREEN_INSETS.safeRight),
-                bottom: (this.discover.selectedTotal > 0 ? 0 : SCREEN_INSETS.safeBottom) + Space.s12 })
-          }
-          if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
-          if (!this.device.peeking) {
-            DownloadReview({ discover: this.discover, active: this.currentDestination === ROUTE_RESULTS })
-          }
-        }.width('100%').height('100%')
-      }
-      .titleBar({ avoidLayoutSafeArea: false, enableComponentSafeArea: false,
-        style: this.titleStyle(true, -ScreenMetrics.topInsetForDestination()),
-        content: { stackBuilder: (): void => { this.resultsTitleContent(); } } })
-      .titleMode(HdsNavDestinationTitleMode.MINI)
-      // HDS 需要直接接收 @Builder 引用；包装成回调会在模拟器上渲染出空工具栏。
-      .toolbarConfiguration(this.resultsToolbar)
-      .hideToolBar(this.device.peeking || this.discover.selectedTotal === 0)
-      .bindToScrollable([this.discover.scrollController()])
-      .onBackPressed((): boolean => {
-        if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
-        if (this.resultsFiltersOpen) { this.resultsFiltersOpen = false; return true; }
-        this.showBrowser(); return true;
-      })
-      .width('100%').height('100%').backgroundColor(Palette.bg)
+      ResultsDestination({ discover: this.discover, device: this.device, settings: this.settings,
+        plan: this.shellPlan(), peeking: this.device.peeking, filtersOpen: this.resultsFiltersOpen,
+        currentDestination: this.currentDestination,
+        onFiltersDismiss: (): void => { this.resultsFiltersOpen = false; },
+        onOpenFilters: (): void => { this.resultsFiltersOpen = true; },
+        onOpenPreview: (uid: string): void => { this.openDiscoverPreview(uid); },
+        onOpenQuickPreview: (uid: string): void => { this.openQuickDiscoverPreview(uid); },
+        onShowBrowser: (): void => { this.showBrowser(); } })
     } else if (name === ROUTE_DISCOVER_PREVIEW) {
-      HdsNavDestination() {
-        Stack() {
-          DiscoverPreview({ panels: this.previewPanels,
-            foreground: PREVIEW_LIFECYCLE.foreground && this.currentDestination === ROUTE_DISCOVER_PREVIEW,
-            discover: this.discover, ids: this.previewIds, startId: this.previewStartId,
-            onClose: (): void => { this.closeDiscoverPreview(); },
-            onEdit: (id: string): void => { this.openImageEditor(id); },
-            onSourcePage: (): void => { this.showBrowser(); this.discover.resumeBrowser(); } })
-          if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
-          if (!this.device.peeking) {
-            DownloadReview({ discover: this.discover, active: this.currentDestination === ROUTE_DISCOVER_PREVIEW })
-          }
-        }.width('100%').height('100%')
-      }
-      .hideTitleBar(true)
-      .onBackPressed((): boolean => {
-        if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
-        if (this.previewPanels.dismissTop()) { return true; }
-        this.closeDiscoverPreview(); return true;
-      })
-      .width('100%').height('100%').backgroundColor(Color.Black)
+      DiscoverPreviewDestination({ discover: this.discover, device: this.device,
+        panels: this.previewPanels,
+        foreground: PREVIEW_LIFECYCLE.foreground && this.currentDestination === ROUTE_DISCOVER_PREVIEW,
+        ids: this.previewIds, startId: this.previewStartId,
+        currentDestination: this.currentDestination, peeking: this.device.peeking,
+        onClose: (): void => { this.closeDiscoverPreview(); },
+        onEdit: (id: string): void => { this.openImageEditor(id); },
+        onSourcePage: (): void => { this.showBrowser(); this.discover.resumeBrowser(); } })
     } else if (name === ROUTE_VIEWER) {
-      HdsNavDestination() {
-        Viewer({ request: this.viewerRequest,
-          active: this.currentDestination === ROUTE_VIEWER && PREVIEW_LIFECYCLE.foreground,
-          onBindBack: (handler: () => boolean): void => { this.viewerBack = handler; },
-          onClose: (): void => { this.popRoute(); },
-          onEdit: (id: string): void => { this.openImageEditor(id); } })
-      }
-      .hideTitleBar(true)
-      .onBackPressed((): boolean => {
-        if (!this.viewerBack()) { this.popRoute(); }
-        return true;
-      })
-      .width('100%').height('100%').backgroundColor(Color.Black)
+      ViewerDestination({ request: this.viewerRequest,
+        active: this.currentDestination === ROUTE_VIEWER && PREVIEW_LIFECYCLE.foreground,
+        onBindBack: (handler: () => boolean): void => { this.viewerBack = handler; },
+        onClose: (): void => { this.popRoute(); },
+        onEdit: (id: string): void => { this.openImageEditor(id); } })
     } else if (name === ROUTE_EDITOR) {
-      HdsNavDestination() {
-        ImageEditor({ sourceId: this.editorId,
-          onBindBack: (handler: () => boolean): void => { this.editorBack = handler; },
-          onClose: (): void => { this.popRoute(); } })
-      }
-      .hideTitleBar(true)
-      .onBackPressed((): boolean => { return this.editorBack(); })
-      .width('100%').height('100%').backgroundColor(Palette.bg)
+      EditorDestination({ editorId: this.editorId,
+        onBindBack: (handler: () => boolean): void => { this.editorBack = handler; },
+        onClose: (): void => { this.popRoute(); } })
     } else if (name === BATCH_PAGE_NAME) {
-      HdsNavDestination() {
-        Stack() {
-          BatchPagePanel({ discover: this.discover, active: this.currentDestination === BATCH_PAGE_NAME,
-            onPreview: (picture: PictureItem, referer: string): void => {
-              this.batchPreviewPicture = picture;
-              this.batchPreviewReferer = referer;
-              this.pushRoute(ROUTE_BATCH_PREVIEW);
-            } })
-          if (this.device.peeking) { PrivacyVeil({ device: this.device }) }
-        }.width('100%').height('100%')
-      }
-      .titleBar({ avoidLayoutSafeArea: false, enableComponentSafeArea: true,
-        style: this.titleStyle(),
-        content: { title: {
-          mainTitle: this.device.peeking ? $r('app.string.privacy_title_hidden')
-            : this.discover.batchHandling ? '网页处理' : '批量链接',
-          subTitle: this.device.peeking ? '' : this.discover.batchHandling ? '登录或验证后返回重试'
-            : '每行一条链接，解析后选择要下载的图片'
-        } } })
-      .toolbarConfiguration(this.batchToolbar)
-      .hideToolBar(this.device.peeking || this.discover.batchStage !== 'review' || this.discover.batchHandling)
-      .onBackPressed((): boolean => {
-        if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
-        if (this.discover.batchHandling) { this.discover.finishBatchHandling(); return true; }
-        if (this.discover.batchStage === 'review') { this.discover.cancelBatchReview(); return true; }
-        this.discover.setBatchPanel(false);
-        return true;
-      })
-      .width('100%').height('100%').backgroundColor(Palette.bg)
+      BatchPageDestination({ discover: this.discover, device: this.device, settings: this.settings,
+        plan: this.shellPlan(), peeking: this.device.peeking,
+        active: this.currentDestination === BATCH_PAGE_NAME,
+        onOpenPreview: (picture: PictureItem, referer: string): void => {
+          this.batchPreviewPicture = picture;
+          this.batchPreviewReferer = referer;
+          this.pushRoute(ROUTE_BATCH_PREVIEW);
+        } })
     }
   }
 

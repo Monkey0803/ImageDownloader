@@ -53,33 +53,33 @@ test('HDS root header, list origin and safe area use the same geometry for capti
 test('HDS material off disables ordinary blur as well as immersive material', () => {
   const fs = require('node:fs');
   const ts = require('./lib/typescript.cjs');
-  const text = fs.readFileSync(path.join(source, 'pages/Index.ets'), 'utf8');
-  const start = text.indexOf('  private titleStyle(');
-  const end = text.indexOf('  private titleFallbackBlur(', start);
-  const code = ts.transpileModule(text.slice(start, end).replace('private titleStyle', 'function titleStyle'), {}).outputText;
+  const text = fs.readFileSync(path.join(source, 'view/shell/ShellStyle.ets'), 'utf8');
+  const start = text.indexOf('export function shellTitleStyle(');
+  const end = text.indexOf('/** 任务控件浮在 HDS 标题之上', start);
+  const code = ts.transpileModule(text.slice(start, end)
+    .replace('export function shellTitleStyle', 'function shellTitleStyle'), {}).outputText;
   const disabled = 0, adaptive = 2;
   let supported = true;
   const titleStyle = new Function('MaterialController', 'hdsMaterial', 'Palette', 'BlurStrategy',
-    'ScrollEffectType', 'LengthMetrics', 'Color', code + '; return titleStyle;')(
+    'ScrollEffectType', 'LengthMetrics', 'Color', code + '; return shellTitleStyle;')(
     { hdsParams: (type, level, enabled) => ({ materialType: supported && enabled ? 1 : 0 }) },
     { MaterialType: { NONE: 0 } }, { bg: 'opaque-page', titleGlass: 'title-glass' },
     { DISABLE: disabled, ADAPTIVE: adaptive },
     { GRADIENT_BLUR: 'gradient', COMMON_BLUR: 'common', IMMERSIVE_GRADIENT_BLUR: 'immersive-gradient' },
     { vp: value => value }, { Transparent: 'clear' });
-  const context = { settings: { materialType: 'adaptive', materialLevel: 'auto' },
-    device: { peeking: false },
-    shellPlan: () => ({ wantsTitleGlass: true, titleMaterial: true }) };
-  assert.deepEqual(titleStyle.call(context, true, -268).scrollEffectOpts, {
+  const settings = { materialType: 'adaptive', materialLevel: 'auto' };
+  let plan = { wantsTitleGlass: true, titleMaterial: true };
+  assert.deepEqual(titleStyle(plan, settings, false, true, -268).scrollEffectOpts, {
     enableScrollEffect: true, scrollEffectType: 'immersive-gradient',
     blurEffectiveStartOffset: -268, blurEffectiveEndOffset: -248
   });
   // 静止态透明，滚动后才露出半透明玻璃背板。
-  assert.equal(titleStyle.call(context, true).originalStyle.backgroundStyle.backgroundColor, 'clear');
-  assert.equal(titleStyle.call(context, true).scrollEffectStyle.backgroundStyle.backgroundColor, 'title-glass');
-  assert.equal(titleStyle.call(context, true).originalStyle.backgroundStyle.maskExtraHeight, 0);
-  assert.equal(titleStyle.call(context, true).scrollEffectStyle.backgroundStyle.maskExtraHeight, 0);
-  assert.equal(titleStyle.call(context, true).blurStrategy, adaptive);
-  assert.equal(titleStyle.call(context, true).scrollEffectOpts.scrollEffectType, 'immersive-gradient');
+  assert.equal(titleStyle(plan, settings, false, true).originalStyle.backgroundStyle.backgroundColor, 'clear');
+  assert.equal(titleStyle(plan, settings, false, true).scrollEffectStyle.backgroundStyle.backgroundColor, 'title-glass');
+  assert.equal(titleStyle(plan, settings, false, true).originalStyle.backgroundStyle.maskExtraHeight, 0);
+  assert.equal(titleStyle(plan, settings, false, true).scrollEffectStyle.backgroundStyle.maskExtraHeight, 0);
+  assert.equal(titleStyle(plan, settings, false, true).blurStrategy, adaptive);
+  assert.equal(titleStyle(plan, settings, false, true).scrollEffectOpts.scrollEffectType, 'immersive-gradient');
 
   const expectations = {
     'user-off': { surface: 'opaque-page', blur: disabled, material: false, scroll: true },
@@ -89,10 +89,9 @@ test('HDS material off disables ordinary blur as well as immersive material', ()
   for (const reason of Object.keys(expectations)) {
     const expected = expectations[reason];
     supported = reason !== 'unsupported';
-    context.device.peeking = reason === 'privacy';
-    context.shellPlan = () => ({ wantsTitleGlass: reason !== 'user-off', titleMaterial: reason !== 'user-off' });
+    plan = { wantsTitleGlass: reason !== 'user-off', titleMaterial: reason !== 'user-off' };
     for (const scroll of [true, false]) {
-      const style = titleStyle.call(context, scroll);
+      const style = titleStyle(plan, settings, reason === 'privacy', scroll);
       assert.equal(style.systemMaterialEffect.materialType, 0, reason);
       assert.equal(style.blurStrategy, expected.blur, reason);
       assert.equal(style.thermoCtrl, expected.material, reason);

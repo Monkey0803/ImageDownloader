@@ -46,7 +46,7 @@ service/   系统能力与业务：DownloadStore / StoreState / Naming / Deliver
            LibraryCatalog（收藏、标签及索引）/ LibraryAnalysis（按需 OCR、相似图）/
            LibraryImageReader（统一 EXIF 解码）/ EditExport、EditJournal、ImageEditorWorkflow（独立副本与恢复）
 viewmodel/ @ObservedV2 ViewModel：状态 + 行为 + @Computed 派生；业务动作由界面事件调用
-view/      Icons / Widgets / Cards + screens/（四个页面）+ shell/（浮层）
+view/      Icons / Widgets / Cards + screens/（四个页面）+ shell/（浮层、根标题与路由目的地）
 pages/     Index（外壳）、Viewer（大图预览）、ImageEditor（编辑副本）
 ```
 
