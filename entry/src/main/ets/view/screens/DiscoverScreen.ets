@@ -374,7 +374,8 @@ export struct DiscoverScreen {
             }.width('100%').alignItems(HorizontalAlign.Start)
           }
           .width('100%').alignItems(HorizontalAlign.Start)
-          .padding({ bottom: SCREEN_INSETS.safeBottom + Space.s12 })
+          // List 的滚动条绘制在右边缘，内容需留出独立空间，避免压住 Select 箭头。
+          .padding({ right: Space.s16, bottom: SCREEN_INSETS.safeBottom + Space.s12 })
         }.width('100%')
       }.width('100%').layoutWeight(1).scrollBar(BarState.Auto)
     }
