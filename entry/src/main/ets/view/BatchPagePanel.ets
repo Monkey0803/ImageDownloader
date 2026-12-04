@@ -2,6 +2,7 @@ import { DiscoverViewModel } from '../viewmodel/DiscoverViewModel';
 import { BatchPageGroup } from '../service/BatchPageGroups';
 import { BatchLinkRow, BatchLinkStatus } from '../service/BatchLinks';
 import { PictureItem } from '../model/Models';
+import { ROUTE_BATCH_PAGE } from '../model/Navigation';
 import { Thumb } from './Thumb';
 import { MODE_LABELS, PillButton, PictureSelectionButton, SettingSelect } from './Widgets';
 import { AppSegmentButton } from './AppSegmentButton';
@@ -10,7 +11,7 @@ import { SCREEN_INSETS, ScreenMetrics } from '../theme/Metrics';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { DownloadReview } from './shell/DownloadReview';
 
-export const BATCH_PAGE_NAME: string = 'batch';
+export const BATCH_PAGE_NAME: string = ROUTE_BATCH_PAGE;
 const NAME_IDS: string[] = ['original', 'numbered'];
 const NAME_LABELS: string[] = ['原文件名', '网页标题＋序号'];
 const NAME_OPTIONS: SelectOption[] = NAME_LABELS.map((label: string): SelectOption => ({ value: label }));

@@ -13,6 +13,7 @@ export const TAB_SETTINGS: number = 3;
 
 /** Full-screen destinations in the application's single HDS path stack. */
 export const ROUTE_RESULTS: string = 'discover-results';
+export const ROUTE_BATCH_PAGE: string = 'batch';
 export const ROUTE_BATCH_PREVIEW: string = 'batch-preview';
 export const ROUTE_DISCOVER_PREVIEW: string = 'discover-preview';
 export const ROUTE_VIEWER: string = 'viewer';

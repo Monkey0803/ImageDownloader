@@ -58,9 +58,9 @@ test('six settings categories have distinct destinations and return to the root'
   assert.equal(new Set(routes).size, 6);
   assert.deepEqual(routes.map(navigation.settingsRouteTitle),
     ['下载与保存', '外观与显示', '系统特性', '安全', '编辑', '数据']);
-  const index = fs.readFileSync(ets('pages/Index'), 'utf8');
+  const shell = fs.readFileSync(ets('viewmodel/ShellViewModel'), 'utf8');
   const screen = fs.readFileSync(ets('view/screens/SettingsScreen'), 'utf8');
-  assert.match(index, /if \(settingsRouteTitle\(this\.(?:topRoute|settingsTopRoute)\(\)\)\.length > 0\)[\s\S]{0,100}this\.(?:popRoute|closeSettingsDetail)\(\)/);
+  assert.match(shell, /if \(settingsRouteTitle\(this\.(?:topRoute|settingsTopRoute)\(\)\)\.length > 0\)[\s\S]{0,100}this\.(?:popRoute|closeSettingsDetail)\(\)/);
   for (const route of routes) {
     const constant = Object.entries(navigation).find(([, value]) => value === route)?.[0];
     assert.match(screen, new RegExp('category === ' + constant));

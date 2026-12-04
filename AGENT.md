@@ -6,7 +6,9 @@
 
 | File | Why |
 |------|-----|
-| `entry/src/main/ets/pages/Index.ets` | `@Entry` **外壳**：单个 HdsNavigation / NavPathStack、HdsTabs、导航目的地、装配 ViewModel、订阅商店 |
+| `entry/src/main/ets/pages/Index.ets` | `@Entry` **组合根**：持有 `ShellViewModel`，只转发页面生命周期与根容器；壳层实现见 `viewmodel/ShellViewModel.ets` 与 `view/shell/ShellRoot.ets` |
+| `entry/src/main/ets/viewmodel/ShellViewModel.ets` | 壳层状态、五个 ViewModel 装配、Store/分享/Widget 订阅、导航栈、提示、返回链与几何委托 |
+| `entry/src/main/ets/view/shell/ShellRoot.ets` | `HdsNavigation` / `HdsTabs` 组合、根标题配置、`pageMap` 分发、任务标题浮层与应用锁遮罩 |
 | `entry/src/main/ets/viewmodel/*.ets` | 主页面、Viewer、预览工具、双图对比、动图帧保存及 ImageEditor 的 `@ObservedV2` ViewModel |
 | `entry/src/main/ets/view/screens/*.ets` | 四个 `@ComponentV2` 页面：Discover / Tasks / Library / Settings（展示与事件转发） |
 | `entry/src/main/ets/pages/Viewer.ets` | 大图预览组件，由 Index 的 HDS 目的地承载；同文件的 `@Entry` 兼容测试控制器直开 |
@@ -46,9 +48,9 @@ service/   系统能力与业务：DownloadStore / StoreState / Naming / Deliver
            StillFrames（动图首帧）/ LivePhoto（.livp 解包与动态照片加载）/
            LibraryCatalog（收藏、标签及索引）/ LibraryAnalysis（按需 OCR、相似图）/
            LibraryImageReader（统一 EXIF 解码）/ EditExport、EditJournal、ImageEditorWorkflow（独立副本与恢复）
-viewmodel/ @ObservedV2 ViewModel：状态 + 行为 + @Computed 派生；业务动作由界面事件调用
-view/      Icons / Widgets / Cards + screens/（四个页面）+ shell/（浮层、根标题与路由目的地）
-pages/     Index（外壳）、Viewer（大图预览）、ImageEditor（编辑副本）
+viewmodel/ @ObservedV2 ViewModel：状态 + 行为 + @Computed 派生；业务动作由界面事件调用（ShellViewModel 负责壳层编排）
+view/      Icons / Widgets / Cards + screens/（四个页面）+ shell/（ShellRoot / ShellTabs / ShellOverlays、标题与路由目的地）
+pages/     Index（组合根）、Viewer（大图预览）、ImageEditor（编辑副本）
 ```
 
 业务依赖方向是**单向**的：`pages / view → viewmodel → service → model`，`theme` / `util` 谁都能用。

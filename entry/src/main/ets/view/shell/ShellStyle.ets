@@ -1,7 +1,7 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { BlurStrategy, hdsMaterial, HdsTabsFloatingStyle, HdsTitleBarContentStyle,
   HdsNavigationTitleBarStyle, ScrollEffectType, SystemMaterialParams, TitleBarStyleOptions } from '@kit.UIDesignKit';
-import { HdsShellPlan, hdsShellPlan } from '../../util/HdsShellPolicy';
+import { HdsShellPlan } from '../../util/HdsShellPolicy';
 import { SettingsViewModel } from '../../viewmodel/SettingsViewModel';
 import { MaterialController } from '../../service/MaterialController';
 import { Palette } from '../../theme/Tokens';
@@ -12,13 +12,6 @@ import { Palette } from '../../theme/Tokens';
  * Index 与各个目的地只传当前状态，不再各自拼 `thermoCtrl`、模糊策略、滚动阈值；
  * 设备能力判断仍走 `MaterialController.hdsParams`，保持改造前唯一入口。
  */
-export function shellPlanFor(settings: SettingsViewModel, tab: number, browserOpen: boolean,
-  safeBottom: number): HdsShellPlan {
-  const supported: boolean = MaterialController.hdsParams(settings.materialType, settings.materialLevel,
-    settings.lightEffect).materialType !== hdsMaterial.MaterialType.NONE;
-  return hdsShellPlan(tab, browserOpen, settings.lightEffect, settings.materialType, supported, safeBottom);
-}
-
 export function shellTabsStyle(plan: HdsShellPlan, settings: SettingsViewModel, gripEnabled: boolean,
   barWidth: number, sideMargin: number): HdsTabsFloatingStyle {
   const style: HdsTabsFloatingStyle = {

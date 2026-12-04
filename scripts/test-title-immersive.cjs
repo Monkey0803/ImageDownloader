@@ -111,16 +111,19 @@ test('HDS material off disables ordinary blur as well as immersive material', ()
 test('component-window HDS title does not add a second system top inset', () => {
   const fs = require('node:fs');
   const ts = require('./lib/typescript.cjs');
-  const text = fs.readFileSync(path.join(source, 'pages/Index.ets'), 'utf8');
+  const text = fs.readFileSync(path.join(source, 'view/shell/ShellRoot.ets'), 'utf8');
   const start = text.indexOf('  private rootTitleOptions(');
   const end = text.indexOf('  @Builder', start);
   const code = ts.transpileModule(text.slice(start, end).replace('private rootTitleOptions',
     'function rootTitleOptions'), {}).outputText;
   const options = new Function('LengthMetrics', 'ScreenMetrics', 'SCREEN_INSETS', 'BottomBuilderShowType',
-    code + '; return rootTitleOptions;')({ vp: value => value },
+    'shellTitleStyle', code + '; return rootTitleOptions;')({ vp: value => value },
     { sideInset: value => value + 12, hdsMainTitleHeight: () => 56 },
-    { safeLeft: 0, safeRight: 0 }, { DIRECTLY_SHOW: 0 }).call({
-      titleStyle: () => ({}), rootScrollStart: () => -160, rootHeaderHeight: () => 112
+    { safeLeft: 0, safeRight: 0 }, { DIRECTLY_SHOW: 0 }, () => ({})).call({
+      shell: {
+        shellPlan: () => ({}), settings: {}, device: { peeking: false },
+        rootScrollStart: () => -160, rootHeaderHeight: () => 112
+      }
     });
   // The normal window already lays root and child native titles below the status bar.
   assert.doesNotMatch(text, /avoidLayoutSafeArea:\s*true/);
