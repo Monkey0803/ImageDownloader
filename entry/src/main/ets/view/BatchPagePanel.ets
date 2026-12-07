@@ -1,4 +1,3 @@
-import { common } from '@kit.AbilityKit';
 import { LengthMetrics } from '@kit.ArkUI';
 import { DiscoverViewModel } from '../viewmodel/DiscoverViewModel';
 import { BatchPageGroup } from '../service/BatchPageGroups';
@@ -6,9 +5,8 @@ import { BatchPageResolver } from '../service/BatchPageResolver';
 import { BatchLinkRow, BatchLinkStatus } from '../service/BatchLinks';
 import { PictureItem } from '../model/Models';
 import { ROUTE_BATCH_PAGE } from '../model/Navigation';
-import { Thumb } from './Thumb';
 import {
-  IconButton, MODE_LABELS, PictureSelectionButton, SectionHead, SettingSelect
+  MODE_LABELS, SectionHead, SettingSelect
 } from './Widgets';
 import { BatchSourceCard } from './BatchSourceCard';
 import { AppSegmentButton } from './AppSegmentButton';
@@ -16,8 +14,6 @@ import { Glyph } from './Icons';
 import { Control, Font, Palette, Radius, Space } from '../theme/Tokens';
 import { SCREEN_INSETS, ScreenMetrics } from '../theme/Metrics';
 import { ResponsiveLayout } from '../util/ResponsiveLayout';
-import { PreviewOrientation } from '../service/PreviewOrientation';
-import { SystemBars } from '../service/SystemBars';
 import { DownloadReview } from './shell/DownloadReview';
 
 export const BATCH_PAGE_NAME: string = ROUTE_BATCH_PAGE;
@@ -36,8 +32,8 @@ const NAME_OPTIONS: SelectOption[] = NAME_LABELS.map((label: string): SelectOpti
 export struct BatchPagePanel {
   @Require @Param discover: DiscoverViewModel;
   @Param active: boolean = true;
-  @Event onPreview: (picture: PictureItem, referer: string) => void =
-    (picture: PictureItem, referer: string): void => {};
+  @Event onPreview: (pictures: PictureItem[], startId: string, referer: string) => void =
+    (pictures: PictureItem[], startId: string, referer: string): void => {};
 
   @Local private pageWidth: number = ScreenMetrics.width();
 
@@ -393,13 +389,14 @@ export struct BatchPagePanel {
           BatchSourceCard({
             group: group,
             contentWidth: this.contentWidth(),
-            previewNames: this.discover.batchNamePreview(group),
             busy: this.discover.batchResolving,
             onToggle: (groupId: string, uid: string): void => {
               this.discover.toggleBatchPicture(groupId, uid);
             },
             onSelectAll: (item: BatchPageGroup): void => { this.discover.selectBatchGroup(item); },
-            onPreview: (picture: PictureItem, referer: string): void => { this.onPreview(picture, referer); },
+            onPreview: (pictures: PictureItem[], startId: string, referer: string): void => {
+              this.onPreview(pictures, startId, referer);
+            },
             onRetry: (item: BatchPageGroup): void => { this.discover.retryBatchPage(item); },
             onOpenPage: (item: BatchPageGroup): void => { this.discover.openBatchPage(item); },
             onImportDirect: (item: BatchPageGroup): void => { this.discover.importPendingAsDirect(item); }
@@ -420,64 +417,5 @@ export struct BatchPagePanel {
 
   build() {
     this.batchPage()
-  }
-}
-
-/** Full-screen preview of one image in a batch review. */
-@ComponentV2
-export struct BatchPreview {
-  @Require @Param picture: PictureItem;
-  @Require @Param referer: string;
-  @Event onClose: () => void = (): void => {};
-
-  private orientation: PreviewOrientation = new PreviewOrientation();
-  private immersiveActive: boolean = false;
-
-  aboutToAppear(): void {
-    if (this.immersiveActive) { return; }
-    const context: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    this.orientation.enter(context);
-    SystemBars.enter('batch-preview', context);
-    this.immersiveActive = true;
-  }
-
-  aboutToDisappear(): void {
-    if (!this.immersiveActive) { return; }
-    const context: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    this.orientation.leave();
-    SystemBars.leave('batch-preview', context);
-    this.immersiveActive = false;
-  }
-
-  build() {
-    Column({ space: Space.s8 }) {
-      Row({ space: Space.s8 }) {
-        IconButton({ glyph: 'close', diameter: 40, plain: true, glyphSize: 22,
-          tone: Palette.white, accessibilityLabel: '关闭预览',
-          onAction: (): void => { this.onClose(); } })
-        Text(this.picture.name)
-          .fontSize(Font.body)
-          .lineHeight(Font.bodyLine)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(Palette.white)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1)
-        PictureSelectionButton({ selected: this.picture.selected, diameter: 36,
-          unselectedTone: Palette.white,
-          onAction: (): void => { this.picture.selected = !this.picture.selected; } })
-      }
-      .width('100%')
-
-      Thumb({ src: this.picture.url, referer: this.referer, fit: ImageFit.Contain,
-        fallbackText: '预览失败，可返回后重试或尝试下载' })
-        .layoutWeight(1).width('100%')
-    }
-    .width('100%').height('100%').backgroundColor(Palette.viewerBg)
-    .padding({
-      top: ScreenMetrics.overlayTopInset(),
-      bottom: SCREEN_INSETS.safeBottom + Space.s16,
-      left: Space.s16, right: Space.s16
-    })
   }
 }

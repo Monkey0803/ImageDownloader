@@ -89,6 +89,7 @@ export struct PreviewBrowser {
   @Param livePhotoToggleable: boolean = false;
   @Param detailsLabel: string = '图片详情';
   @Param detailsToggle: boolean = false;
+  @Param showDetails: boolean = true;
   @Param showFitInTools: boolean = false;
   @Param showBrowseScope: boolean = false;
   @Param allCount: number = 0;
@@ -149,7 +150,8 @@ export struct PreviewBrowser {
 
   private thumbnails(): PreviewThumbnail[] {
     return this.slides.map((slide: ViewerSlide): PreviewThumbnail => {
-      return { id: slide.id, src: slide.src, name: slide.name, localPath: slide.localPath };
+      return { id: slide.id, src: slide.src, name: slide.name, localPath: slide.localPath,
+        referer: slide.sourcePage };
     });
   }
 
@@ -181,6 +183,7 @@ export struct PreviewBrowser {
       livePhotoCover: this.shellState.livePhotoCover,
       counterActive: this.slides.length > 0,
       detailsLabel: this.detailsLabel,
+      showDetails: this.showDetails,
       onNavigation: (): void => { this.panels.navigation = !this.panels.navigation; },
       onDetails: (): void => { this.toggleDetails(); },
       onLivePhotoToggle: (): void => {

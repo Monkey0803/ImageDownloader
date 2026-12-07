@@ -1,6 +1,7 @@
 import { HdsNavDestination, HdsNavDestinationTitleMode } from '@kit.UIDesignKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { PictureItem } from '../../model/Models';
+import { BatchPreviewRequest } from '../../model/BatchPreviewRequest';
 import { PreviewOverlayState } from '../../model/PreviewOverlayState';
 import { ROUTE_DISCOVER_PREVIEW, ROUTE_RESULTS, settingsRouteTitle } from '../../model/Navigation';
 import { DiscoverViewModel } from '../../viewmodel/DiscoverViewModel';
@@ -13,7 +14,8 @@ import { shellMetrics, shellToTopSideInset } from '../../util/ShellGeometry';
 import { SCREEN_INSETS, ScreenMetrics } from '../../theme/Metrics';
 import { Palette, Radius, Space, Font } from '../../theme/Tokens';
 import { Glyph } from '../Icons';
-import { BatchPagePanel, BatchPreview } from '../BatchPagePanel';
+import { BatchPagePanel } from '../BatchPagePanel';
+import { BatchPreview } from '../BatchPreview';
 import { PillButton } from '../Widgets';
 import { DiscoverPreview } from '../DiscoverPreview';
 import { SettingsScreen } from '../screens/SettingsScreen';
@@ -66,19 +68,22 @@ export struct SettingsRouteDestination {
 
 @ComponentV2
 export struct BatchPreviewDestination {
-  @Param picture: PictureItem | undefined = undefined;
-  @Param referer: string = '';
+  @Param request: BatchPreviewRequest | undefined = undefined;
   @Event onClose: () => void = (): void => {};
+  @Local private panels: PreviewOverlayState = new PreviewOverlayState();
 
   build() {
     HdsNavDestination() {
-      if (this.picture !== undefined) {
-        BatchPreview({ picture: this.picture, referer: this.referer,
+      if (this.request !== undefined) {
+        BatchPreview({ request: this.request, panels: this.panels,
           onClose: (): void => { this.onClose(); } })
       }
     }
     .hideTitleBar(true)
-    .onBackPressed((): boolean => { this.onClose(); return true; })
+    .onBackPressed((): boolean => {
+      if (this.panels.dismissTop()) { return true; }
+      this.onClose(); return true;
+    })
     .width('100%').height('100%').backgroundColor(Palette.bg)
   }
 }
@@ -256,8 +261,8 @@ export struct BatchPageDestination {
   @Param peeking: boolean = false;
   @Param active: boolean = false;
   @Local private pastePopup: boolean = false;
-  @Event onOpenPreview: (picture: PictureItem, referer: string) => void =
-    (picture: PictureItem, referer: string): void => {};
+  @Event onOpenPreview: (pictures: PictureItem[], startId: string, referer: string) => void =
+    (pictures: PictureItem[], startId: string, referer: string): void => {};
 
   @Builder
   private pastePopupBuilder() {
@@ -367,8 +372,8 @@ export struct BatchPageDestination {
     HdsNavDestination() {
       Stack() {
         BatchPagePanel({ discover: this.discover, active: this.active,
-          onPreview: (picture: PictureItem, referer: string): void => {
-            this.onOpenPreview(picture, referer);
+          onPreview: (pictures: PictureItem[], startId: string, referer: string): void => {
+            this.onOpenPreview(pictures, startId, referer);
           } })
         if (this.peeking) { PrivacyVeil({ device: this.device }) }
       }.width('100%').height('100%')

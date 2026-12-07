@@ -10,6 +10,7 @@ export interface PreviewThumbnail {
   src: string;
   name: string;
   localPath?: string;
+  referer?: string;
 }
 
 class ThumbnailDataSource implements IDataSource {
@@ -92,7 +93,8 @@ export struct PreviewStrip {
         LazyForEach(this.dataSource, (item: PreviewThumbnail, index: number) => {
           ListItem() {
             Column({ space: Space.s4 }) {
-              Thumb({ src: item.src, firstFramePath: item.localPath ?? '', label: '', fit: ImageFit.Contain, fallbackText: '图片' })
+              Thumb({ src: item.src, referer: item.referer ?? '', firstFramePath: item.localPath ?? '',
+                label: '', fit: ImageFit.Contain, fallbackText: '图片' })
                 .width(64).height(64).borderRadius(Radius.r6)
                 .border({ width: index === this.currentIndex ? 2 : 0, color: '#0A59F7' })
               Text((index + 1).toString()).fontSize(Font.aux).fontColor(Palette.white)

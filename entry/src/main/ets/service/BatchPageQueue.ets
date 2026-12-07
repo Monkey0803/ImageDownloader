@@ -1,7 +1,12 @@
 import { BatchPageGroup, BatchPageGroups, BatchPageResult } from './BatchPageGroups';
 
-/** 批量网页解析的并行上限；2 路是内存、CPU 与站点反爬之间的平衡。 */
-export const BATCH_PAGE_CONCURRENCY: number = 2;
+/**
+ * 批量网页解析的并行上限。
+ *
+ * ArkWeb 的全尺寸 Web 在模拟器高负载下会长时间占用主线程并触发冻屏；当前固定 1 路，
+ * 队列仍保留有界并行能力，真机稳定性验证通过后再考虑提升。
+ */
+export const BATCH_PAGE_CONCURRENCY: number = 1;
 
 /** Bounded browser ownership, with a generation boundary around every asynchronous result. */
 export class BatchPageQueue {

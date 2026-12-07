@@ -40,6 +40,7 @@ export struct PreviewHeader {
   @Param counterActive: boolean = true;
   @Param emphasized: boolean = false;
   @Param detailsLabel: string = '图片详情';
+  @Param showDetails: boolean = true;
   @Event onNavigation: () => void = (): void => {};
   @Event onDetails: () => void = (): void => {};
   @Event onLivePhotoToggle: () => void = (): void => {};
@@ -106,9 +107,11 @@ export struct PreviewHeader {
             .accessibilityText('打开缩略图导航，' + this.counter)
             .onClick((): void => { if (this.counterActive) { this.onNavigation(); } })
         }
-        IconButton({ glyph: 'info', glyphSize: this.emphasized ? 21 : 20, tone: Palette.white,
-          plain: true, diameter: 40, accessibilityLabel: this.detailsLabel,
-          onAction: this.onDetails })
+        if (this.showDetails) {
+          IconButton({ glyph: 'info', glyphSize: this.emphasized ? 21 : 20, tone: Palette.white,
+            plain: true, diameter: 40, accessibilityLabel: this.detailsLabel,
+            onAction: this.onDetails })
+        }
         IconButton({ glyph: 'close', glyphSize: 20, diameter: 40, plain: true,
           tone: Palette.white, accessibilityLabel: '关闭图片预览', onAction: this.onClose })
       }.width('100%').alignItems(VerticalAlign.Center)

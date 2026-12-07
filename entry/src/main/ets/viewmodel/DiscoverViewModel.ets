@@ -620,6 +620,15 @@ export class DiscoverViewModel {
       group.title, this.batchReviewZip, this.nameMode, 2);
   }
 
+  /** 稳定的预文件名摘要，供 BatchSourceCard 作为字符串参数接收。 */
+  batchNameLine(group: BatchPageGroup): string {
+    const names: string[] = this.batchNamePreview(group);
+    if (names.length === 0) { return ''; }
+    let text: string = '共 ' + group.pictures.length.toString() + ' 个文件 · 示例 ' + names.join('、');
+    if (group.pictures.length > names.length) { text += '…'; }
+    return text;
+  }
+
   private presenceSource: DownloadItem[] | undefined = undefined;
   private presenceIndex: DownloadPresenceIndex = new DownloadPresenceIndex([]);
 

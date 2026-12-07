@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { hdsMaterial, HdsTabsController } from '@kit.UIDesignKit';
 import { DownloadItem, PictureItem } from '../model/Models';
+import { BatchPreviewRequest } from '../model/BatchPreviewRequest';
 import { PREVIEW_LIFECYCLE } from '../model/PreviewLifecycle';
 import { PreviewOverlayState } from '../model/PreviewOverlayState';
 import { ROUTE_BATCH_PAGE, ROUTE_BATCH_PREVIEW, ROUTE_DISCOVER_PREVIEW, ROUTE_EDITOR,
@@ -71,8 +72,7 @@ export class ShellViewModel {
   @Trace currentDestination: string = '';
   @Trace viewerRequest: ViewerRequest = {};
   @Trace editorId: string = '';
-  @Trace batchPreviewPicture: PictureItem | undefined = undefined;
-  @Trace batchPreviewReferer: string = '';
+  @Trace batchPreviewRequest: BatchPreviewRequest | undefined = undefined;
   private viewerBack: () => boolean = (): boolean => false;
   private editorBack: () => boolean = (): boolean => true;
   private ui: UIContext | undefined = undefined;
@@ -269,7 +269,7 @@ export class ShellViewModel {
     if (leaving === ROUTE_RESULTS) { this.resultsFiltersOpen = false; }
     if (this.stack.size() > 0) { this.stack.pop(); }
     if (settingsRouteTitle(leaving).length > 0) { this.settingsRevision++; }
-    if (leaving === ROUTE_BATCH_PREVIEW) { this.batchPreviewPicture = undefined; }
+    if (leaving === ROUTE_BATCH_PREVIEW) { this.batchPreviewRequest = undefined; }
     if (leaving === ROUTE_DISCOVER_PREVIEW) {
       this.previewPanels.reset();
       this.previewOpen = false;
@@ -384,9 +384,15 @@ export class ShellViewModel {
     if (this.topRoute() === ROUTE_DISCOVER_PREVIEW) { this.popRoute(); }
   }
 
-  openBatchPreview(picture: PictureItem, referer: string): void {
-    this.batchPreviewPicture = picture;
-    this.batchPreviewReferer = referer;
+  openBatchPreview(pictures: PictureItem[], startId: string, referer: string): void {
+    // 预览期间不需要后台 Web 继续解析；先停止两路页面引擎，避免 ArkWeb 主线程任务
+    // 与 4K 原图预览同时抢占主线程。返回后可在批量页重试被中断的来源。
+    this.discover.stopBatchPages();
+    const request: BatchPreviewRequest = new BatchPreviewRequest();
+    request.pictures = pictures.slice();
+    request.startId = startId;
+    request.referer = referer;
+    this.batchPreviewRequest = request;
     this.pushRoute(ROUTE_BATCH_PREVIEW);
   }
 

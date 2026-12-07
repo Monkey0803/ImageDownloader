@@ -4,9 +4,54 @@ import { PictureItem } from '../model/Models';
 import { Thumb } from './Thumb';
 import { Glyph } from './Icons';
 import { PictureSelectionButton, PillButton } from './Widgets';
-import { Control, Font, hostOf, Motion, Palette, Radius, Space } from '../theme/Tokens';
+import { Control, Font, Motion, Palette, Radius, Space } from '../theme/Tokens';
 import { ResponsiveLayout } from '../util/ResponsiveLayout';
 import { uiMotion } from '../service/UiMotionController';
+
+/**
+ * 批量审核里的单个图片格。
+ *
+ * 选择边框用固定尺寸的 overlay 绘制，不参与布局；选择态只影响边框颜色和选择按钮，
+ * 不把 selected 传给 Thumb，避免切换选中时缩略图重新布局或重载。
+ */
+@ComponentV2
+struct BatchImageTile {
+  @Require @Param picture: PictureItem;
+  @Param referer: string = '';
+  @Param tileSize: number = 72;
+  @Param selectionId: string = '';
+  @Event onPreview: (picture: PictureItem) => void = (picture: PictureItem): void => {};
+  @Event onToggle: (uid: string) => void = (uid: string): void => {};
+
+  build() {
+    Stack({ alignContent: Alignment.BottomEnd }) {
+      Thumb({
+        src: this.picture.url,
+        referer: this.referer,
+        fallbackText: this.picture.kind === 'livephoto' ? '实况照片包' : '预览失败，可尝试下载'
+      })
+        .width(this.tileSize).height(this.tileSize)
+        .borderRadius(Radius.r6).clip(true)
+        .onClick((): void => { this.onPreview(this.picture); })
+        .accessibilityText('预览图片 ' + this.picture.name)
+      Row()
+        .width('100%').height('100%')
+        .borderWidth(2)
+        .borderColor(this.picture.selected ? Palette.brand : Color.Transparent)
+        .borderRadius(Radius.r6)
+        .hitTestBehavior(HitTestMode.None)
+      PictureSelectionButton({
+        selected: this.picture.selected,
+        diameter: 32,
+        onAction: (): void => { this.onToggle(this.picture.uid); }
+      })
+        .id(this.selectionId)
+        .margin({ right: 2, bottom: 2 })
+    }
+    .width(this.tileSize)
+    .height(this.tileSize)
+  }
+}
 
 /**
  * 批量审核里的一个来源卡片。
@@ -19,15 +64,14 @@ export struct BatchSourceCard {
   @Require @Param group: BatchPageGroup;
   /** 页面内容区的实际可用宽度（未扣卡片内边距）。 */
   @Param contentWidth: number = 0;
-  @Param previewNames: string[] = [];
   @Param busy: boolean = false;
   @Local private expanded: boolean = false;
   @Event onToggle: (groupId: string, uid: string) => void =
     (groupId: string, uid: string): void => {};
   @Event onSelectAll: (group: BatchPageGroup) => void =
     (group: BatchPageGroup): void => {};
-  @Event onPreview: (picture: PictureItem, referer: string) => void =
-    (picture: PictureItem, referer: string): void => {};
+  @Event onPreview: (pictures: PictureItem[], startId: string, referer: string) => void =
+    (pictures: PictureItem[], startId: string, referer: string): void => {};
   @Event onRetry: (group: BatchPageGroup) => void =
     (group: BatchPageGroup): void => {};
   @Event onOpenPage: (group: BatchPageGroup) => void =
@@ -58,28 +102,6 @@ export struct BatchSourceCard {
       && this.group.pictures.every((picture: PictureItem): boolean => picture.selected);
   }
 
-  private selectedCount(): number {
-    return this.group.pictures.filter((picture: PictureItem): boolean => picture.selected).length;
-  }
-
-  private sourceLabel(): string {
-    if (this.group.kind === 'pending') { return '待确认'; }
-    return this.group.kind === 'direct' ? '直链' : '网页';
-  }
-
-  private sourceTone(): ResourceColor {
-    return this.group.kind === 'pending' ? Palette.warning : Palette.brand;
-  }
-
-  private sourceFill(): ResourceColor {
-    return this.group.kind === 'pending' ? Palette.chipWarnBg : Palette.brandFaint;
-  }
-
-  private sourceMeta(): string {
-    if (this.group.kind === 'direct') { return '图片直链'; }
-    return '第 ' + this.group.line.toString() + ' 行 · ' + hostOf(this.group.inputUrl);
-  }
-
   private refererOf(picture: PictureItem): string {
     return this.group.kind === 'direct' ? picture.url : this.group.pageUrl;
   }
@@ -90,8 +112,7 @@ export struct BatchSourceCard {
     if (this.group.status === 'failed') {
       return this.group.message.length > 0 ? this.group.message : '解析失败，可重试';
     }
-    return '已选 ' + this.selectedCount().toString() + '/' + this.group.pictures.length.toString() + ' 张'
-      + (this.group.message.length > 0 ? ' · ' + this.group.message : '');
+    return '';
   }
 
   private statusTone(): ResourceColor {
@@ -101,44 +122,10 @@ export struct BatchSourceCard {
     return Palette.fontSecondary;
   }
 
-  private nameLine(): string {
-    if (this.previewNames.length === 0) { return ''; }
-    let text: string = '共 ' + this.group.pictures.length.toString() + ' 个文件 · 示例 '
-      + this.previewNames.join('、');
-    if (this.group.pictures.length > this.previewNames.length) { text += '…'; }
-    return text;
-  }
-
   private toggleExpanded(): void {
     this.getUIContext().animateTo({ duration: uiMotion.duration(Motion.normal), curve: Curve.EaseOut }, (): void => {
       this.expanded = !this.expanded;
     });
-  }
-
-  @Builder
-  private tile(picture: PictureItem) {
-    Stack({ alignContent: Alignment.BottomEnd }) {
-      Thumb({
-        src: picture.url,
-        referer: this.refererOf(picture),
-        fallbackText: picture.kind === 'livephoto' ? '实况照片包' : '预览失败，可尝试下载'
-      })
-        .width(this.cellSize()).height(this.cellSize())
-        .borderRadius(Radius.r6).clip(true)
-        .onClick((): void => { this.onPreview(picture, this.refererOf(picture)); })
-        .accessibilityText('预览图片 ' + picture.name)
-      PictureSelectionButton({
-        selected: picture.selected,
-        diameter: 32,
-        onAction: (): void => { this.onToggle(this.group.id, picture.uid); }
-      })
-        .margin({ right: 2, bottom: 2 })
-    }
-    .width(this.cellSize())
-    .height(this.cellSize())
-    .borderWidth(picture.selected ? 2 : 0)
-    .borderColor(Palette.brand)
-    .borderRadius(Radius.r6)
   }
 
   @Builder
@@ -179,29 +166,9 @@ export struct BatchSourceCard {
 
   build() {
     Column({ space: Space.s8 }) {
-      Row({ space: Space.s8 }) {
-        Row({ space: Space.s6 }) {
-          Text(this.sourceLabel())
-            .fontSize(Font.caption)
-            .lineHeight(Font.captionLine)
-            .fontColor(this.sourceTone())
-            .constraintSize({ minHeight: Control.chip })
-            .padding({ left: Space.s6, right: Space.s6 })
-            .borderRadius(Radius.r4)
-            .backgroundColor(this.sourceFill())
-          Text(this.group.title)
-            .fontSize(Font.body)
-            .lineHeight(Font.bodyLine)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(Palette.fontPrimary)
-            .maxLines(2)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
-        }
-        .layoutWeight(1)
-        .alignItems(VerticalAlign.Center)
-
-        if (this.group.pictures.length > 0) {
+      if (this.group.pictures.length > 0) {
+        Row() {
+          Blank()
           Text(this.allSelected() ? '取消全选' : '全选本组')
             .fontSize(Font.aux)
             .lineHeight(Font.auxLine)
@@ -214,55 +181,49 @@ export struct BatchSourceCard {
             .accessibilityText(this.allSelected() ? '取消全选本组' : '全选本组')
             .onClick((): void => { this.onSelectAll(this.group); })
         }
-      }
-      .width('100%')
-
-      Text(this.sourceMeta())
-        .fontSize(Font.caption)
-        .lineHeight(Font.captionLine)
-        .fontColor(Palette.fontTertiary)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
+      }
 
-      Row({ space: Space.s6 }) {
-        if (this.group.status === 'loading') {
-          LoadingProgress().width(16).height(16).color(Palette.brand)
-        } else if (this.group.status === 'failed') {
-          Glyph({ glyph: 'alert', glyphSize: 12, glyphTone: Palette.warning, glyphWeight: 2 })
-        } else if (this.group.status === 'waiting') {
-          Glyph({ glyph: 'clock', glyphSize: 12, glyphTone: Palette.fontTertiary, glyphWeight: 2 })
+      if (this.group.status !== 'ready') {
+        Row({ space: Space.s6 }) {
+          if (this.group.status === 'loading') {
+            LoadingProgress().width(16).height(16).color(Palette.brand)
+          } else if (this.group.status === 'failed') {
+            Glyph({ glyph: 'alert', glyphSize: 12, glyphTone: Palette.warning, glyphWeight: 2 })
+          } else if (this.group.status === 'waiting') {
+            Glyph({ glyph: 'clock', glyphSize: 12, glyphTone: Palette.fontTertiary, glyphWeight: 2 })
+          }
+          Text(this.statusText())
+            .fontSize(Font.caption)
+            .lineHeight(Font.captionLine)
+            .fontColor(this.statusTone())
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1)
         }
-        Text(this.statusText())
-          .fontSize(Font.caption)
-          .lineHeight(Font.captionLine)
-          .fontColor(this.statusTone())
-          .maxLines(2)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1)
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
 
-      if (this.nameLine().length > 0) {
-        Text(this.nameLine())
-          .fontSize(Font.caption)
-          .lineHeight(Font.captionLine)
-          .fontColor(Palette.fontTertiary)
-          .maxLines(2)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .width('100%')
-      }
-
-      if (this.group.status === 'failed' || this.group.status === 'waiting') {
-        this.groupActions()
+        if (this.group.status === 'failed' || this.group.status === 'waiting') {
+          this.groupActions()
+        }
       }
 
       if (this.group.pictures.length > 0) {
         Flex({ wrap: FlexWrap.Wrap,
           space: { main: LengthMetrics.vp(Space.s6), cross: LengthMetrics.vp(Space.s6) } }) {
-          ForEach(this.visiblePictures(), (picture: PictureItem) => {
-            this.tile(picture)
+          ForEach(this.visiblePictures(), (picture: PictureItem, index: number) => {
+            BatchImageTile({
+              picture: picture,
+              referer: this.refererOf(picture),
+              tileSize: this.cellSize(),
+              selectionId: 'batch-select-' + this.group.id + '-' + index.toString(),
+              onPreview: (item: PictureItem): void => {
+                this.onPreview(this.group.pictures, item.uid,
+                  this.group.kind === 'direct' ? '' : this.group.pageUrl);
+              },
+              onToggle: (uid: string): void => { this.onToggle(this.group.id, uid); }
+            })
           }, (picture: PictureItem): string => picture.uid)
         }
         .width('100%')

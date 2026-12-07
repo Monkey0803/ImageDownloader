@@ -108,8 +108,7 @@ export struct ShellRoot {
         plan: this.shell.shellPlan(), peeking: this.shell.device.peeking,
         onClose: (): void => { this.shell.popRoute(); } })
     } else if (name === ROUTE_BATCH_PREVIEW) {
-      BatchPreviewDestination({ picture: this.shell.batchPreviewPicture,
-        referer: this.shell.batchPreviewReferer,
+      BatchPreviewDestination({ request: this.shell.batchPreviewRequest,
         onClose: (): void => { this.shell.popRoute(); } })
     } else if (name === ROUTE_RESULTS) {
       ResultsDestination({ discover: this.shell.discover, device: this.shell.device,
@@ -146,8 +145,8 @@ export struct ShellRoot {
         settings: this.shell.settings, plan: this.shell.shellPlan(),
         peeking: this.shell.device.peeking,
         active: this.shell.currentDestination === ROUTE_BATCH_PAGE,
-        onOpenPreview: (picture: PictureItem, referer: string): void => {
-          this.shell.openBatchPreview(picture, referer);
+        onOpenPreview: (pictures: PictureItem[], startId: string, referer: string): void => {
+          this.shell.openBatchPreview(pictures, startId, referer);
         } })
     }
   }

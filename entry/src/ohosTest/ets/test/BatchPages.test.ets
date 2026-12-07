@@ -34,7 +34,7 @@ export default function batchPagesTest() {
       expect(jobs[1].pictures.length).assertEqual(1);
       expect(jobs[2].title).assertEqual('Page 4');
     });
-    it('runs_page_jobs_with_bounded_parallelism', 0, async (): Promise<void> => {
+    it('runs_page_jobs_with_bounded_workers', 0, async (): Promise<void> => {
       const groups: BatchPageGroup[] = BatchPageGroups.create(BatchLinks.parse(
         'https://example.test/one.html\nhttps://example.test/two.html\n'
           + 'https://example.test/three.html\nhttps://example.test/four.html'));
