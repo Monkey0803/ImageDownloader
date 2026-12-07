@@ -83,8 +83,8 @@ export default function shellGeometryTest() {
 
     it('anchors_to_top_button_above_or_below_floating_tabs', 0, () => {
       const m: ShellMetrics = metrics();
-      expect(shellToTopBottomInset(m, plan(43))).assertEqual(43 + 56 + 16);
-      expect(shellToTopBottomInset(m, plan(0))).assertEqual(56 + 16);
+      expect(shellToTopBottomInset(m, plan(43))).assertEqual(43 + 56 + 12);
+      expect(shellToTopBottomInset(m, plan(0))).assertEqual(56 + 12);
     });
 
     it('uses_content_side_inset_for_top_button', 0, () => {
