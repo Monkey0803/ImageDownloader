@@ -28,7 +28,9 @@ function metrics(): ShellMetrics {
     tbGap: 8,
     navHeight: 56,
     windowHeight: 800,
-    pagePad: 12,
+    // 内容页边距快照 = max(ScreenMetrics.sideInset(safeLeft), sideInset(safeRight))，
+    // 当前 safeRight = 24 时为 24 + 8 = 32。
+    sideInset: 32,
     safeTop: 28,
     safeBottom: 20,
     safeLeft: 0,
@@ -85,12 +87,13 @@ export default function shellGeometryTest() {
       expect(shellToTopBottomInset(m, plan(0))).assertEqual(56 + 8);
     });
 
-    it('uses_the_widest_side_safe_area_for_top_button', 0, () => {
+    it('uses_content_side_inset_for_top_button', 0, () => {
       const m: ShellMetrics = metrics();
-      expect(shellToTopSideInset(m)).assertEqual(24);
-      const inset: ShellMetrics = metrics();
-      inset.safeLeft = 30;
-      expect(shellToTopSideInset(inset)).assertEqual(30);
+      // 任务页与图库页共用同一颗按钮，也共用这份内容页边距。
+      expect(shellToTopSideInset(m)).assertEqual(32);
+      const wide: ShellMetrics = metrics();
+      wide.sideInset = 16;
+      expect(shellToTopSideInset(wide)).assertEqual(16);
     });
 
     it('caps_browser_sheet_height_and_keeps_minimum', 0, () => {

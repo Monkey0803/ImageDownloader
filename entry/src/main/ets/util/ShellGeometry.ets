@@ -20,7 +20,7 @@ export interface ShellMetrics {
   tbGap: number;
   navHeight: number;
   windowHeight: number;
-  pagePad: number;
+  sideInset: number;
   safeTop: number;
   safeBottom: number;
   safeLeft: number;
@@ -40,7 +40,8 @@ export function shellMetrics(): ShellMetrics {
     tbGap: Layout.tbGap,
     navHeight: ScreenMetrics.navHeight(),
     windowHeight: ScreenMetrics.height(),
-    pagePad: Layout.pagePad,
+    sideInset: Math.max(ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
+      ScreenMetrics.sideInset(SCREEN_INSETS.safeRight)),
     safeTop: SCREEN_INSETS.safeTop,
     safeBottom: SCREEN_INSETS.safeBottom,
     safeLeft: SCREEN_INSETS.safeLeft,
@@ -102,9 +103,14 @@ export function shellToTopBottomInset(metrics: ShellMetrics, plan: HdsShellPlan)
   return plan.bottomMargin + metrics.navHeight + Space.s8;
 }
 
-/** 按钮左右页边距与标题栏 / 页签栏共用口径，并让开挖孔与侧边安全区。 */
+/**
+ * 返回顶部按钮与标题栏、图片网格共用内容页边距（已含侧边安全区与额外 8vp）。
+ *
+ * 任务页与图库页共用 `ShellOverlays` 中的同一颗按钮，发现结果页也走这里，
+ * 因此三处不会出现「内容 16/24、按钮 12」的两套口径。
+ */
 export function shellToTopSideInset(metrics: ShellMetrics): number {
-  return Math.max(metrics.pagePad, metrics.safeLeft, metrics.safeRight);
+  return metrics.sideInset;
 }
 
 /** 浏览记录 / 书签面板的高度：随条目增长，但不超过窗口的 60%。 */
