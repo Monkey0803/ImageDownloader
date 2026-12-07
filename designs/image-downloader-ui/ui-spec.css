@@ -42,7 +42,6 @@ body { font-size: 14px; line-height: 20px; }
 .section-head__title, .section-head__meta { max-width: 100%; overflow-wrap: anywhere; }
 .setting-advanced-action { border: 0; background: transparent; color: var(--brand); font: inherit; cursor: pointer; }
 .task__thumb { min-width: 48px; min-height: 48px; }
-.task__ext { height: auto; min-height: 16px; font-size: 12px; line-height: 16px; }
 .viewer__act { height: auto; min-height: 52px; font-size: 12px; line-height: 16px; white-space: normal; }
 .viewer__bar { align-items: stretch; }
 @media (min-width: 600px) { :root { --page-pad: 16px; } }

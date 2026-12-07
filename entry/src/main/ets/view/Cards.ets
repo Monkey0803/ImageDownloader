@@ -453,20 +453,11 @@ export struct TaskCard {
         .borderRadius(4)
         .margin({ right: 3, bottom: 3 })
         .accessibilityText('实况照片')
-      } else {
-        Text(kindOf(this.task.name))
-          .fontSize(Font.caption)
-          .lineHeight(Font.captionLine)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(Palette.white)
-          .backgroundColor('#8C000000')
-          .borderRadius(4)
-          .padding({ left: 4, right: 4 })
-          .margin({ right: 3, bottom: 3 })
       }
     }
-    .width(Math.max(48, (kindOf(this.task.name).length * Font.caption + Space.s8) * SCREEN_INSETS.fontScale))
-    .height(Math.max(48, (kindOf(this.task.name).length * Font.caption + Space.s8) * SCREEN_INSETS.fontScale))
+    // 格式角标已移除，缩略图不再按扩展名文字宽度撑大，固定为 48vp 方形。
+    .width(48)
+    .height(48)
     .borderRadius(Radius.r6)
     .clip(true)
     .onVisibleAreaChange([0.0, 0.6], (isVisible: boolean, ratio: number): void => {

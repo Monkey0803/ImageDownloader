@@ -582,7 +582,7 @@ node designs/image-downloader-ui/tools/gen-icons.cjs \
 - 图库磁贴对动图改画**解码出来的第 0 帧**（`service/StillFrames.ets`：长边封顶 512、按路径缓存最多 64 帧、
   淘汰时 `release()`），**只有大图预览页才真的播动画**；
 - 角标分两种口径：图库标「动图」（读过文件头，是确定结论），发现页只标格式名「GIF」/「WEBP」
-  （远程图拿不到字节，不断言它会动）。任务卡沿用原有的格式角标。
+  （远程图拿不到字节，不断言它会动）。任务卡不显示格式角标，缩略图固定 48vp 方形。
 
 **动图存相册**：免权限的 `showAssetsCreationDialog` 不接受 WebP / GIF 时，
 `FileActions.saveImagesToGallery` 会把首帧用 `image.ImagePacker` 重新编码成 JPEG 再存一次

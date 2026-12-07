@@ -12,7 +12,6 @@ function TaskRow(props) {
       <div className="task">
         <span className="task__thumb">
           <Img src={task.thumb} alt={task.name} fallback={task.kind.toUpperCase()} />
-          <span className="task__ext">{task.kind.toUpperCase()}</span>
         </span>
 
         <div className="task__body">
