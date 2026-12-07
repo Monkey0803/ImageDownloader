@@ -98,9 +98,9 @@ export function shellNoticeTopInset(metrics: ShellMetrics, tab: number, stickyEx
     + metrics.tbGap + Space.s8;
 }
 
-/** 返回顶部按钮紧贴浮动页签栏上沿再往上 8vp。 */
+/** 返回顶部按钮位于浮动页签栏上沿再往上 16vp，与胶囊玻璃边缘留出呼吸空间。 */
 export function shellToTopBottomInset(metrics: ShellMetrics, plan: HdsShellPlan): number {
-  return plan.bottomMargin + metrics.navHeight + Space.s8;
+  return plan.bottomMargin + metrics.navHeight + Space.s16;
 }
 
 /**
