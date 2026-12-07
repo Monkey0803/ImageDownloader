@@ -35,8 +35,6 @@ export struct SettingsScreen {
   @Require @Param tasks: TasksViewModel;
   @Local private appLockSwitchOn: boolean = false;
   @Local private appVersion: string = '';
-  /** HDR 与材质参数属于低频调校项，默认收起，避免常用设置被工程化选项淹没。 */
-  @Local private advancedAppearanceOpen: boolean = false;
 
   aboutToAppear(): void {
     this.appLockSwitchOn = this.settings.appLockEnabled;
@@ -238,9 +236,7 @@ export struct SettingsScreen {
           .alignItems(HorizontalAlign.Start)
 
           Column({ space: Space.s8 }) {
-            SectionHead({ heading: '显示效果', meta: 'HarmonyOS',
-              actionLabel: this.advancedAppearanceOpen ? '收起高级设置' : '高级设置',
-              onAction: (): void => { this.advancedAppearanceOpen = !this.advancedAppearanceOpen; } })
+            SectionHead({ heading: '显示效果', meta: 'HarmonyOS' })
             Card({ pad: 0 }) {
               Column() {
                 ListRow({
@@ -269,61 +265,55 @@ export struct SettingsScreen {
                     })
                 }
 
+                Divider().color(Palette.divider).margin({ left: 60 })
+
+                ListRow({
+                  glyph: 'image',
+                  heading: 'HDR 显示',
+                  aux: 'HDR 照片按高动态范围显示；关闭后回落 SDR'
+                }) {
+                  Toggle({ type: ToggleType.Switch, isOn: this.settings.hdrEnabled })
+                    .selectedColor(Palette.brand)
+                    .onChange((value: boolean): void => {
+                      this.settings.setHdrEnabled(value);
+                    })
+                }
+
+                Divider().color(Palette.divider).margin({ left: 60 })
+
+                ListRow({
+                  glyph: 'layers',
+                  heading: '材质类型',
+                  aux: '通透材质随背景与深浅色自适应'
+                }) {
+                  SettingSelect({
+                    options: MATERIAL_TYPES.selectOptions(),
+                    selectedIndex: this.settings.materialTypeIndex(),
+                    label: MATERIAL_TYPES.label(this.settings.materialType),
+                    onPick: (index: number): void => {
+                      this.settings.pickMaterialType(index);
+                    }
+                  })
+                }
+
+                Divider().color(Palette.divider).margin({ left: 60 })
+
+                ListRow({
+                  glyph: 'sliders',
+                  heading: '材质等级',
+                  aux: '控制标题栏与底部栏；自适应由设备决定'
+                }) {
+                  SettingSelect({
+                    options: MATERIAL_LEVELS.selectOptions(),
+                    selectedIndex: this.settings.materialLevelIndex(),
+                    label: this.settings.materialLevelLabel(),
+                    onPick: (index: number): void => {
+                      this.settings.pickMaterialLevel(index);
+                    }
+                  })
+                }
               }
               .width('100%')
-            }
-
-            if (this.advancedAppearanceOpen) {
-              Card({ pad: 0 }) {
-                Column() {
-                  ListRow({
-                    glyph: 'image',
-                    heading: 'HDR 显示',
-                    aux: 'HDR 照片按高动态范围显示；关闭后回落 SDR'
-                  }) {
-                    Toggle({ type: ToggleType.Switch, isOn: this.settings.hdrEnabled })
-                      .selectedColor(Palette.brand)
-                      .onChange((value: boolean): void => {
-                        this.settings.setHdrEnabled(value);
-                      })
-                  }
-
-                  Divider().color(Palette.divider).margin({ left: 60 })
-
-                  ListRow({
-                    glyph: 'layers',
-                    heading: '材质类型',
-                    aux: '通透材质随背景与深浅色自适应'
-                  }) {
-                    SettingSelect({
-                      options: MATERIAL_TYPES.selectOptions(),
-                      selectedIndex: this.settings.materialTypeIndex(),
-                      label: MATERIAL_TYPES.label(this.settings.materialType),
-                      onPick: (index: number): void => {
-                        this.settings.pickMaterialType(index);
-                      }
-                    })
-                  }
-
-                  Divider().color(Palette.divider).margin({ left: 60 })
-
-                  ListRow({
-                    glyph: 'sliders',
-                    heading: '材质等级',
-                    aux: '控制标题栏与底部栏；自适应由设备决定'
-                  }) {
-                    SettingSelect({
-                      options: MATERIAL_LEVELS.selectOptions(),
-                      selectedIndex: this.settings.materialLevelIndex(),
-                      label: this.settings.materialLevelLabel(),
-                      onPick: (index: number): void => {
-                        this.settings.pickMaterialLevel(index);
-                      }
-                    })
-                  }
-                }
-                .width('100%')
-              }
             }
 
           }
