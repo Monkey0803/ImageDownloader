@@ -211,6 +211,10 @@ export struct ToTopButton {
       })
     }
     .width('100%')
+    // 满屏高度 + 底部对齐：这一层是 Stack 的子节点，不撑高就会被默认居中，
+    // 底边距只会把按钮抬到屏幕中间（历史缺陷）。
+    .height('100%')
+    .justifyContent(FlexAlign.End)
     .alignItems(this.mirror ? HorizontalAlign.Start : HorizontalAlign.End)
     .padding({
       left: this.sideSpace,
