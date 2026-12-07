@@ -14,7 +14,7 @@ import { BrowserCollection, BrowserData, BrowserEntry } from '../service/Browser
 import { BatchCheckKind, BatchLinkCheck, BatchLinks, BatchLinkReport, BatchLinkRow, BatchLinkStatus, BatchProbeToken } from '../service/BatchLinks';
 import { BatchLinkProbe } from '../service/BatchLinkProbe';
 import { BatchPageGroup, BatchPageGroups, BatchPageDownload } from '../service/BatchPageGroups';
-import { BatchPageQueue } from '../service/BatchPageQueue';
+import { BatchPageQueue, BATCH_PAGE_CONCURRENCY } from '../service/BatchPageQueue';
 import { BatchPageResolver } from '../service/BatchPageResolver';
 import { Clipboard } from '../service/Clipboard';
 import { MediaFormat } from '../service/MediaFormat';
@@ -187,7 +187,8 @@ export class DiscoverViewModel {
   private batchProbeGeneration: number = 0;
   private batchToken: BatchProbeToken | undefined = undefined;
   private batchQueue: BatchPageQueue = new BatchPageQueue();
-  private batchResolver: BatchPageResolver = new BatchPageResolver();
+  @Trace private batchResolvers: BatchPageResolver[] = BatchPageResolver.pool(BATCH_PAGE_CONCURRENCY);
+  @Trace private batchResolverEpoch: number = 0;
   private batchResolveGeneration: number = 0;
   @Trace batchGroups: BatchPageGroup[] = [];
   @Trace batchResolving: boolean = false;
@@ -267,6 +268,18 @@ export class DiscoverViewModel {
       + (this.batchReviewZip ? ' · 每个网页一个 ZIP' : ' · 单图下载');
   }
 
+  /** 已选但不会加入任务的数量（已下载、下载中或本次选择内重复）。 */
+  @Computed
+  get batchSkippedCount(): number {
+    return Math.max(0, this.batchSelectedCount - this.batchEligibleCount);
+  }
+
+  /** 审核态的保存方式文案；审核阶段沿用进入时的模式快照。 */
+  @Computed
+  get batchModeLabel(): string {
+    return this.batchReviewZip ? '每个网页一个 ZIP' : '单图下载';
+  }
+
   @Computed
   get batchSelectedCount(): number { return BatchPageGroups.count(this.batchGroups); }
 
@@ -280,12 +293,25 @@ export class DiscoverViewModel {
       (path: string): boolean => DownloadStore.exists(path)).result.added;
   }
 
-  batchBrowser(): BatchPageResolver { return this.batchResolver; }
+  batchBrowsers(): BatchPageResolver[] { return this.batchResolvers; }
+
+  /** Web 挂载 key：重新打开批量页时必须变化，否则会复用已解绑的 controller。 */
+  batchBrowserKey(index: number): string {
+    return index.toString() + '@' + this.batchResolverEpoch.toString();
+  }
+
+  private resetBatchResolvers(): void {
+    this.batchResolvers = BatchPageResolver.pool(BATCH_PAGE_CONCURRENCY);
+    this.batchResolverEpoch++;
+  }
 
   private cancelBatchPages(): void {
     this.batchResolveGeneration++;
     this.batchQueue.cancel();
-    if (this.batchResolving || this.batchHandling || this.batchGroups.length > 0) { this.batchResolver.clear(); }
+    const clear: boolean = this.batchResolving || this.batchHandling || this.batchGroups.length > 0;
+    for (const resolver of this.batchResolvers) {
+      if (clear) { resolver.clear(); } else { resolver.cancel(); }
+    }
     this.batchResolving = false; this.batchHandling = false;
     for (const group of this.batchGroups) {
       if (group.status === 'loading') { group.status = 'waiting'; group.message = '解析已停止，可重试'; }
@@ -314,12 +340,17 @@ export class DiscoverViewModel {
 
   openBatchPage(group: BatchPageGroup): void {
     if (this.batchResolving || group.inputUrl.length === 0) { return; }
+    this.cancelBatchPages();
+    if (this.batchResolvers.length === 0) { this.resetBatchResolvers(); }
     this.batchHandling = true;
     // Keep this Web visible for human login/verification, without calling visit() or closing review.
-    this.batchResolver.openForHandling(group.inputUrl);
+    this.batchResolvers[0].openForHandling(group.inputUrl);
   }
 
-  finishBatchHandling(): void { this.batchResolver.clear(); this.batchHandling = false; }
+  finishBatchHandling(): void {
+    if (this.batchResolvers.length > 0) { this.batchResolvers[0].clear(); }
+    this.batchHandling = false;
+  }
 
   importPendingAsDirect(group: BatchPageGroup): void {
     if (this.batchResolving || group.kind !== 'pending') { return; }
@@ -332,8 +363,9 @@ export class DiscoverViewModel {
     this.batchResolving = true;
     const quality: string = DownloadStore.pictureQuality;
     try {
-      await this.batchQueue.run(groups,
-        (group: BatchPageGroup) => this.batchResolver.resolve(group, quality), (): void => {});
+      await this.batchQueue.runParallel(groups,
+        (group: BatchPageGroup, slot: number) => this.batchResolvers[slot].resolve(group, quality),
+        (): void => {}, BATCH_PAGE_CONCURRENCY);
     } finally {
       if (generation === this.batchResolveGeneration) { this.batchResolving = false; }
     }
@@ -906,9 +938,9 @@ export class DiscoverViewModel {
 
   setBatchPanel(open: boolean): void {
     if (open) {
-      // 批量页每次打开都会新建一块 Web 组件；控制器已随上一页解绑，必须换一个新的解析器。
+      // 批量页每次打开都会新建 Web 组件；控制器已随上一页解绑，必须换一组新的解析器。
       // 页面已经打开时（例如页内「粘贴多条」）不能换，否则新控制器与已挂载的 Web 对不上。
-      if (!this.batchOpen) { this.batchResolver = new BatchPageResolver(); }
+      if (!this.batchOpen) { this.resetBatchResolvers(); }
     } else {
       this.cancelBatchPages(); this.batchGroups = [];
       this.cancelBatchProbe();

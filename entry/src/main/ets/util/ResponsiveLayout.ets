@@ -103,6 +103,14 @@ export class ResponsiveLayout {
     return 3;
   }
 
+  /** 批量来源卡片的图片列数；宽度是卡片所在内容区的实际可用宽度。 */
+  static batchColumns(width: number): number {
+    if (width > 0 && width < 330) { return 3; }
+    if (width >= 740) { return 6; }
+    if (width >= 540) { return 5; }
+    return 4;
+  }
+
   static libraryColumns(width: number, square: boolean): number {
     if (width > 0 && width < 360) { return square ? 2 : 1; }
     if (width >= 840) { return square ? 6 : 4; }

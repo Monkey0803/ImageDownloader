@@ -6,6 +6,13 @@ import { ScanImage } from './PictureFactory';
 
 /** Owns one mounted Web controller. Navigation and extraction each have a 20-second deadline. */
 export class BatchPageResolver {
+  /** 创建固定数量的独立 Web 槽位；每个槽位只能由一个 batch group 使用。 */
+  static pool(count: number): BatchPageResolver[] {
+    const list: BatchPageResolver[] = [];
+    for (let index: number = 0; index < count; index++) { list.push(new BatchPageResolver()); }
+    return list;
+  }
+
   private browser: webview.WebviewController = new webview.WebviewController();
   private attached: boolean = false;
   private launch: (() => void) | undefined = undefined;

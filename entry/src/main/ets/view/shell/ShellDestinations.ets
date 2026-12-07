@@ -1,4 +1,5 @@
 import { HdsNavDestination, HdsNavDestinationTitleMode } from '@kit.UIDesignKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { PictureItem } from '../../model/Models';
 import { PreviewOverlayState } from '../../model/PreviewOverlayState';
 import { ROUTE_DISCOVER_PREVIEW, ROUTE_RESULTS, settingsRouteTitle } from '../../model/Navigation';
@@ -10,7 +11,8 @@ import { ViewerRequest } from '../../viewmodel/ViewerViewModel';
 import { HdsShellPlan } from '../../util/HdsShellPolicy';
 import { shellMetrics, shellToTopSideInset } from '../../util/ShellGeometry';
 import { SCREEN_INSETS, ScreenMetrics } from '../../theme/Metrics';
-import { Palette, Space } from '../../theme/Tokens';
+import { Palette, Radius, Space, Font } from '../../theme/Tokens';
+import { Glyph } from '../Icons';
 import { BatchPagePanel, BatchPreview } from '../BatchPagePanel';
 import { PillButton } from '../Widgets';
 import { DiscoverPreview } from '../DiscoverPreview';
@@ -253,21 +255,108 @@ export struct BatchPageDestination {
   @Require @Param plan: HdsShellPlan;
   @Param peeking: boolean = false;
   @Param active: boolean = false;
+  @Local private pastePopup: boolean = false;
   @Event onOpenPreview: (picture: PictureItem, referer: string) => void =
     (picture: PictureItem, referer: string): void => {};
 
   @Builder
+  private pastePopupBuilder() {
+    Column({ space: Space.s8 }) {
+      Text('粘贴剪贴板中的链接')
+        .fontSize(Font.aux)
+        .lineHeight(Font.auxLine)
+        .fontColor(Palette.fontPrimary)
+        .width('100%')
+      PasteButton({ icon: PasteIconStyle.LINES, text: PasteDescription.PASTE,
+        buttonType: ButtonType.Capsule })
+        .iconSize(16)
+        .fontSize(Font.aux)
+        .iconColor(Palette.brand)
+        .fontColor(Palette.brand)
+        .backgroundColor(Palette.cardSunken)
+        .height(40)
+        .onClick((_event: ClickEvent, result: PasteButtonOnClickResult,
+          error?: BusinessError<void>): void => {
+          this.pastePopup = false;
+          if (result === PasteButtonOnClickResult.SUCCESS) { this.discover.pasteBatch(); }
+          else { this.discover.pasteAuthorizationFailed(error?.code ?? 0); }
+        })
+    }
+    .padding(Space.s12)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  private batchTitleActions() {
+    Row({ space: Space.s8 }) {
+      Blank()
+      if (!this.peeking && this.discover.batchStage === 'edit' && !this.discover.batchHandling) {
+        Row() {
+          Glyph({ glyph: 'paste', glyphSize: 20, glyphTone: Palette.brand, glyphWeight: 1.9 })
+        }
+        .width(40).height(40)
+        .justifyContent(FlexAlign.Center)
+        .alignItems(VerticalAlign.Center)
+        .borderRadius(Radius.full)
+        .backgroundColor(Palette.card)
+        .accessibilityText('粘贴剪贴板链接')
+        .onClick((): void => { this.pastePopup = !this.pastePopup; })
+        .bindPopup(this.pastePopup, {
+          builder: this.pastePopupBuilder,
+          placement: Placement.Bottom,
+          popupColor: Palette.card,
+          enableArrow: true,
+          autoCancel: true,
+          onStateChange: (event): void => { this.pastePopup = event.isVisible; }
+        })
+        if (this.discover.batchText.length > 0) {
+          Row() {
+            Glyph({ glyph: 'xCircle', glyphSize: 20, glyphTone: Palette.fontSecondary, glyphWeight: 1.9 })
+          }
+          .width(40).height(40)
+          .justifyContent(FlexAlign.Center)
+          .alignItems(VerticalAlign.Center)
+          .borderRadius(Radius.full)
+          .backgroundColor(Palette.card)
+          .accessibilityText('清空全部链接')
+          .onClick((): void => { this.discover.setBatchText(''); })
+        }
+      }
+    }
+    .width('100%')
+  }
+
+  @Builder
   private batchToolbar() {
     Row({ space: Space.s8 }) {
-      if (this.discover.batchResolving) {
-        PillButton({ label: '停止解析', variant: 'tonal', small: true,
-          onAction: (): void => { this.discover.stopBatchPages(); } })
+      if (this.discover.batchHandling) {
+        Column() {
+          PillButton({ label: '返回结果', variant: 'primary', block: true,
+            onAction: (): void => { this.discover.finishBatchHandling(); } })
+        }.layoutWeight(1)
+      } else if (this.discover.batchStage === 'review') {
+        if (this.discover.batchResolving) {
+          PillButton({ label: '停止解析', variant: 'tonal', small: true,
+            onAction: (): void => { this.discover.stopBatchPages(); } })
+        }
+        Column() {
+          PillButton({ label: '加入任务 · ' + this.discover.batchEligibleCount.toString() + ' 张',
+            variant: 'primary', block: true,
+            active: this.discover.batchEligibleCount > 0 && !this.discover.batchResolving,
+            onAction: (): void => { this.discover.openBatchReview(); } })
+        }.layoutWeight(1)
+      } else {
+        if (this.discover.batchProbing) {
+          PillButton({ label: '跳过检查', variant: 'ghost', small: true,
+            onAction: (): void => { this.discover.skipBatchProbe(); } })
+        }
+        Column() {
+          PillButton({ label: '解析并预览', variant: 'primary', block: true,
+            active: this.discover.batchReport.urls.length > 0 && !this.discover.batchProbing
+              && !this.discover.batchResolving,
+            onAction: (): void => { this.discover.reviewBatch(); } })
+        }.layoutWeight(1)
       }
-      Blank()
-      PillButton({ label: '加入任务 · ' + this.discover.batchEligibleCount.toString() + ' 张',
-        variant: 'primary', small: true,
-        active: this.discover.batchEligibleCount > 0 && !this.discover.batchResolving && !this.discover.batchHandling,
-        onAction: (): void => { this.discover.openBatchReview(); } })
     }
     .width('100%')
     .padding({ left: ScreenMetrics.sideInset(SCREEN_INSETS.safeLeft),
@@ -286,14 +375,9 @@ export struct BatchPageDestination {
     }
     .titleBar({ avoidLayoutSafeArea: false, enableComponentSafeArea: true,
       style: shellTitleStyle(this.plan, this.settings, this.peeking),
-      content: { title: {
-        mainTitle: this.peeking ? $r('app.string.privacy_title_hidden')
-          : this.discover.batchHandling ? '网页处理' : '批量链接',
-        subTitle: this.peeking ? '' : this.discover.batchHandling ? '登录或验证后返回重试'
-          : '每行一条链接，解析后选择要下载的图片'
-      } } })
+      content: { stackBuilder: (): void => { this.batchTitleActions(); } } })
     .toolbarConfiguration(this.batchToolbar)
-    .hideToolBar(this.peeking || this.discover.batchStage !== 'review' || this.discover.batchHandling)
+    .hideToolBar(this.peeking)
     .onBackPressed((): boolean => {
       if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
       if (this.discover.batchHandling) { this.discover.finishBatchHandling(); return true; }

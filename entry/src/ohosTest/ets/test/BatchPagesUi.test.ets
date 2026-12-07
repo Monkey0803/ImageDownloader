@@ -27,27 +27,33 @@ export default function batchPagesUiTest() {
       await (await driver.waitForComponent(ON.text('解析并预览'), 10000)).click();
       const expected: Object | undefined = args.parameters['-s batchExpected'];
       const count: string = typeof expected === 'string' ? expected : '6';
-      const suffix: string = zip ? ' · 每个网页一个 ZIP' : ' · 单图下载';
-      const reviewSummary = (selected: number): string => '已选 ' + selected.toString() + ' 张 · 可加入 '
-        + selected.toString() + ' 张 · 跳过 0 张' + suffix;
-      const summary: Component = await driver.waitForComponent(ON.text(reviewSummary(Number(count))), 60000);
-      expect(await summary.getText()).assertEqual(reviewSummary(Number(count)));
+      const waitSelected = async (value: number): Promise<void> => {
+        const node: Component = await driver.waitForComponent(ON.id('batch-metric-selected'), 60000);
+        for (let attempt: number = 0; attempt < 80; attempt++) {
+          if (await node.getText() === value.toString()) { return; }
+          await driver.delayMs(250);
+        }
+        expect(await node.getText()).assertEqual(value.toString());
+      };
+      await waitSelected(Number(count));
+      const mode: Component = await driver.findComponent(ON.id('batch-mode-chip'));
+      expect(await mode.getText()).assertEqual(zip ? '每个网页一个 ZIP' : '单图下载');
       let selected: number = Number(count);
       if (args.parameters['-s batchDeselect'] === 'true') {
         await (await driver.findComponent(ON.id('batch-select-line-1-0'))).click();
         selected--;
-        await driver.waitForComponent(ON.text(reviewSummary(selected)), 5000);
+        await waitSelected(selected);
       }
       if (args.parameters['-s batchHandleFixture'] === 'true') {
         const sources: Component = await driver.findComponent(ON.id('batch-source-groups'));
         await (await sources.scrollSearch(ON.text('打开网页处理'))).click();
-        // 处理页的标题由 HDS 导航栏提供；返回走页面返回语义，回到批量结果。
-        await driver.waitForComponent(ON.text('网页处理'), 5000);
+        // 标题已移除；处理态由底部「返回结果」按钮标识，返回走页面返回语义。
+        await driver.waitForComponent(ON.text('返回结果'), 5000);
         await driver.pressBack();
-        await driver.waitForComponent(ON.text(reviewSummary(selected)), 5000);
+        await waitSelected(selected);
         await (await sources.scrollSearch(ON.text('重试此页'))).click();
         await driver.delayMs(500);
-        await driver.waitForComponent(ON.text(reviewSummary(selected)), 10000);
+        await waitSelected(selected);
       }
       const confirm: Component = await driver.findComponent(ON.text('加入任务 · ' + selected.toString() + ' 张'));
       expect(await confirm.getText()).assertEqual('加入任务 · ' + selected.toString() + ' 张');

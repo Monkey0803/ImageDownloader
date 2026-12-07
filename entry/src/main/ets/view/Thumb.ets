@@ -133,6 +133,7 @@ export struct Thumb {
   private request: ThumbnailRequest | undefined = undefined;
 
   @Local private failed: boolean = false;
+  @Local private loading: boolean = false;
   @Local private sourceFailed: boolean = false;
   @Local private frame: image.PixelMap | undefined = undefined;
   /** 动图叠层解码失败时只保留首帧，避免反复重试。 */
@@ -192,15 +193,19 @@ export struct Thumb {
     const token: number = ++this.generation;
     this.failed = false;
     this.sourceFailed = false;
+    this.loading = false;
     this.thumbnail = '';
     if (this.firstFramePath.length > 0) { return; }
     const cacheDir: string = this.getUIContext().getHostContext()?.cacheDir ?? '';
     const src: string = this.src;
+    if (src.length === 0) { return; }
+    this.loading = true;
     const result: ThumbnailResult = await ThumbnailImages.load(src, cacheDir, this.aspect,
       this.fit === ImageFit.Contain, request, this.referer);
     if (!this.alive || token !== this.generation) { return; }
     this.thumbnail = result.uri;
     this.failed = result.uri.length === 0;
+    this.loading = false;
     if (result.uri.length > 0 && src === this.src) { this.onReady(src, result.uri); }
     if (result.uri.length > 0 && result.width > 0 && result.height > 0) {
       this.onDimensions(src, result.width, result.height);
@@ -269,6 +274,11 @@ export struct Thumb {
           .onError(() => {
             this.sourceFailed = true;
           })
+      } else if (this.loading) {
+        LoadingProgress()
+          .width(18)
+          .height(18)
+          .color(Palette.fontTertiary)
       } else {
         Text(this.fallbackText.length > 0 ? this.fallbackText : this.label)
           .fontSize(Font.caption)
