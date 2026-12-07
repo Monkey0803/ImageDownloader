@@ -86,6 +86,15 @@ export struct TasksScreen {
             onAction: (): void => { this.tasks.retryAllFailed(); } })
         }.width('100%').alignItems(VerticalAlign.Center)
       }
+      if (this.tasks.authFailedCount > 0) {
+        Row({ space: Space.s8 }) {
+          Text('登录或权限失败 ' + this.tasks.authFailedCount.toString() + ' 个')
+            .fontSize(Font.caption).fontColor(Palette.warning).layoutWeight(1)
+            .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+          PillButton({ label: '重试登录失败', small: true, variant: 'tonal',
+            onAction: (): void => { this.tasks.retryAuthFailed(); } })
+        }.width('100%').alignItems(VerticalAlign.Center)
+      }
       if (this.tasks.selectedCollection() !== undefined) {
         Text('累计加入 ' + this.tasks.selectedCollection()!.added.toString() + ' · 跳过 '
           + this.tasks.selectedCollection()!.skipped.toString() + ' · 完成 '

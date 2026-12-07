@@ -1,6 +1,6 @@
 import { http } from '@kit.NetworkKit';
-import { webview } from '@kit.ArkWeb';
 import { WebIdentity } from './WebIdentity';
+import { CookieHeader } from './CookieHeader';
 
 /**
  * 用 HEAD 请求的 `Content-Length` 给候选地址排大小（**仲裁者**）。
@@ -156,12 +156,10 @@ export class SizeArbiter {
     if (referer.startsWith('http')) {
       headers['Referer'] = referer;
     }
-    try {
-      const cookie: string = webview.WebCookieManager.fetchCookieSync(url);
-      if (cookie.length > 0) {
-        headers['Cookie'] = cookie;
-      }
-    } catch (error) {}
+    const cookie: string = CookieHeader.forUrl(url);
+    if (cookie.length > 0) {
+      headers['Cookie'] = cookie;
+    }
     let request: http.HttpRequest | undefined = undefined;
     try {
       SizeArbiter.spent++;

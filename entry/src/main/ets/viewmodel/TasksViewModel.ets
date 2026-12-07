@@ -1,4 +1,4 @@
-import { BatchItem, DownloadItem } from '../model/Models';
+import { BatchItem, DownloadItem, failureKindOf } from '../model/Models';
 import { TAB_SETTINGS } from '../model/Navigation';
 import { batchViewOf, BatchView } from '../model/BatchView';
 import { DownloadStore } from '../service/DownloadStore';
@@ -162,6 +162,8 @@ export class TasksViewModel {
   private firstSync: boolean = true;
   private completedTimer: number = -1;
   @Trace queueSummary: string = '';
+  /** 单图任务里「登录或权限」失败的数量；任务页据此提供登录后重试入口。 */
+  @Trace authFailedCount: number = 0;
   @Trace failureSummary: string = '';
 
   /**
@@ -391,6 +393,7 @@ export class TasksViewModel {
   private updateSummary(visible: DownloadItem[], batches: BatchItem[]): void {
     let queued: number = 0; let downloading: number = 0; let paused: number = 0;
     let completed: number = 0; let failed: number = 0; let cancelled: number = 0;
+    let authFailed: number = 0;
     let activeItems: number = 0;
     this.summaryTransferring = [];
     const reasons: Map<string, number> = new Map<string, number>();
@@ -407,6 +410,7 @@ export class TasksViewModel {
         failed++;
         const kind: string = this.failureKind(item.error);
         reasons.set(kind, (reasons.get(kind) ?? 0) + 1);
+        if (kind === '登录或权限') { authFailed++; }
       }
     }
     let activeBatches: number = 0;
@@ -420,6 +424,7 @@ export class TasksViewModel {
     }
     this.statusCounts = [visible.length + batches.length, activeItems + activeBatches,
       completed, failed, cancelled];
+    this.authFailedCount = authFailed;
     this.summaryVisible = queued + downloading + paused + failed > 0;
     this.summaryPrefix = '等待 ' + queued.toString() + ' · 处理中 ' + downloading.toString()
       + ' · 暂停 ' + paused.toString() + ' · 完成 ' + completed.toString()
@@ -455,6 +460,25 @@ export class TasksViewModel {
           if (item !== undefined && item.status === 'failed' && DownloadStore.retry(item)) { retried++; }
         }
         this.ui.say('已重试 ' + retried.toString() + ' 项，跳过 ' + (count - retried).toString() + ' 项');
+      });
+  }
+
+  /** 用户已在来源页完成登录后，重试当前筛选范围内登录 / 权限失败的单图任务。 */
+  retryAuthFailed(): void {
+    const ids: string[] = this.downloads.filter((item: DownloadItem): boolean =>
+      !item.taskHidden && item.batchId.length === 0 && item.status === 'failed'
+      && failureKindOf(item.error) === 'auth'
+      && (this.collectionFilter === '*' || item.collectionId === this.collectionFilter))
+      .map((item: DownloadItem): string => item.id);
+    if (ids.length === 0) { this.ui.say('当前筛选范围没有需要重新登录的任务'); return; }
+    this.ui.confirm('重试登录失败任务',
+      '请确认已在来源页完成登录。将重试 ' + ids.length.toString() + ' 个登录或权限失败的任务。', '重试', (): void => {
+        let retried: number = 0;
+        for (const id of ids) {
+          const item: DownloadItem | undefined = DownloadStore.downloads.find((value: DownloadItem): boolean => value.id === id);
+          if (item !== undefined && item.status === 'failed' && DownloadStore.retry(item)) { retried++; }
+        }
+        this.ui.say('已重试 ' + retried.toString() + ' 项，跳过 ' + (ids.length - retried).toString() + ' 项');
       });
   }
 

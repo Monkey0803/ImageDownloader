@@ -134,6 +134,7 @@ export class BatchPageProtocol {
     const scan: ScanData = ScanProtocol.parse(JSON.stringify(parsed));
     step.images = scan.images;
     step.title = scan.title; step.url = scan.url;
+    step.loginWall = scan.loginWall === true;
     step.error = typeof step.error === 'string' ? step.error : '';
     step.bottom = step.bottom === true; step.direct = step.direct === true;
     step.scopeFound = step.scopeFound === true; step.pending = step.pending === true;

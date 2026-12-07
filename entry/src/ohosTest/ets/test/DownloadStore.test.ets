@@ -59,7 +59,7 @@ export default function downloadStoreTest() {
     it('keeps_http_failure_when_error_body_is_text', 0, () => {
       expect(DownloadStore.responseError(503, 'text/plain', 'image')).assertEqual('HTTP 503');
       expect(DownloadStore.responseError(403, 'text/html', 'image')).assertEqual('HTTP 403');
-      expect(DownloadStore.responseError(200, 'text/html', 'image')).assertEqual('服务器返回的不是图片');
+      expect(DownloadStore.responseError(200, 'text/html', 'image')).assertEqual('服务器返回网页，可能需要登录或防盗链');
       expect(DownloadStore.responseError(200, 'image/png', 'image')).assertEqual('');
       expect(DownloadStore.responseError(200, 'application/zip', 'livephoto')).assertEqual('');
     });

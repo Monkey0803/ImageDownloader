@@ -10,6 +10,8 @@ export interface ScanData {
   title: string;
   url: string;
   images: ScanImage[];
+  /** 页面看起来是登录 / 安全验证墙；由注入脚本识别，界面据此给出登录入口。 */
+  loginWall?: boolean;
 }
 
 /**
@@ -236,7 +238,22 @@ export class ScanProtocol {
             width: 0, height: 0, featured: true });
         }
       }
-      return JSON.stringify({ title: document.title || '', url: location.href, images: Array.from(found.values()) });
+      const visibleNode = (node) => {
+        if (!node || !node.getBoundingClientRect) return false;
+        const rect = node.getBoundingClientRect();
+        if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+        const style = window.getComputedStyle ? window.getComputedStyle(node) : null;
+        return !style || (style.display !== 'none' && style.visibility !== 'hidden');
+      };
+      const passwordField = document.querySelectorAll
+        ? Array.from(document.querySelectorAll('input[type="password"]')).some(visibleNode)
+        : false;
+      const bodyText = document.body && document.body.innerText ? document.body.innerText.slice(0, 12000) : '';
+      const challengeText = /请先登录|登录后查看|登录以继续|需要登录|安全验证|人机验证|访问受限|验证码|sign in to continue|log in to continue|verify you are human/i.test(bodyText);
+      const challengePath = /(?:^|\\/)(?:login|signin|sign_in|passport|sso|captcha|challenge|oauth2?)(?:\\/|$)/i.test(location.pathname);
+      const loginWall = passwordField || challengeText || challengePath;
+      return JSON.stringify({ title: document.title || '', url: location.href,
+        images: Array.from(found.values()), loginWall: loginWall });
     })()`;
   }
 
@@ -261,6 +278,7 @@ export class ScanProtocol {
     if (!Array.isArray(data.images)) {
       data.images = [];
     }
+    data.loginWall = data.loginWall === true;
     for (const image of data.images) {
       image.width = typeof image.width === 'number' && image.width > 0 ? Math.floor(image.width) : 0;
       image.height = typeof image.height === 'number' && image.height > 0 ? Math.floor(image.height) : 0;
@@ -408,6 +426,12 @@ export class PageScanner {
     // both mislabel the page and overwrite the address the user typed.
     if (!data.url.startsWith('http://') && !data.url.startsWith('https://')) {
       events.onAborted();
+      return;
+    }
+    // 登录 / 验证墙通常没有可采图片：直接把信号交给界面，不再等待 8 轮重扫。
+    if (data.loginWall === true) {
+      events.onProgress(data);
+      events.onSettled(data.images.length);
       return;
     }
     // 通用扫描得到的微博图片仍需补动态地址；详情页协议已从正文接口取到静图和动态地址。

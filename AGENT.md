@@ -121,12 +121,17 @@ PixelMap、动画播放和屏幕效果服务。详细职责见 `docs/architectur
   `new` 之后赋值 —— 见 `model/Models.ets` 里 `PictureItem.uid` 的说明。
 - `service/UiPort.ets` — ViewModel 反向依赖界面的唯一出口；默认全是安全空操作。
 - `service/Clipboard.ets` — 只在系统 `PasteButton` 点击授权成功后读取；按 `hasData → getData` 顺序检查，并把失败阶段和错误码写入日志。
+- `service/SiteSession.ets` — 网站登录会话：所有业务 Cookie 读取走 `cookieFor()`；按 origin 记录最近需要登录的站点、保持登录偏好与清理。
+  底层纯 Web 读取在 `service/CookieHeader.ets`（只依赖 ArkWeb），页面扫描链路也复用它。
+  按站点退出登录是 best-effort（系统没有按 URL 删除 Cookie 的 API），用 `configCookieSync` 逐个置过期并清 `WebStorage`；
+  「清除全部网站登录」才是确定性出口。站点记录只保存 origin / host，不保存 Cookie 或页面标题。
 - `service/ThemeController.ets` / `service/MaterialSupport.ets` — 主题映射与设备材质能力探测（只此一份）。
 - `model/SettingsOptions.ets` — `ChoiceSet`（表 + 默认项 + 查询 + `normalize` 归一）与五张选项表；
   `normalizeLocation` / `normalizeQuality` 也在这里 —— 它们是**设置取值的合法性判据**，
   存盘的解码（StoreState）与实时 setter（DownloadStore）都调它，所以只能有一份。
   说明文案策略（`QualityHints` / `LocationHints`）同样在这。
 - `model/Models.ets` — `@ObservedV2` 模型 + `@Trace` 字段，卡片以 `@Param` 收下、直接读字段即自动订阅。
+- `model/SiteLogin.ets` — `SiteLoginRecord`（`@ObservedV2` + `@Trace`）与写盘 DTO；站点登录列表不能直接 `JSON.stringify` 观察代理。
 - `EntryAbility.ets` — 开全屏布局并读取系统栏、手势区与挖孔避让区，写入 `SCREEN_INSETS`；
   销毁时调 `DownloadStore.shutdown()`（清掉待存相册的定时器与合并写盘）。
 

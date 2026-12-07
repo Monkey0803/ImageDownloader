@@ -1,7 +1,7 @@
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
-import { webview } from '@kit.ArkWeb';
 import { PreviewTransfer } from './PreviewTransfer';
+import { SiteSession } from './SiteSession';
 import { PreviewLoadProgress } from '../model/PreviewLoadProgress';
 import { PreviewGeometry, PreviewSize } from '../util/PreviewGeometry';
 
@@ -74,7 +74,7 @@ export class ThumbnailImages {
       const ratio: number = Number.isFinite(aspect) && aspect > 0 ? Math.round(aspect * 100) / 100 : 1;
       let cookie: string = '';
       if (remote && referer.length > 0) {
-        try { cookie = webview.WebCookieManager.fetchCookieSync(uri); } catch (error) {}
+        cookie = SiteSession.cookieFor(uri);
       }
       const key: string = uri + revision + ':' + ratio.toString() + ':' + contain.toString()
         + ':' + referer + ':' + cookie;

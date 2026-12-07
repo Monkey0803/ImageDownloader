@@ -1,4 +1,5 @@
 import { PictureSelectionButton } from '../Widgets';
+import { LengthMetrics } from '@kit.ArkUI';
 import { PictureItem } from '../../model/Models';
 import { WeiboLivePhotos } from '../../service/WeiboLivePhotos';
 import { DiscoverViewModel } from '../../viewmodel/DiscoverViewModel';
@@ -146,9 +147,32 @@ export struct DiscoverScreen {
   }
 
   @Builder
+  private loginNotice() {
+    Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center,
+      space: { main: LengthMetrics.vp(Space.s8), cross: LengthMetrics.vp(Space.s8) } }) {
+      Glyph({ glyph: 'shield', glyphSize: 16, glyphTone: Palette.warning, glyphWeight: 1.8 })
+      Text('此网站需要登录或验证后才能取图')
+        .fontSize(Font.aux)
+        .lineHeight(Font.auxLine)
+        .fontColor(Palette.fontPrimary)
+        .layoutWeight(1)
+        .constraintSize({ minWidth: 160 })
+      PillButton({
+        label: '重新检查', small: true, variant: 'tonal',
+        onAction: (): void => { this.discover.rescanAfterLogin(this.settings.pictureQuality); }
+      })
+    }
+    .width('100%')
+    .padding(Space.s12)
+    .backgroundColor(Palette.chipWarnBg)
+    .borderRadius(Radius.r8)
+  }
+
+  @Builder
   private browserView() {
     Column({ space: Space.s8 }) {
       this.browserToolbar()
+      if (this.discover.loginWall) { this.loginNotice() }
       this.expansionControls()
 
       Stack({ alignContent: Alignment.Bottom }) {

@@ -8,6 +8,7 @@ export class PreviewTransferResult {
   code: number = 0;
   bytes: number = 0;
   failure: string = '';
+  contentType: string = '';
 }
 
 /** One cancellable streaming request. No array of chunks or whole-response ArrayBuffer is retained. */
@@ -21,6 +22,7 @@ export class PreviewTransfer {
   private ended: boolean = false;
   private statusReady: boolean = false;
   private code: number = 0;
+  private contentType: string = '';
   private received: number = 0;
   private total: number = 0;
   private lastProgress: number = 0;
@@ -32,6 +34,14 @@ export class PreviewTransfer {
     const match: RegExpMatchArray | null = JSON.stringify(headers).match(/"content-length"\s*:\s*"?(\d+)/i);
     const value: number = match === null ? 0 : Number(match[1]);
     return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+
+  /** 响应头里的 content-type；登录页通常是 text/html，和图片格式错误要分开处理。 */
+  static contentTypeOf(headers: Object): string {
+    const match: RegExpMatchArray | null = JSON.stringify(headers)
+      .match(/"content-type"\s*:\s*(?:"([^"]+)"|\[\s*"([^"]+)")/i);
+    if (match === null) { return ''; }
+    return match[1] ?? match[2] ?? '';
   }
 
   cancel(): void { this.finish('cancelled'); }
@@ -53,6 +63,7 @@ export class PreviewTransfer {
         request.on('headersReceive', (headers: Object): void => {
           if (this.finished) { return; }
           this.total = PreviewTransfer.contentLength(headers);
+          this.contentType = PreviewTransfer.contentTypeOf(headers);
           if (this.total > PreviewTransfer.MAX_BYTES) { this.finish('size'); return; }
           this.resetIdle();
           this.progress(true);
@@ -127,6 +138,7 @@ export class PreviewTransfer {
     this.request = undefined;
     const result: PreviewTransferResult = new PreviewTransferResult();
     result.code = this.code; result.bytes = this.received; result.failure = outcome;
+    result.contentType = this.contentType;
     this.complete?.(result);
     this.complete = undefined;
   }

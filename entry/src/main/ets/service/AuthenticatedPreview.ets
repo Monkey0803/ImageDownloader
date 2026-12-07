@@ -1,8 +1,8 @@
-import { webview } from '@kit.ArkWeb';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
 import { PreviewGeometry, PreviewSize } from '../util/PreviewGeometry';
 import { PreviewTransfer, PreviewTransferResult } from './PreviewTransfer';
+import { SiteSession } from './SiteSession';
 import { PreviewLoadProgress } from '../model/PreviewLoadProgress';
 
 export class PreviewResult {
@@ -108,7 +108,7 @@ export class AuthenticatedPreview {
     let keep: boolean = false;
     let stage: string = 'network';
     try {
-      const cookie: string = webview.WebCookieManager.fetchCookieSync(url);
+      const cookie: string = SiteSession.cookieFor(url);
       // Length-prefix fields so signed URLs and page strings cannot collide. Credentials stay in memory only.
       const key: string = url.length.toString() + ':' + url + referer.length.toString() + ':' + referer + cookie;
       const cached: PreviewResult | undefined = this.cached(key, force);
@@ -125,6 +125,12 @@ export class AuthenticatedPreview {
       if (response.failure.length > 0) { return this.failure('network', '图片传输中断，请重试或下载原文件'); }
       if (response.code === 401 || response.code === 403) {
         return this.failure('login', '来源网站拒绝预览，请到来源页确认登录状态后重试');
+      }
+      if (response.code === 200 && response.contentType.length > 0) {
+        const type: string = response.contentType.toLowerCase();
+        if (type.startsWith('text/html') || type.startsWith('application/json')) {
+          return this.failure('login', '来源网站要求登录或验证，请到来源页登录后重试');
+        }
       }
       if (response.code >= 300 && response.code < 400) {
         return this.failure('redirect', '图片地址发生跳转，请从来源页重新获取图片');

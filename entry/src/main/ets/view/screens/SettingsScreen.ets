@@ -5,6 +5,7 @@ import { SettingsViewModel } from '../../viewmodel/SettingsViewModel';
 import {
   DOWNLOAD_LOCATIONS, EDIT_QUALITIES, MATERIAL_LEVELS, MATERIAL_TYPES, PICTURE_QUALITIES, THEME_CHOICES
 } from '../../model/SettingsOptions';
+import { SiteLoginRecord } from '../../model/SiteLogin';
 import { Font, Layout, Palette, Space } from '../../theme/Tokens';
 import { ScreenMetrics } from '../../theme/Metrics';
 import { Card, ListRow, SectionHead, SettingSelect } from '../Widgets';
@@ -109,7 +110,8 @@ export struct SettingsScreen {
             + (this.device.antiPeep ? '已开启' : '已关闭'))
         Divider().color(Palette.divider).margin({ left: 60 })
         this.categoryRow(ROUTE_SETTINGS_SECURITY, 'shield', '安全',
-          '应用锁' + (this.settings.appLockEnabled ? '已开启 · ' + this.settings.autoLockLabel() : '已关闭'))
+          '应用锁' + (this.settings.appLockEnabled ? '已开启 · ' + this.settings.autoLockLabel() : '已关闭')
+            + (this.settings.loginSites.length > 0 ? ' · 网站登录 ' + this.settings.loginSites.length.toString() : ''))
         Divider().color(Palette.divider).margin({ left: 60 })
         this.categoryRow(ROUTE_SETTINGS_EDIT, 'brush', '编辑', this.settings.editQualityLabel())
         Divider().color(Palette.divider).margin({ left: 60 })
@@ -404,6 +406,45 @@ export struct SettingsScreen {
                   }
                 }
               }.width('100%')
+            }
+            SectionHead({ heading: '网站登录' })
+            if (this.settings.loginSites.length > 0) {
+              Card({ pad: 0 }) {
+                Column() {
+                  ForEach(this.settings.loginSites, (site: SiteLoginRecord, index: number) => {
+                    if (index > 0) { Divider().color(Palette.divider).margin({ left: 60 }) }
+                    ListRow({
+                      glyph: 'globe',
+                      heading: site.host,
+                      aux: site.keep ? '保持登录 · 关闭应用后仍保留' : '仅本次 · 关闭应用后清除'
+                    }) {
+                      Toggle({ type: ToggleType.Switch, isOn: site.keep })
+                        .selectedColor(Palette.brand)
+                        .accessibilityText((site.keep ? '关闭 ' : '开启 ') + site.host + ' 保持登录')
+                        .onChange((value: boolean): void => {
+                          this.settings.setSiteKeep(site.origin, value);
+                        })
+                    }
+                  }, (site: SiteLoginRecord): string => site.origin)
+                  Divider().color(Palette.divider).margin({ left: 60 })
+                  ListRow({
+                    glyph: 'trash',
+                    heading: '清除全部网站登录',
+                    aux: '清除所有站点的 Cookie 与网页存储，下载任务不受影响',
+                    onAction: (): void => { this.settings.clearAllSiteLogins(); }
+                  }) {
+                    Text('清除')
+                      .fontSize(Font.aux)
+                      .fontColor(Palette.warning)
+                  }
+                }.width('100%')
+              }
+            } else {
+              Text('遇到需要登录的网站后，会在这里按站点管理登录状态。')
+                .fontSize(Font.aux)
+                .fontColor(Palette.fontSecondary)
+                .width('100%')
+                .padding({ left: Space.s12, right: Space.s12, bottom: Space.s8 })
             }
           }
           .width('100%').alignItems(HorizontalAlign.Start)

@@ -11,6 +11,7 @@ import libraryQueryTest from './LibraryQuery.test';
 import shareInboxTest from './ShareInbox.test';
 import sizeArbiterTest from './SizeArbiter.test';
 import browserCollectionTest from './BrowserCollection.test';
+import siteLoginTest from './SiteLogin.test';
 import duplicateFinderTest from './DuplicateFinder.test';
 import tasksViewModelTest from './TasksViewModel.test';
 import batchLinksTest from './BatchLinks.test';
@@ -59,6 +60,7 @@ export default function testsuite() {
   shareInboxTest();
   sizeArbiterTest();
   browserCollectionTest();
+  siteLoginTest();
   duplicateFinderTest();
   tasksViewModelTest();
   batchLinksTest();

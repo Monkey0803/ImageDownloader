@@ -29,6 +29,7 @@ import { PREVIEW_LIFECYCLE } from '../model/PreviewLifecycle';
 import { LIBRARY_CATALOG } from '../service/LibraryCatalog';
 import { FloatDownload } from '../service/FloatDownload';
 import { appLock } from '../service/AppLockService';
+import { SiteSession } from '../service/SiteSession';
 import { Toast } from '@monkey0803/toast-kit';
 
 const DOMAIN = 0x0000;
@@ -42,6 +43,7 @@ export default class EntryAbility extends UIAbility {
     this.updateFontScale(this.context.config);
     uiMotion.attach();
     PreviewReadingStore.initialize(this.context.filesDir);
+    SiteSession.initialize(this.context.filesDir);
     LIBRARY_CATALOG.initialize(this.context.filesDir).catch((): void => {
       // Index listens to the catalog and presents its recoverable read error.
     });
@@ -51,6 +53,7 @@ export default class EntryAbility extends UIAbility {
       // 预加载 ArkWeb 内核并关闭 web 调试，缩短首个页面加载耗时
       webview.WebviewController.initializeWebEngine();
       webview.WebviewController.setWebDebuggingAccess(false);
+      SiteSession.sweepTransient();
     } catch (err) {
       hilog.error(DOMAIN, 'testTag', 'Failed to initialize web engine. Cause: %{public}s', JSON.stringify(err));
     }
@@ -159,6 +162,7 @@ export default class EntryAbility extends UIAbility {
     PREVIEW_LIFECYCLE.setForeground(false);
     PreviewReadingStore.flush();
     DownloadStore.setForeground(false);
+    SiteSession.flushCookies();
     // Ability has back to background
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onBackground');
   }

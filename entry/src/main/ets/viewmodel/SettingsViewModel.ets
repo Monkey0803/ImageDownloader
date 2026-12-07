@@ -4,6 +4,8 @@ import { MaterialSupport } from '../service/MaterialSupport';
 import { appLock } from '../service/AppLockService';
 import { ThemeController } from '../service/ThemeController';
 import { UiPort } from '../service/UiPort';
+import { SiteSession } from '../service/SiteSession';
+import { SiteLoginRecord } from '../model/SiteLogin';
 import { formatBytes } from '../theme/Tokens';
 import {
   ChoiceOption, DOWNLOAD_LOCATIONS, EDIT_QUALITIES, EditQualityHints, LocationHints,
@@ -54,6 +56,8 @@ export class SettingsViewModel {
   @Trace usedLabel: string = '';
   /** 状态写盘失败的原因；非空时顶掉「数据」那一节的占用说明。 */
   @Trace saveProblem: string = '';
+  /** 最近遇到登录 / 权限失败的站点；只在内存里保存 origin / host / 偏好。 */
+  @Trace loginSites: SiteLoginRecord[] = [];
 
   attach(ui: UiPort): void {
     this.ui = ui;
@@ -76,6 +80,7 @@ export class SettingsViewModel {
     this.customDirName = DownloadStore.customDirName;
     this.destinationProblem = DownloadStore.destinationProblem;
     this.saveProblem = DownloadStore.saveProblem;
+    this.loginSites = SiteSession.list();
     // 占用是「设置页要显示的一个数」，不是每次 build 都去问一遍文件系统的动作。
     this.usedBytes = DownloadStore.usedBytes();
     this.usedLabel = this.usedBytes > 0 ? '占用 ' + formatBytes(this.usedBytes) : '';
@@ -138,6 +143,27 @@ export class SettingsViewModel {
       (): void => {
         this.ui.say(DownloadStore.clearAll() ? '已永久删除图片与记录，编辑副本已保留' :
           '部分文件未能删除，记录已保留，可重试删除');
+      }, true);
+  }
+
+  /** 按站点选择是否在关闭应用后继续保留登录；关闭时立即退出该站登录。 */
+  setSiteKeep(origin: string, keep: boolean): void {
+    const ok: boolean = SiteSession.setKeep(origin, keep);
+    this.sync();
+    if (!ok) {
+      this.ui.say('站点记录已变化，请重新打开设置');
+      return;
+    }
+    this.ui.say(keep ? '已开启该站点保持登录'
+      : '已退出该站点登录，重新打开来源页后生效');
+  }
+
+  clearAllSiteLogins(): void {
+    this.ui.confirm('清除全部网站登录',
+      '将清除所有网站的 Cookie 与网页存储，下载任务不受影响。需要时会要求重新登录。', '清除', (): void => {
+        const ok: boolean = SiteSession.clearAll();
+        this.sync();
+        this.ui.say(ok ? '已清除全部网站登录' : '部分网站数据未能清除，可重新打开应用后重试');
       }, true);
   }
 

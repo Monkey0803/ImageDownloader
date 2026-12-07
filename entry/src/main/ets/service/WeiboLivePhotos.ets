@@ -1,8 +1,8 @@
 import { http } from '@kit.NetworkKit';
-import { webview } from '@kit.ArkWeb';
 import { ScanImage } from './PictureFactory';
 import { MediaFormat } from './MediaFormat';
 import { WebIdentity } from './WebIdentity';
+import { CookieHeader } from './CookieHeader';
 
 /*
  * WeiboLivePhotos.ets — 微博实况照片的动态部分。
@@ -106,11 +106,8 @@ export class WeiboLivePhotos {
       headers['Accept'] = 'application/json, text/plain, */*';
       headers['User-Agent'] = WebIdentity.userAgent();
       headers['Referer'] = pageUrl;
-      try {
-        const cookie: string = webview.WebCookieManager.fetchCookieSync(url);
-        if (cookie.length > 0) { headers['Cookie'] = cookie; }
-      } catch (error) {
-      }
+      const cookie: string = CookieHeader.forUrl(url);
+      if (cookie.length > 0) { headers['Cookie'] = cookie; }
       const options: http.HttpRequestOptions = {
         method: http.RequestMethod.GET,
         header: headers,

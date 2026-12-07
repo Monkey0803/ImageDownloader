@@ -508,6 +508,9 @@ export class ShellViewModel {
       if (index === TAB_LIBRARY) {
         this.library.refreshCatalog().catch((): void => this.say('图库整理信息读取失败，请重试'));
       }
+      if (index === TAB_SETTINGS) {
+        this.settings.sync();
+      }
     }
     if (!fromTabs && this.tabsReady) { this.tabs.changeIndex(index); }
   }

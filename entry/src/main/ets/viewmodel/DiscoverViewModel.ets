@@ -29,6 +29,7 @@ import { AuthenticatedPreview, PreviewResult } from '../service/AuthenticatedPre
 import { PreviewLoadProgress } from '../model/PreviewLoadProgress';
 import { LocalPreview, LocalPreviewFile } from '../service/LocalPreview';
 import { UiPort } from '../service/UiPort';
+import { SiteSession } from '../service/SiteSession';
 import { ScreenMetrics } from '../theme/Metrics';
 import { formatBytes } from '../theme/Tokens';
 import { ResponsiveLayout } from '../util/ResponsiveLayout';
@@ -140,6 +141,8 @@ export class DiscoverViewModel {
   @Trace pageUrl: string = '';
   @Trace pageTitle: string = '';
   @Trace browserProblem: string = '';
+  /** 当前网页看起来是登录 / 安全验证墙，由扫描脚本识别。 */
+  @Trace loginWall: boolean = false;
   @Trace browserPanel: string = '';
   @Trace history: BrowserEntry[] = [];
   @Trace bookmarks: BrowserEntry[] = [];
@@ -1390,6 +1393,7 @@ export class DiscoverViewModel {
     this.expansionMessage = '';
     // 打开新链接要立刻作废排队中的重扫与在飞结果，否则上一页的结果会落到新页面上。
     this.scanner.invalidate();
+    this.loginWall = false;
     if (!input.startsWith('http://') && !input.startsWith('https://')) {
       input = 'https://' + input;
     }
@@ -1464,6 +1468,7 @@ export class DiscoverViewModel {
     this.scanner.invalidate();
     this.scanning = true;
     this.browserProblem = '';
+    this.loginWall = false;
     this.pageUrl = '';
     this.pageTitle = '';
     this.selectionOnly = false;
@@ -1497,6 +1502,8 @@ export class DiscoverViewModel {
     let freshTitle: string = this.pageTitle;
     const events: ScanEvents = {
       onProgress: (data: ScanData): void => {
+        this.loginWall = data.loginWall === true;
+        if (this.loginWall) { SiteSession.remember(data.url, Date.now()); }
         if (replaceResults) {
           freshUrl = data.url || freshUrl;
           freshTitle = data.title || freshTitle;
@@ -1545,18 +1552,27 @@ export class DiscoverViewModel {
         }
         this.scannedQuality = quality;
         if (total === 0 && !replaceResults) {
-          this.ui.say('暂未扫描到图片，滚动页面后点刷新可再试');
+          if (!this.loginWall) { this.ui.say('暂未扫描到图片，滚动页面后点刷新可再试'); }
         }
       },
       onAborted: (): void => {
         this.scanning = false;
+        this.loginWall = false;
       },
       onError: (message: string): void => {
         this.scanning = false;
+        this.loginWall = false;
         this.ui.say(message);
       }
     };
     this.scanner.start(this.browser, quality, events, this.address);
+  }
+
+  /** 登录 / 验证完成后重新检查当前页；保留已有结果，按 URL 合并。 */
+  rescanAfterLogin(quality: string): void {
+    this.loginWall = false;
+    this.scanner.invalidate();
+    this.scan(quality, false);
   }
 
   needsQualityRescan(quality: string): boolean {

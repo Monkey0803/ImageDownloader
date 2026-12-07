@@ -2,10 +2,9 @@ import { common } from '@kit.AbilityKit';
 import { request, zlib } from '@kit.BasicServicesKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
-import { webview } from '@kit.ArkWeb';
 import { image } from '@kit.ImageKit';
 import {
-  BatchItem, CollectionRecord, DownloadItem, orNumber, PictureItem, SavedState, ZipItem
+  BatchItem, CollectionRecord, DownloadItem, failureKindOf, orNumber, PictureItem, SavedState, ZipItem
 } from '../model/Models';
 import { MATERIAL_LEVELS, normalizeEditQuality, normalizeLocation, normalizeQuality } from '../model/SettingsOptions';
 import { StoreState } from './StoreState';
@@ -28,6 +27,7 @@ import { AnalysisToken, AssetStamp, LibraryMeta } from '../model/LibraryAsset';
 import { EditJournal } from './EditJournal';
 import { LIBRARY_CATALOG } from './LibraryCatalog';
 import { WebIdentity } from './WebIdentity';
+import { SiteSession } from './SiteSession';
 import { PreviewGeometry, PreviewSize } from '../util/PreviewGeometry';
 import { AdmissionPlan, AdmissionResult, DownloadAdmission } from './DownloadAdmission';
 import { CollectionNames } from './CollectionNames';
@@ -1110,10 +1110,8 @@ export class DownloadStore {
         const headers: Record<string, string> = {};
         headers['User-Agent'] = WebIdentity.userAgent();
         if (item.sourcePage.startsWith('http')) { headers['Referer'] = item.sourcePage; }
-        try {
-          const cookie: string = webview.WebCookieManager.fetchCookieSync(item.url);
-          if (cookie.length > 0) { headers['Cookie'] = cookie; }
-        } catch (error) {}
+        const cookie: string = SiteSession.cookieFor(item.url);
+        if (cookie.length > 0) { headers['Cookie'] = cookie; }
         // @SuppressWarnings syscap
         const config: request.agent.Config = {
           action: request.agent.Action.DOWNLOAD,
@@ -1233,6 +1231,10 @@ export class DownloadStore {
   static responseError(statusCode: number, contentType: string, kind: string): string {
     if (statusCode >= 400) { return 'HTTP ' + statusCode.toString(); }
     if (kind !== 'livephoto' && contentType.length > 0 && !contentType.toLowerCase().startsWith('image/')) {
+      const type: string = contentType.toLowerCase();
+      if (type.startsWith('text/html') || type.startsWith('application/json')) {
+        return '服务器返回网页，可能需要登录或防盗链';
+      }
       return '服务器返回的不是图片';
     }
     return '';
@@ -1469,11 +1471,8 @@ export class DownloadStore {
       const headers: Record<string, string> = {};
       headers['User-Agent'] = WebIdentity.userAgent();
       if (referer.startsWith('http')) { headers['Referer'] = referer; }
-      try {
-        const cookie: string = webview.WebCookieManager.fetchCookieSync(url);
-        if (cookie.length > 0) { headers['Cookie'] = cookie; }
-      } catch (error) {
-      }
+      const cookie: string = SiteSession.cookieFor(url);
+      if (cookie.length > 0) { headers['Cookie'] = cookie; }
       // @SuppressWarnings syscap
       const config: request.agent.Config = {
         action: request.agent.Action.DOWNLOAD,
@@ -1636,6 +1635,10 @@ export class DownloadStore {
   static fail(item: DownloadItem, reason: string): void {
     if (item.status === 'cancelled' || item.status === 'completed') { return; }
     if (item.error.length === 0) { item.error = reason; }
+    // 登录 / 防盗链失败会自动进入设置页的「网站登录」列表，用户可逐站保持或清除。
+    if (failureKindOf(item.error) === 'auth' && item.sourcePage.startsWith('http')) {
+      SiteSession.remember(item.sourcePage, Date.now());
+    }
     DownloadStore.active.delete(item.id);
     DownloadStore.progressSamples.delete(item.id);
     // 断网 / 超时类失败先自动重试一次；HTTP 4xx 与写盘错误不重试，交给界面给出口。
