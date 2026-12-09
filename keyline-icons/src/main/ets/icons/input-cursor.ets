@@ -1,0 +1,33 @@
+import { ColorMetrics } from '@kit.ArkUI';
+import util from '@ohos.util';
+/** Keyline Icons rounded stroke icon: input-cursor. */
+@ComponentV2
+export struct InputCursorIcon {
+  @Param iconSize: number = 24;
+  @Param iconColor: ResourceColor = Color.Black;
+  private readonly svg: string = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M20 7L4 7C2.8954 7 2 7.8954 2 9L2 15C2 16.1046 2.8954 17 4 17L12 17M6 11L6 13M17.7728 16.8371L16.0114 11.3046C15.9534 11.1226 16.1272 10.9519 16.3089 11.0124L21.8399 12.8539C22.0454 12.9223 22.0557 13.2081 21.8557 13.2911L19.4925 14.2715C19.4385 14.2939 19.3949 14.3355 19.3702 14.3882L18.2085 16.8653C18.118 17.058 17.8374 17.0398 17.7728 16.8371Z\" fill=\"none\"/>\n</svg>\n";
+
+  private dataUri(): string {
+    let resolvedColor: string = '#000000';
+    try {
+      resolvedColor = ColorMetrics.resourceColor(this.iconColor).color;
+    } catch (error) {
+      resolvedColor = '#000000';
+    }
+    const colorSvg: string = this.svg.replace(/currentColor/g, resolvedColor);
+    const bytes: Uint8Array = util.TextEncoder.create('utf-8').encodeInto(colorSvg);
+    const encoded: string = new util.Base64Helper().encodeToStringSync(bytes);
+    return 'data:image/svg+xml;base64,' + encoded;
+  }
+
+  build() {
+    Stack() {
+      Image(this.dataUri())
+        .width(this.iconSize)
+        .height(this.iconSize)
+        .objectFit(ImageFit.Contain)
+    }
+    .width(this.iconSize)
+    .height(this.iconSize)
+  }
+}

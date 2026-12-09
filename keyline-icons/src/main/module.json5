@@ -1,0 +1,11 @@
+{
+  "module": {
+    "name": "keyline_icons",
+    "type": "har",
+    "deviceTypes": [
+      "phone",
+      "tablet",
+      "2in1"
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+import { ColorMetrics } from '@kit.ArkUI';
+import util from '@ohos.util';
+/** Keyline Icons rounded stroke icon: cabin. */
+@ComponentV2
+export struct CabinIcon {
+  @Param iconSize: number = 24;
+  @Param iconColor: ResourceColor = Color.Black;
+  private readonly svg: string = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M5 17.999H9H5ZM5 17.999C3.8954 17.999 3 18.894 3 19.999C3 21.103 3.8954 21.999 5 21.999H19C20.1046 21.999 21 21.103 21 19.999C21 18.894 20.1046 17.999 19 17.999M5 17.999C3.8954 17.999 3 17.103 3 15.999C3 14.894 3.8954 13.999 5 13.999M19 17.999H15H19ZM19 17.999C20.1046 17.999 21 17.103 21 15.999C21 14.894 20.1046 13.999 19 13.999M5 13.999H9H5ZM5 13.999C3.8954 13.999 3 13.103 3 11.999M19 13.999H15H19ZM19 13.999C20.1046 13.999 21 13.103 21 11.999M2 12.999L10.4636 2.72C11.2631 1.76 12.7369 1.76 13.5364 2.72L22 12.999M4 10.499V3.999C4 3.446 4.4477 2.999 5 2.999H7C7.5523 2.999 8 3.446 8 3.999V5.499M9 21.999V14.999C9 13.342 10.3431 11.999 12 11.999C13.6569 11.999 15 13.342 15 14.999V21.999\"/>\n</svg>\n";
+
+  private dataUri(): string {
+    let resolvedColor: string = '#000000';
+    try {
+      resolvedColor = ColorMetrics.resourceColor(this.iconColor).color;
+    } catch (error) {
+      resolvedColor = '#000000';
+    }
+    const colorSvg: string = this.svg.replace(/currentColor/g, resolvedColor);
+    const bytes: Uint8Array = util.TextEncoder.create('utf-8').encodeInto(colorSvg);
+    const encoded: string = new util.Base64Helper().encodeToStringSync(bytes);
+    return 'data:image/svg+xml;base64,' + encoded;
+  }
+
+  build() {
+    Stack() {
+      Image(this.dataUri())
+        .width(this.iconSize)
+        .height(this.iconSize)
+        .objectFit(ImageFit.Contain)
+    }
+    .width(this.iconSize)
+    .height(this.iconSize)
+  }
+}

@@ -1,0 +1,33 @@
+import { ColorMetrics } from '@kit.ArkUI';
+import util from '@ohos.util';
+/** Keyline Icons rounded stroke icon: square-more-vertical. */
+@ComponentV2
+export struct SquareMoreVerticalIcon {
+  @Param iconSize: number = 24;
+  @Param iconColor: ResourceColor = Color.Black;
+  private readonly svg: string = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M6 3H18C19.6569 3 21 4.34315 21 6V18C21 19.6569 19.6569 21 18 21H6C4.34315 21 3 19.6569 3 18V6C3 4.34315 4.34315 3 6 3Z\"/>\n  <path d=\"M12 6C12.7364 6 13.3333 6.5969 13.3333 7.3333C13.3333 8.0697 12.7364 8.6666 12 8.6666C11.2636 8.6666 10.6667 8.0697 10.6667 7.3333C10.6667 6.5969 11.2636 6 12 6ZM12 10.6667C12.7364 10.6667 13.3333 11.2636 13.3333 12C13.3333 12.7364 12.7364 13.3333 12 13.3333C11.2636 13.3333 10.6667 12.7364 10.6667 12C10.6667 11.2636 11.2636 10.6667 12 10.6667ZM12 15.3334C12.7364 15.3334 13.3333 15.9303 13.3333 16.6667C13.3333 17.4031 12.7364 18 12 18C11.2636 18 10.6667 17.4031 10.6667 16.6667C10.6667 15.9303 11.2636 15.3334 12 15.3334Z\" fill=\"currentColor\" stroke=\"none\"/>\n</svg>\n";
+
+  private dataUri(): string {
+    let resolvedColor: string = '#000000';
+    try {
+      resolvedColor = ColorMetrics.resourceColor(this.iconColor).color;
+    } catch (error) {
+      resolvedColor = '#000000';
+    }
+    const colorSvg: string = this.svg.replace(/currentColor/g, resolvedColor);
+    const bytes: Uint8Array = util.TextEncoder.create('utf-8').encodeInto(colorSvg);
+    const encoded: string = new util.Base64Helper().encodeToStringSync(bytes);
+    return 'data:image/svg+xml;base64,' + encoded;
+  }
+
+  build() {
+    Stack() {
+      Image(this.dataUri())
+        .width(this.iconSize)
+        .height(this.iconSize)
+        .objectFit(ImageFit.Contain)
+    }
+    .width(this.iconSize)
+    .height(this.iconSize)
+  }
+}

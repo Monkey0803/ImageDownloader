@@ -1,0 +1,33 @@
+import { ColorMetrics } from '@kit.ArkUI';
+import util from '@ohos.util';
+/** Keyline Icons rounded stroke icon: truck-off. */
+@ComponentV2
+export struct TruckOffIcon {
+  @Param iconSize: number = 24;
+  @Param iconColor: ResourceColor = Color.Black;
+  private readonly svg: string = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M14 18L14 14M4.1285 4.1285C2.8967 4.5019 2 5.6462 2 7L2 17C2 17.5523 2.4477 18 3 18L4 18M10 18L14 18M9 18C9 19.1046 8.1046 20 7 20C5.8954 20 5 19.1046 5 18C5 16.8954 5.8954 16 7 16C8.1046 16 9 16.8954 9 18ZM18.8233 18.8233C18.5094 19.5172 17.8111 20 17 20C15.8954 20 15 19.1046 15 18C15 17.1889 15.4828 16.4906 16.1767 16.1767M14 8.3431L14 7C14 5.3431 12.6569 4 11 4L9.6569 4M22 16.3431L22 13C22 12.4696 21.7893 11.9609 21.4142 11.5858L18.4142 8.5858C18.0391 8.2107 17.5304 8 17 8L14 8M2 2L22 22\" fill=\"none\"/>\n</svg>\n";
+
+  private dataUri(): string {
+    let resolvedColor: string = '#000000';
+    try {
+      resolvedColor = ColorMetrics.resourceColor(this.iconColor).color;
+    } catch (error) {
+      resolvedColor = '#000000';
+    }
+    const colorSvg: string = this.svg.replace(/currentColor/g, resolvedColor);
+    const bytes: Uint8Array = util.TextEncoder.create('utf-8').encodeInto(colorSvg);
+    const encoded: string = new util.Base64Helper().encodeToStringSync(bytes);
+    return 'data:image/svg+xml;base64,' + encoded;
+  }
+
+  build() {
+    Stack() {
+      Image(this.dataUri())
+        .width(this.iconSize)
+        .height(this.iconSize)
+        .objectFit(ImageFit.Contain)
+    }
+    .width(this.iconSize)
+    .height(this.iconSize)
+  }
+}

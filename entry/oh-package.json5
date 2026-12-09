@@ -7,6 +7,7 @@
   "license": "",
   "dependencies": {
     "libarchiveextract.so": "file:./src/main/cpp/types/libarchiveextract",
-    "@monkey0803/toast-kit": "2.1.0"
+    "@monkey0803/toast-kit": "2.1.0",
+    "@yostar/keyline-icons": "file:../keyline-icons"
   }
 }

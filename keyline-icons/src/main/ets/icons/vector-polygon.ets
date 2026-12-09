@@ -1,0 +1,33 @@
+import { ColorMetrics } from '@kit.ArkUI';
+import util from '@ohos.util';
+/** Keyline Icons rounded stroke icon: vector-polygon. */
+@ComponentV2
+export struct VectorPolygonIcon {
+  @Param iconSize: number = 24;
+  @Param iconColor: ResourceColor = Color.Black;
+  private readonly svg: string = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M11 2L13 2C13.5523 2 14 2.4477 14 3L14 5C14 5.5523 13.5523 6 13 6L11 6C10.4477 6 10 5.5523 10 5L10 3C10 2.4477 10.4477 2 11 2ZM19 8L21 8C21.5523 8 22 8.4477 22 9L22 11C22 11.5523 21.5523 12 21 12L19 12C18.4477 12 18 11.5523 18 11L18 9C18 8.4477 18.4477 8 19 8ZM16 18L18 18C18.5523 18 19 18.4477 19 19L19 21C19 21.5523 18.5523 22 18 22L16 22C15.4477 22 15 21.5523 15 21L15 19C15 18.4477 15.4477 18 16 18ZM6 18L8 18C8.5523 18 9 18.4477 9 19L9 21C9 21.5523 8.5523 22 8 22L6 22C5.4477 22 5 21.5523 5 21L5 19C5 18.4477 5.4477 18 6 18ZM3 8L5 8C5.5523 8 6 8.4477 6 9L6 11C6 11.5523 5.5523 12 5 12L3 12C2.4477 12 2 11.5523 2 11L2 9C2 8.4477 2.4477 8 3 8ZM14 5.5L18 8.5M19.4 12L17.6 18M15 20L9 20M6.4 18L4.6 12M6 8.5L10 5.5\" fill=\"none\"/>\n</svg>\n";
+
+  private dataUri(): string {
+    let resolvedColor: string = '#000000';
+    try {
+      resolvedColor = ColorMetrics.resourceColor(this.iconColor).color;
+    } catch (error) {
+      resolvedColor = '#000000';
+    }
+    const colorSvg: string = this.svg.replace(/currentColor/g, resolvedColor);
+    const bytes: Uint8Array = util.TextEncoder.create('utf-8').encodeInto(colorSvg);
+    const encoded: string = new util.Base64Helper().encodeToStringSync(bytes);
+    return 'data:image/svg+xml;base64,' + encoded;
+  }
+
+  build() {
+    Stack() {
+      Image(this.dataUri())
+        .width(this.iconSize)
+        .height(this.iconSize)
+        .objectFit(ImageFit.Contain)
+    }
+    .width(this.iconSize)
+    .height(this.iconSize)
+  }
+}

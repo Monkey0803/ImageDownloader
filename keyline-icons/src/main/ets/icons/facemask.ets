@@ -1,0 +1,33 @@
+import { ColorMetrics } from '@kit.ArkUI';
+import util from '@ohos.util';
+/** Keyline Icons rounded stroke icon: facemask. */
+@ComponentV2
+export struct FacemaskIcon {
+  @Param iconSize: number = 24;
+  @Param iconColor: ResourceColor = Color.Black;
+  private readonly svg: string = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M7 14.5H5C3.3431 14.5 2 13.16 2 11.5V10C2 9.17 2.6716 8.5 3.5 8.5H7.1667C7.7076 8.5 8.2339 8.32 8.6667 7.97L10.5 6.53C11.3889 5.82 12.6111 5.82 13.5 6.53L15.3333 7.97C15.7661 8.32 16.2924 8.5 16.8333 8.5H20.5C21.3284 8.5 22 9.17 22 10V11.5C22 13.16 20.6569 14.5 19 14.5H17M6 8.5L6.5128 12.44C6.7335 14.13 7.5075 15.66 8.6689 16.68C10.6429 18.43 13.3571 18.43 15.331 16.68C16.4925 15.66 17.2665 14.13 17.4873 12.44L18 8.5M12 11V14\"/>\n</svg>\n";
+
+  private dataUri(): string {
+    let resolvedColor: string = '#000000';
+    try {
+      resolvedColor = ColorMetrics.resourceColor(this.iconColor).color;
+    } catch (error) {
+      resolvedColor = '#000000';
+    }
+    const colorSvg: string = this.svg.replace(/currentColor/g, resolvedColor);
+    const bytes: Uint8Array = util.TextEncoder.create('utf-8').encodeInto(colorSvg);
+    const encoded: string = new util.Base64Helper().encodeToStringSync(bytes);
+    return 'data:image/svg+xml;base64,' + encoded;
+  }
+
+  build() {
+    Stack() {
+      Image(this.dataUri())
+        .width(this.iconSize)
+        .height(this.iconSize)
+        .objectFit(ImageFit.Contain)
+    }
+    .width(this.iconSize)
+    .height(this.iconSize)
+  }
+}

@@ -1,0 +1,33 @@
+import { ColorMetrics } from '@kit.ArkUI';
+import util from '@ohos.util';
+/** Keyline Icons rounded stroke icon: binoculars. */
+@ComponentV2
+export struct BinocularsIcon {
+  @Param iconSize: number = 24;
+  @Param iconColor: ResourceColor = Color.Black;
+  private readonly svg: string = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M5 8L4.8198 8C4.3431 8 3.9327 8.3365 3.8392 8.8039L2.0194 17.9029C2.0065 17.9675 2 18.0332 2 18.099L2 19C2 19.5523 2.4477 20 3 20L6.7273 20C6.8779 20 7 19.8779 7 19.7273C7 18.221 8.221 17 9.7273 17C9.8779 17 10 16.8779 10 16.7273L10 9C10 8.4477 9.5523 8 9 8M5 8L5 5C5 4.4477 5.4477 4 6 4L8 4C8.5523 4 9 4.4477 9 5L9 8M5 8L9 8M19 8L19.1802 8C19.6569 8 20.0673 8.3365 20.1608 8.8039L21.9806 17.9029C21.9935 17.9675 22 18.0332 22 18.099L22 19C22 19.5523 21.5523 20 21 20L17.2727 20C17.1221 20 17 19.8779 17 19.7273C17 18.221 15.779 17 14.2727 17C14.1221 17 14 16.8779 14 16.7273L14 9C14 8.4477 14.4477 8 15 8M19 8L19 5C19 4.4477 18.5523 4 18 4L16 4C15.4477 4 15 4.4477 15 5L15 8M19 8L15 8M10 10L14 10M14 14L10 14\" fill=\"none\"/>\n</svg>\n";
+
+  private dataUri(): string {
+    let resolvedColor: string = '#000000';
+    try {
+      resolvedColor = ColorMetrics.resourceColor(this.iconColor).color;
+    } catch (error) {
+      resolvedColor = '#000000';
+    }
+    const colorSvg: string = this.svg.replace(/currentColor/g, resolvedColor);
+    const bytes: Uint8Array = util.TextEncoder.create('utf-8').encodeInto(colorSvg);
+    const encoded: string = new util.Base64Helper().encodeToStringSync(bytes);
+    return 'data:image/svg+xml;base64,' + encoded;
+  }
+
+  build() {
+    Stack() {
+      Image(this.dataUri())
+        .width(this.iconSize)
+        .height(this.iconSize)
+        .objectFit(ImageFit.Contain)
+    }
+    .width(this.iconSize)
+    .height(this.iconSize)
+  }
+}
