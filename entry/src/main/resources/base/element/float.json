@@ -385,6 +385,10 @@
       "value": "32"
     },
     {
+      "name": "ui_control_librarySourceWidth",
+      "value": "160"
+    },
+    {
       "name": "ui_control_taskSourceWidth",
       "value": "136"
     }

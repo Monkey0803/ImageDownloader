@@ -4,7 +4,7 @@ import { Control, Palette, Space } from '../theme/Tokens';
 import { SCREEN_INSETS, ScreenMetrics } from '../theme/Metrics';
 import { AppMenu } from './AppMenu';
 import { AppSearch } from './AppSearch';
-import { SettingSelect } from './Widgets';
+import { SettingSelect, SOURCE_MENU_ITEM_MODIFIER } from './Widgets';
 import { Glyph } from './Icons';
 import { MenuItemSpec, MenuSpec } from './MenuSpec';
 
@@ -51,6 +51,7 @@ export struct TasksTitleBar {
           selectedIndex: this.tasks.selectedCollectionIndex,
           label: this.tasks.selectedCollectionName,
           selectWidth: Control.taskSourceWidth,
+          menuItemModifier: SOURCE_MENU_ITEM_MODIFIER,
           useImmersiveMaterial: this.immersiveMaterial(),
           onPick: (index: number): void => {
             this.getUIContext().getFocusController().clearFocus();

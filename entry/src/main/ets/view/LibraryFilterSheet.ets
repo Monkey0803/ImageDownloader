@@ -1,10 +1,10 @@
+import { LengthMetrics } from '@kit.ArkUI';
 import { TransparentGlass } from '../theme/TransparentGlass';
 import { LibraryViewModel } from '../viewmodel/LibraryViewModel';
 import { CollectionSummary } from '../service/CollectionGroups';
 import { Control, Font, Palette, Radius, Space } from '../theme/Tokens';
-import { PillButton, SettingSelect } from './Widgets';
+import { PillButton, SettingSelect, SOURCE_MENU_ITEM_MODIFIER } from './Widgets';
 import { AppSegmentButton, segmentCapsuleWidth } from './AppSegmentButton';
-import { AppSearch } from './AppSearch';
 import { Glyph } from './Icons';
 
 const SORT_IDS: string[] = ['newest', 'name', 'size'];
@@ -15,7 +15,6 @@ const FORMAT_LABELS: string[] = ['全部格式', 'JPEG', 'PNG', 'GIF', 'WebP', '
 const FORMAT_OPTIONS: SelectOption[] = FORMAT_LABELS.map((label: string): SelectOption => ({ value: label }));
 const SEARCH_SCOPES: string[] = ['all', 'name', 'text', 'tags'];
 const SEARCH_LABELS: string[] = ['全部', '文件名', '图片文字', '标签'];
-const LAYOUT_LABELS: string[] = ['瀑布流', '三列方形'];
 
 /** 图库的次级筛选项；搜索关键词仍留在首页。 */
 @ComponentV2
@@ -114,6 +113,9 @@ export struct LibraryFilterSheet {
             : this.library.collections.findIndex((group: CollectionSummary): boolean =>
               group.id === this.library.collectionFilter) + 1,
           label: this.selectedCollectionLabel(),
+          selectWidth: Control.librarySourceWidth,
+          menuWidthMode: OptionWidthMode.FIT_TRIGGER,
+          menuItemModifier: SOURCE_MENU_ITEM_MODIFIER,
           onPick: (index: number): void => {
             this.library.collectionFilter = index === 0 ? '*' : this.library.collections[index - 1].id;
           }
@@ -140,31 +142,21 @@ export struct LibraryFilterSheet {
             this.library.searchScope = SEARCH_SCOPES[index];
           }
         })
+      }
 
-        AppSearch({ placeholder: '按来源网页搜索', text: this.library.sourceQuery,
-          useImmersiveMaterial: true,
-          onChange: (value: string): void => { this.library.sourceQuery = value; } })
-        AppSearch({ placeholder: '按标签筛选', text: this.library.tagFilter,
-          useImmersiveMaterial: true,
-          onChange: (value: string): void => { this.library.tagFilter = value; } })
-
-        Column({ space: Space.s12 }) {
+      Flex({ wrap: FlexWrap.Wrap,
+        justifyContent: this.library.isZips() ? FlexAlign.End : FlexAlign.SpaceBetween,
+        alignItems: ItemAlign.Center,
+        space: { main: LengthMetrics.vp(Space.s8), cross: LengthMetrics.vp(Space.s8) } }) {
+        if (!this.library.isZips()) {
           PillButton({ label: this.library.favoritesOnly ? '仅收藏 ✓' : '仅收藏', small: true,
             variant: this.library.favoritesOnly ? 'primary' : 'ghost',
             onAction: (): void => { this.library.favoritesOnly = !this.library.favoritesOnly; } })
-          AppSegmentButton({
-            labels: LAYOUT_LABELS,
-            selectedIndex: this.library.squareTiles() ? 1 : 0,
-            config: { dense: true, width: segmentCapsuleWidth(LAYOUT_LABELS, Font.aux, Space.s12) },
-            onSelectedIndexChange: (index: number): void => {
-              this.library.setGridStyle(index === 0 ? 'masonry' : 'square');
-            }
-          })
-        }.width('100%')
+        }
+        PillButton({ label: '重置筛选', small: true, variant: 'ghost',
+          onAction: (): void => { this.library.resetOptions(); } })
       }
-
-      PillButton({ label: '重置筛选', small: true, variant: 'ghost',
-        onAction: (): void => { this.library.resetOptions(); } })
+      .width('100%')
     }.width('100%').alignItems(HorizontalAlign.Start)
   }
 }

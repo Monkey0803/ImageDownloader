@@ -60,6 +60,35 @@ export const MODE_OPTIONS: SegmentOption[] = [
 export const LIBRARY_LABELS: string[] = LIBRARY_OPTIONS.map((option: SegmentOption): string => option.label);
 export const MODE_LABELS: string[] = MODE_OPTIONS.map((option: SegmentOption): string => option.label);
 
+/** 来源分组菜单项：单行长英文按字符省略，使用菜单项的完整文字区域。 */
+class SourceMenuItemModifier implements ContentModifier<MenuItemConfiguration> {
+  applyContent(): WrappedBuilder<[MenuItemConfiguration]> {
+    return wrapBuilder(sourceMenuItem);
+  }
+}
+
+@Builder
+function sourceMenuItem(item: MenuItemConfiguration) {
+  Row() {
+    Text(item.value)
+      .fontSize(Font.body)
+      .fontColor(item.selected ? Palette.brand : Palette.fontPrimary)
+      .maxLines(1)
+      .wordBreak(WordBreak.BREAK_ALL)
+      .textOverflow({ overflow: TextOverflow.Ellipsis })
+      .layoutWeight(1)
+  }
+  .width('100%')
+  .constraintSize({ minHeight: Control.row })
+  .padding({ left: Space.s12, right: Space.s12 })
+  .backgroundColor(item.selected ? Palette.selectOnBg : Color.Transparent)
+  .borderRadius(Radius.r8)
+  .accessibilityText(item.value.toString())
+  .onClick((): void => { item.triggerSelect(item.index, item.value.toString()); })
+}
+
+export const SOURCE_MENU_ITEM_MODIFIER: ContentModifier<MenuItemConfiguration> = new SourceMenuItemModifier();
+
 /**
  * 设置行右侧的「当前值 + 下拉」控件：收起时是一枚显示当前档位的胶囊，点开是选项菜单。
  *
@@ -76,6 +105,10 @@ export struct SettingSelect {
   @Param menuMaxHeight: number = 0;
   /** 固定收起宽度；0 时按内容自适应。 */
   @Param selectWidth: number = 0;
+  /** 下拉菜单宽度模式；未设置时沿用系统默认行为。 */
+  @Param menuWidthMode: OptionWidthMode | undefined = undefined;
+  /** 自定义菜单项内容；仅用于需要完整利用菜单文字区域的下拉控件。 */
+  @Param menuItemModifier: ContentModifier<MenuItemConfiguration> | undefined = undefined;
   /**
    * 是否使用组件级沉浸材质。
    *
@@ -133,6 +166,8 @@ export struct SettingSelect {
       // 更深的选项块，行与行之间还夹着两条没盖住的浅线（模拟器实测）。透明才是浅色那种
       // 「一片底色、只有选中项有药丸」的观感。
       .optionBgColor(Color.Transparent)
+      .optionWidth(this.menuWidthMode)
+      .menuItemContentModifier(this.menuItemModifier)
       .optionHeight(this.menuMaxHeight)
       .menuBackgroundColor(Palette.card)
       .backgroundColor(this.materialOn() ? Color.Transparent : Palette.cardSunken)
