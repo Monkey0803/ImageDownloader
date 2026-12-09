@@ -84,7 +84,7 @@ export struct BatchPagePanel {
 
   @Builder
   private editorContent() {
-    Scroll() {
+    Scroll(this.discover.batchScrollController()) {
       Column({ space: Space.s16 }) {
         Column() {
           TextArea({ placeholder: '每行一条图片直链或网页 URL', text: this.discover.batchText })
@@ -374,7 +374,7 @@ export struct BatchPagePanel {
 
   @Builder
   private reviewContent() {
-    List({ space: Space.s12 }) {
+    List({ space: Space.s12, scroller: this.discover.batchScrollController() }) {
       ListItem() { this.reviewSummaryCard() }
       ListItem() { this.reviewExportCard() }
       ListItem() {

@@ -100,6 +100,8 @@ export class DiscoverViewModel {
   /** 直链结果显示时，忽略旧 Web 页晚到的导航/扫描回调。 */
   private directLinkActive: boolean = false;
   private scroller: Scroller = new Scroller();
+  /** 批量解析目的地独立滚动状态，供 HDS 标题栏同步滚动态材质。 */
+  private batchScroller: Scroller = new Scroller();
   private scanner: PageScanner = new PageScanner();
   private preview: AuthenticatedPreview = new AuthenticatedPreview();
   /** 预览的浏览顺序与相邻预取队列；只预取上一张 / 下一张，当前张优先。 */
@@ -864,6 +866,10 @@ export class DiscoverViewModel {
 
   scrollController(): Scroller {
     return this.scroller;
+  }
+
+  batchScrollController(): Scroller {
+    return this.batchScroller;
   }
 
   // ------------------------------------------------------------------ 返回顶部

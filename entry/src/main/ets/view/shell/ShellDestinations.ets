@@ -380,7 +380,10 @@ export struct BatchPageDestination {
     }
     .titleBar({ avoidLayoutSafeArea: false, enableComponentSafeArea: true,
       style: shellTitleStyle(this.plan, this.settings, this.peeking),
-      content: { stackBuilder: (): void => { this.batchTitleActions(); } } })
+      content: { title: { mainTitle: this.peeking
+        ? $r('app.string.privacy_title_hidden') : '批量解析' },
+        stackBuilder: (): void => { this.batchTitleActions(); } } })
+    .bindToScrollable([this.discover.batchScrollController()])
     .toolbarConfiguration(this.batchToolbar)
     .hideToolBar(this.peeking)
     .onBackPressed((): boolean => {
