@@ -38,7 +38,9 @@ const pages = {
   '/two': '<title>BatchFixtureTwo</title><img src="/b.png" width="240"><img src="/a.png?sign=one" width="240">',
   '/login.html': '<title>请先登录</title><h1>请先登录</h1><p>Fixture login interception</p>',
   '/empty.html': '<title>BatchFixtureEmpty</title><p>No images</p>',
-  '/recovery.html': '<title>RecoveryFixture</title><img src="/a.png"><img src="/flaky.png">'
+  '/recovery.html': '<title>RecoveryFixture</title><img src="/a.png"><img src="/flaky.png">',
+  '/auth-recovery.html': '<title>AuthRecoveryFixture</title><a href="/fixture-login">登录</a>'
+    + '<img src="/auth-image.png">'
 };
 const slowResponses = new Set();
 const server = http.createServer((req, res) => {
@@ -59,6 +61,18 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/recover') {
     flakyReady = true;
     res.writeHead(200); return res.end('ready');
+  }
+  if (url.pathname === '/fixture-login') {
+    res.writeHead(302, { 'Set-Cookie': 'fixture_session=ready; Path=/; SameSite=Lax',
+      Location: '/auth-recovery.html' }); return res.end();
+  }
+  if (url.pathname === '/auth-image.png') {
+    if (!String(req.headers.cookie || '').includes('fixture_session=ready')) {
+      res.writeHead(403, { 'Content-Type': 'text/plain' }); return res.end('login required');
+    }
+    const body = pictures['/protected.png'];
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': body.length });
+    return res.end(req.method === 'HEAD' ? undefined : body);
   }
   if (url.pathname === '/flaky.png' && !flakyReady) {
     res.writeHead(503, { 'Content-Type': 'text/plain' }); return res.end('temporary failure');

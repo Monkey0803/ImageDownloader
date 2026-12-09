@@ -1160,7 +1160,7 @@ export class DownloadStore {
         item.etaSeconds = 0;
         DownloadStore.progressSamples.delete(item.id);
       }
-      // 等待态分原因：仅 Wi-Fi 策略下多半是等网络；否则是系统资源或自动重试。
+      // 系统未提供 WAITING 原因；仅 Wi-Fi 策略可提示其网络限制，其余保持未知。
       item.waitReason = nextStatus === 'waiting' ? DownloadStore.waitReasonOf(item, progress.state) : '';
       item.processed = progress.processed;
       item.total = progress.sizes.length > 0 ? progress.sizes[0] : 0;
@@ -1223,7 +1223,7 @@ export class DownloadStore {
     });
     task.on('failed', (): void => {
       if (DownloadStore.acceptsAgentEvent(item, task.tid)) {
-        DownloadStore.fail(item, '下载失败，请检查链接或登录状态');
+        DownloadStore.fail(item, '网络连接中断或系统下载失败');
       }
     });
   }
@@ -1247,15 +1247,15 @@ export class DownloadStore {
   }
 
   /**
-   * 系统 WAITING 的具体原因。
+   * 系统 WAITING 的提示线索。
    *
-   * 平台只给一个 WAITING，不区分「等 Wi-Fi」「资源不足」；这里按当前策略保守推断：
-   * 仅 Wi-Fi 且本任务没有获批使用移动网络时，最可能的原因就是网络条件不匹配。
+   * 平台只给一个 WAITING，不区分网络与资源；仅 Wi-Fi 任务标记策略限制，
+   * 其他任务不推断为资源不足。旧状态中的 resource 由界面显示为通用等待说明。
    */
   static waitReasonOf(item: DownloadItem, state: request.agent.State): string {
     if (state === request.agent.State.RETRYING) { return 'retry'; }
     if (DownloadStore.wifiOnly && !item.forceAnyNetwork) { return 'wifi'; }
-    return 'resource';
+    return '';
   }
 
   /** 系统等待网络或资源时暂停测速；手动暂停由用户继续，不被迟到的进度回调覆盖。 */

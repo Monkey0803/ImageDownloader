@@ -772,6 +772,19 @@ caseTest('task status filter ignores hidden cards but retains failures', () => {
   assert.deepEqual(vm.settled.map(x => x.id), ['failed']);
 });
 
+caseTest('agent failure without HTTP response gets a network retry', () => {
+  const { failureKindOf } = load(ets('model/Models'));
+  const { DownloadRetryPolicy } = load(ets('service/DownloadRetryPolicy'));
+  const item = { status: 'running', error: '网络连接中断或系统下载失败', attempts: 0, batchId: '' };
+  assert.equal(failureKindOf(item.error), 'network');
+  assert.equal(DownloadRetryPolicy.automatic(item), true);
+  item.attempts = 1;
+  assert.equal(DownloadRetryPolicy.automatic(item), false);
+  item.error = 'HTTP 403';
+  item.attempts = 0;
+  assert.equal(DownloadRetryPolicy.automatic(item), false);
+});
+
 caseTest('retry all failures respects source filter and skips changed records', () => {
   const same = { id: 'same', origin: 'download', collectionId: 'source-a', batchId: '',
     status: 'failed', taskHidden: false, error: 'HTTP 403' };
@@ -800,6 +813,14 @@ caseTest('retry all failures respects source filter and skips changed records', 
   vm.setCollectionFilter('source-a');
   assert.equal(vm.failureSummary.includes('登录或权限 1'), true);
   assert.equal(vm.failureSummary.includes('链接失效 1'), true);
+  same.error = '保存下载文件失败：空间不足';
+  vm.sync();
+  assert.equal(vm.failureSummary.includes('存储或权限 1'), true);
+  same.error = 'HTTP 503';
+  vm.sync();
+  assert.equal(vm.failureSummary.includes('服务器 1'), true);
+  same.error = 'HTTP 403';
+  vm.sync();
   vm.retryAllFailed();
   assert.deepEqual(calls.slice(0, 2), ['zip', 'same']);
   assert.equal(calls[2], '已重试 2 项，跳过 1 项');

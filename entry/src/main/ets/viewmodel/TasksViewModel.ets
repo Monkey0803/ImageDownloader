@@ -383,10 +383,12 @@ export class TasksViewModel {
   }
 
   private failureKind(error: string): string {
-    const value: string = (error || '').toLowerCase();
-    if (/\b(401|403)\b|登录|权限|cookie|unauthorized|forbidden/.test(value)) { return '登录或权限'; }
-    if (/\b(404|410)\b|链接|失效|not found/.test(value)) { return '链接失效'; }
-    if (/网络|超时|连接|dns|timeout|network|socket/.test(value)) { return '网络'; }
+    const kind: string = failureKindOf(error);
+    if (kind === 'auth') { return '登录或权限'; }
+    if (kind === 'missing') { return '链接失效'; }
+    if (kind === 'network') { return '网络'; }
+    if (kind === 'storage') { return '存储或权限'; }
+    if (kind === 'server') { return '服务器'; }
     return '其他';
   }
 
@@ -431,7 +433,7 @@ export class TasksViewModel {
       + ' · 失败 ' + failed.toString();
     this.syncProgress();
     const parts: string[] = [];
-    for (const kind of ['登录或权限', '链接失效', '网络', '其他']) {
+    for (const kind of ['登录或权限', '链接失效', '网络', '存储或权限', '服务器', '其他']) {
       const count: number = reasons.get(kind) ?? 0;
       if (count > 0) { parts.push(kind + ' ' + count.toString()); }
     }

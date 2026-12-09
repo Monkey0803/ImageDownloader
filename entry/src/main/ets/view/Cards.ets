@@ -352,10 +352,9 @@ export struct TaskCard {
     if (this.task.status === 'waiting') {
       const progress: string = formatBytes(this.task.processed)
         + (this.task.total > 0 ? ' / ' + formatBytes(this.task.total) : '');
-      if (this.task.waitReason === 'wifi') { return '等待 Wi-Fi · ' + progress; }
+      if (this.task.waitReason === 'wifi') { return '仅 Wi-Fi 下载等待中 · ' + progress; }
       if (this.task.waitReason === 'retry') { return '等待自动重试 · ' + progress; }
-      if (this.task.waitReason === 'resource') { return '等待系统资源 · ' + progress; }
-      return '等待网络或系统资源 · ' + progress;
+      return '等待网络或系统资源，恢复后自动继续 · ' + progress;
     }
     if (this.task.status === 'paused') {
       return '已暂停 · ' + formatBytes(this.task.processed) + ' / ' + formatBytes(this.task.total);
@@ -376,6 +375,19 @@ export struct TaskCard {
   /** Delivery 的默认说明与 meta 重复，任务卡不再重复一遍。 */
   private receiptText(): string {
     return this.task.receipt.message === '原件保存在应用内' ? '' : this.task.receipt.message;
+  }
+
+  private failureAdvice(): string {
+    if (this.task.status !== 'failed') { return ''; }
+    const kind: string = failureKindOf(this.task.error);
+    if (kind === 'auth') { return this.task.sourcePage.startsWith('http')
+      ? '请到来源页检查登录或防盗链，再点重试' : '请检查图片网站的登录或访问限制，再点重试'; }
+    if (kind === 'missing') { return this.task.sourcePage.startsWith('http')
+      ? '请到来源页检查图片链接，再点重试' : '请检查图片链接，再点重试'; }
+    if (kind === 'network') { return '请检查网络连接，再点重试'; }
+    if (kind === 'storage') { return '请检查下载位置与可用空间，再点重试'; }
+    if (kind === 'server') { return '服务器暂时不可用，请稍后重试'; }
+    return '请检查来源与下载设置，再点重试';
   }
 
   /** 把回执说明收成一行，避免每张完成卡多出一行固定文案。 */
@@ -509,6 +521,13 @@ export struct TaskCard {
       }
 
       this.infoRow(this.meta())
+      if (this.task.status === 'failed') {
+        Text(this.failureAdvice())
+          .fontSize(Font.caption)
+          .lineHeight(Font.captionLine)
+          .fontColor(Palette.fontSecondary)
+          .width('100%')
+      }
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
