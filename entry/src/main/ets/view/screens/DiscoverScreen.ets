@@ -107,12 +107,6 @@ export struct DiscoverScreen {
         accessibilityLabel: '收藏与历史',
         onAction: (): void => { this.discover.browserPanel = 'history'; }
       })
-      IconButton({ glyph: 'list', glyphSize: 18, plain: true,
-        accessibilityLabel: '批量链接',
-        onAction: (): void => {
-          this.discover.setBatchPanel(true);
-        }
-      }).id('batch-link-entry')
     }
     }
     .width('100%')

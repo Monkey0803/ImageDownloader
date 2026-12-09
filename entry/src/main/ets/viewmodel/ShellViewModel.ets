@@ -1,10 +1,9 @@
 import { common } from '@kit.AbilityKit';
 import { hdsMaterial, HdsTabsController } from '@kit.UIDesignKit';
-import { DownloadItem, PictureItem } from '../model/Models';
-import { BatchPreviewRequest } from '../model/BatchPreviewRequest';
+import { DownloadItem } from '../model/Models';
 import { PREVIEW_LIFECYCLE } from '../model/PreviewLifecycle';
 import { PreviewOverlayState } from '../model/PreviewOverlayState';
-import { ROUTE_BATCH_PAGE, ROUTE_BATCH_PREVIEW, ROUTE_DISCOVER_PREVIEW, ROUTE_EDITOR,
+import { ROUTE_DISCOVER_PREVIEW, ROUTE_EDITOR,
   ROUTE_RESULTS, ROUTE_VIEWER, TAB_DISCOVER, TAB_LIBRARY, TAB_SETTINGS, TAB_TASKS,
   settingsRouteTitle } from '../model/Navigation';
 import { DownloadStore, StoreNotice } from '../service/DownloadStore';
@@ -72,7 +71,6 @@ export class ShellViewModel {
   @Trace currentDestination: string = '';
   @Trace viewerRequest: ViewerRequest = {};
   @Trace editorId: string = '';
-  @Trace batchPreviewRequest: BatchPreviewRequest | undefined = undefined;
   private viewerBack: () => boolean = (): boolean => false;
   private editorBack: () => boolean = (): boolean => true;
   private ui: UIContext | undefined = undefined;
@@ -161,18 +159,10 @@ export class ShellViewModel {
       if (!this.viewerBack()) { this.popRoute(); }
       return true;
     }
-    if (this.topRoute() === ROUTE_BATCH_PREVIEW) { this.popRoute(); return true; }
     if (this.topRoute() === ROUTE_DISCOVER_PREVIEW) {
       if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); return true; }
       if (this.previewPanels.dismissTop()) { return true; }
       this.closeDiscoverPreview();
-      return true;
-    }
-    if (this.topRoute() === ROUTE_BATCH_PAGE) {
-      if (this.discover.reviewKind.length > 0) { this.discover.closeReview(); }
-      else if (this.discover.batchHandling) { this.discover.finishBatchHandling(); }
-      else if (this.discover.batchStage === 'review') { this.discover.cancelBatchReview(); }
-      else { this.discover.setBatchPanel(false); }
       return true;
     }
     if (this.topRoute() === ROUTE_RESULTS) {
@@ -219,16 +209,6 @@ export class ShellViewModel {
     this.syncNoticeDialog();
   }
 
-  @Monitor('discover.batchOpen')
-  batchRouteChanged(monitor: IMonitor): void {
-    if (this.discover.batchOpen && !this.hasRoute(ROUTE_BATCH_PAGE)) {
-      this.pushRoute(ROUTE_BATCH_PAGE);
-    } else if (!this.discover.batchOpen && this.hasRoute(ROUTE_BATCH_PAGE)) {
-      while (this.topRoute() !== ROUTE_BATCH_PAGE && this.stack.size() > 0) { this.popRoute(); }
-      if (this.topRoute() === ROUTE_BATCH_PAGE) { this.popRoute(); }
-    }
-  }
-
   @Monitor('device.peeking')
   peekingChanged(monitor: IMonitor): void {
     if (this.device.peeking) {
@@ -269,7 +249,6 @@ export class ShellViewModel {
     if (leaving === ROUTE_RESULTS) { this.resultsFiltersOpen = false; }
     if (this.stack.size() > 0) { this.stack.pop(); }
     if (settingsRouteTitle(leaving).length > 0) { this.settingsRevision++; }
-    if (leaving === ROUTE_BATCH_PREVIEW) { this.batchPreviewRequest = undefined; }
     if (leaving === ROUTE_DISCOVER_PREVIEW) {
       this.previewPanels.reset();
       this.previewOpen = false;
@@ -288,7 +267,6 @@ export class ShellViewModel {
     // 从地址栏进入结果页时先结束输入，避免新标题栏搜索继承焦点并自动弹键盘。
     this.clearFocus();
     this.discover.browserPanel = '';
-    if (this.topRoute() === ROUTE_BATCH_PAGE) { this.popRoute(); }
     while (this.hasRoute(ROUTE_RESULTS) && this.topRoute() !== ROUTE_RESULTS) { this.popRoute(); }
     while (this.stack.size() > 0 && !this.hasRoute(ROUTE_RESULTS)) { this.popRoute(); }
     if (!this.hasRoute(ROUTE_RESULTS)) { this.pushRoute(ROUTE_RESULTS); }
@@ -384,18 +362,6 @@ export class ShellViewModel {
     if (this.topRoute() === ROUTE_DISCOVER_PREVIEW) { this.popRoute(); }
   }
 
-  openBatchPreview(pictures: PictureItem[], startId: string, referer: string): void {
-    // 预览期间不需要后台 Web 继续解析；先停止两路页面引擎，避免 ArkWeb 主线程任务
-    // 与 4K 原图预览同时抢占主线程。返回后可在批量页重试被中断的来源。
-    this.discover.stopBatchPages();
-    const request: BatchPreviewRequest = new BatchPreviewRequest();
-    request.pictures = pictures.slice();
-    request.startId = startId;
-    request.referer = referer;
-    this.batchPreviewRequest = request;
-    this.pushRoute(ROUTE_BATCH_PREVIEW);
-  }
-
   bindViewerBack(handler: () => boolean): void { this.viewerBack = handler; }
 
   bindEditorBack(handler: () => boolean): void { this.editorBack = handler; }
@@ -489,7 +455,6 @@ export class ShellViewModel {
   selectTab(index: number, fromTabs: boolean = false): void {
     if (index < TAB_DISCOVER || index > TAB_SETTINGS) { return; }
     if (index !== this.currentTab && this.stack.size() > 0) {
-      if (this.discover.batchOpen) { this.discover.setBatchPanel(false); }
       this.showBrowser();
     }
     if (this.currentTab !== index) {

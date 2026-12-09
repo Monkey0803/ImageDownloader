@@ -2,9 +2,8 @@ import { LengthMetrics } from '@kit.ArkUI';
 import { BottomBuilderShowType, HdsNavigation, HdsNavigationTitleBarOptions,
   HdsNavigationTitleMode } from '@kit.UIDesignKit';
 import { PREVIEW_LIFECYCLE } from '../../model/PreviewLifecycle';
-import { PictureItem } from '../../model/Models';
-import { ROUTE_BATCH_PAGE, ROUTE_BATCH_PREVIEW, ROUTE_DISCOVER_PREVIEW, ROUTE_EDITOR,
-  ROUTE_RESULTS, ROUTE_VIEWER, TAB_DISCOVER, TAB_LIBRARY, TAB_TASKS,
+import { ROUTE_DISCOVER_PREVIEW, ROUTE_EDITOR, ROUTE_RESULTS, ROUTE_VIEWER,
+  TAB_DISCOVER, TAB_LIBRARY, TAB_TASKS,
   settingsRouteTitle } from '../../model/Navigation';
 import { appLock } from '../../service/AppLockService';
 import { ShellViewModel } from '../../viewmodel/ShellViewModel';
@@ -18,8 +17,7 @@ import { RootMainTitle } from './RootTitles';
 import { ShellTabs } from './ShellTabs';
 import { ShellOverlays } from './ShellOverlays';
 import { shellTitleStyle } from './ShellStyle';
-import { BatchPageDestination, BatchPreviewDestination, DiscoverPreviewDestination,
-  EditorDestination, ResultsDestination, SettingsRouteDestination,
+import { DiscoverPreviewDestination, EditorDestination, ResultsDestination, SettingsRouteDestination,
   ViewerDestination } from './ShellDestinations';
 
 /**
@@ -107,9 +105,6 @@ export struct ShellRoot {
         tasks: this.shell.tasks, scroller: this.shell.settingsDetailScroller, category: name,
         plan: this.shell.shellPlan(), peeking: this.shell.device.peeking,
         onClose: (): void => { this.shell.popRoute(); } })
-    } else if (name === ROUTE_BATCH_PREVIEW) {
-      BatchPreviewDestination({ request: this.shell.batchPreviewRequest,
-        onClose: (): void => { this.shell.popRoute(); } })
     } else if (name === ROUTE_RESULTS) {
       ResultsDestination({ discover: this.shell.discover, device: this.shell.device,
         settings: this.shell.settings, plan: this.shell.shellPlan(),
@@ -140,14 +135,6 @@ export struct ShellRoot {
       EditorDestination({ editorId: this.shell.editorId,
         onBindBack: (handler: () => boolean): void => { this.shell.bindEditorBack(handler); },
         onClose: (): void => { this.shell.popRoute(); } })
-    } else if (name === ROUTE_BATCH_PAGE) {
-      BatchPageDestination({ discover: this.shell.discover, device: this.shell.device,
-        settings: this.shell.settings, plan: this.shell.shellPlan(),
-        peeking: this.shell.device.peeking,
-        active: this.shell.currentDestination === ROUTE_BATCH_PAGE,
-        onOpenPreview: (pictures: PictureItem[], startId: string, referer: string): void => {
-          this.shell.openBatchPreview(pictures, startId, referer);
-        } })
     }
   }
 

@@ -100,8 +100,6 @@ export class DiscoverViewModel {
   /** 直链结果显示时，忽略旧 Web 页晚到的导航/扫描回调。 */
   private directLinkActive: boolean = false;
   private scroller: Scroller = new Scroller();
-  /** 批量解析目的地独立滚动状态，供 HDS 标题栏同步滚动态材质。 */
-  private batchScroller: Scroller = new Scroller();
   private scanner: PageScanner = new PageScanner();
   private preview: AuthenticatedPreview = new AuthenticatedPreview();
   /** 预览的浏览顺序与相邻预取队列；只预取上一张 / 下一张，当前张优先。 */
@@ -175,7 +173,6 @@ export class DiscoverViewModel {
   private reviewGeneration: number = 0;
   @Trace downloadSnapshot: DownloadItem[] = [];
   @Trace quickFilter: string = '';
-  @Trace batchOpen: boolean = false;
   @Trace batchText: string = '';
   @Trace batchProbing: boolean = false;
   @Trace batchProbeDone: number = 0;
@@ -868,10 +865,6 @@ export class DiscoverViewModel {
     return this.scroller;
   }
 
-  batchScrollController(): Scroller {
-    return this.batchScroller;
-  }
-
   // ------------------------------------------------------------------ 返回顶部
 
   /**
@@ -921,20 +914,6 @@ export class DiscoverViewModel {
     this.visit();
   }
 
-  async pasteBatch(): Promise<void> {
-    try {
-      const text: string = await Clipboard.readText();
-      if (text.trim().length === 0) {
-        this.ui.say('剪贴板为空');
-        return;
-      }
-      this.setBatchText(text);
-      this.setBatchPanel(true);
-    } catch (error) {
-      this.ui.say(Clipboard.readProblemMessage(error));
-    }
-  }
-
   pasteAuthorizationFailed(code: number): void {
     console.error('paste button authorization failed, code=' + code.toString());
     this.ui.say('无法获取剪贴板临时授权，请重试或手动输入');
@@ -949,22 +928,6 @@ export class DiscoverViewModel {
     this.batchReviewZip = false;
     this.cancelBatchProbe();
     this.batchProbeNote = '';
-  }
-
-  setBatchPanel(open: boolean): void {
-    if (open) {
-      // 批量页每次打开都会新建 Web 组件；控制器已随上一页解绑，必须换一组新的解析器。
-      // 页面已经打开时（例如页内「粘贴多条」）不能换，否则新控制器与已挂载的 Web 对不上。
-      if (!this.batchOpen) { this.resetBatchResolvers(); }
-    } else {
-      this.cancelBatchPages(); this.batchGroups = [];
-      this.cancelBatchProbe();
-      this.batchStage = 'edit';
-      this.batchReview = new BatchLinkReport();
-      this.batchReviewZip = false;
-      this.batchProbeNote = '';
-    }
-    this.batchOpen = open;
   }
 
   async startBatchCheck(): Promise<void> {
@@ -1053,7 +1016,6 @@ export class DiscoverViewModel {
     this.batchReview = new BatchLinkReport();
     this.batchReviewZip = false;
     this.batchProbeNote = '';
-    this.batchOpen = false;
     this.ui.switchTab(TAB_TASKS);
     this.ui.say('已加入 ' + added.toString() + ' 张图片'
       + (skipped > 0 ? '，跳过 ' + skipped.toString() + ' 张重复图片' : ''));
@@ -1445,7 +1407,6 @@ export class DiscoverViewModel {
       input = 'https://' + input;
     }
     this.address = input;
-    this.setBatchPanel(false);
     this.pageUrl = input;
     this.selectionOnly = false;
     this.pictures = [];
