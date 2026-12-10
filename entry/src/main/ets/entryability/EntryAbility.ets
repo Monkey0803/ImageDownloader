@@ -54,6 +54,7 @@ export default class EntryAbility extends UIAbility {
       webview.WebviewController.initializeWebEngine();
       webview.WebviewController.setWebDebuggingAccess(false);
       SiteSession.sweepTransient();
+      SiteSession.restoreXSession();
     } catch (err) {
       hilog.error(DOMAIN, 'testTag', 'Failed to initialize web engine. Cause: %{public}s', JSON.stringify(err));
     }
@@ -90,6 +91,7 @@ export default class EntryAbility extends UIAbility {
     // 页面已经不在了，但商店里可能还挂着「待存相册」的防抖定时器与合并写盘的定时器：
     // 前者会在别的应用上弹系统确认框，后者会让最后一次进度没落盘。
     DownloadStore.shutdown();
+    SiteSession.flushCookies();
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onDestroy');
   }
 
@@ -162,7 +164,9 @@ export default class EntryAbility extends UIAbility {
     PREVIEW_LIFECYCLE.setForeground(false);
     PreviewReadingStore.flush();
     DownloadStore.setForeground(false);
-    SiteSession.flushCookies();
+    if (!SiteSession.flushCookies()) {
+      hilog.error(DOMAIN, 'testTag', 'Failed to persist ArkWeb cookies on background');
+    }
     // Ability has back to background
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onBackground');
   }

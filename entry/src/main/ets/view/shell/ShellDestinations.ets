@@ -34,6 +34,7 @@ export struct SettingsRouteDestination {
   @Require @Param settings: SettingsViewModel;
   @Require @Param device: DeviceViewModel;
   @Require @Param tasks: TasksViewModel;
+  @Require @Param discover: DiscoverViewModel;
   @Require @Param scroller: Scroller;
   @Param category: string = '';
   @Require @Param plan: HdsShellPlan;
@@ -43,7 +44,7 @@ export struct SettingsRouteDestination {
   build() {
     HdsNavDestination() {
       Stack() {
-        SettingsScreen({ settings: this.settings, device: this.device, tasks: this.tasks,
+        SettingsScreen({ settings: this.settings, device: this.device, tasks: this.tasks, discover: this.discover,
           scroller: this.scroller, category: this.category })
         if (this.peeking) { PrivacyVeil({ device: this.device }) }
       }.width('100%').height('100%')

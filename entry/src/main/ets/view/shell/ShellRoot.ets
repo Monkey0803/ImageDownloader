@@ -102,7 +102,8 @@ export struct ShellRoot {
   private pageMap(name: string) {
     if (settingsRouteTitle(name).length > 0) {
       SettingsRouteDestination({ settings: this.shell.settings, device: this.shell.device,
-        tasks: this.shell.tasks, scroller: this.shell.settingsDetailScroller, category: name,
+        tasks: this.shell.tasks, discover: this.shell.discover,
+        scroller: this.shell.settingsDetailScroller, category: name,
         plan: this.shell.shellPlan(), peeking: this.shell.device.peeking,
         onClose: (): void => { this.shell.popRoute(); } })
     } else if (name === ROUTE_RESULTS) {

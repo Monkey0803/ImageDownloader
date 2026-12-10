@@ -3,6 +3,7 @@ import { BatchPageGroup, BatchPageResult } from './BatchPageGroups';
 import { BatchPageProtocol, BatchPageStep } from './BatchPageProtocol';
 import { ScanUpgrader } from './ScanUpgrader';
 import { ScanImage } from './PictureFactory';
+import { WebIdentity } from './WebIdentity';
 
 /** Owns one mounted Web controller. Navigation and extraction each have a 20-second deadline. */
 export class BatchPageResolver {
@@ -23,6 +24,11 @@ export class BatchPageResolver {
   private resetEnded: (() => void) | undefined = undefined;
   private issued: boolean = false;
   private began: boolean = false;
+
+  private loadUrl(url: string): void {
+    this.browser.setCustomUserAgent(WebIdentity.selectedUserAgent());
+    this.browser.loadUrl(url);
+  }
 
   controller(): webview.WebviewController { return this.browser; }
   ready(): void { this.attached = true; this.launch?.(); }
@@ -47,14 +53,14 @@ export class BatchPageResolver {
 
   clear(): void {
     this.cancel();
-    try { if (this.attached) { this.browser.loadUrl('about:blank'); } } catch (error) {}
+    try { if (this.attached) { this.loadUrl('about:blank'); } } catch (error) {}
   }
 
   openForHandling(url: string): void {
     this.cancel();
     this.launch = (): void => {
       this.launch = undefined;
-      try { this.browser.loadUrl(url); } catch (error) {}
+      try { this.loadUrl(url); } catch (error) {}
     };
     if (this.attached) { this.launch(); }
   }
@@ -157,10 +163,10 @@ export class BatchPageResolver {
         this.resetEnded = (): void => {
           if (!valid()) { return; }
           this.resetEnded = undefined; this.issued = true; this.began = false;
-          try { this.browser.loadUrl(group.inputUrl); }
+          try { this.loadUrl(group.inputUrl); }
           catch (error) { finish(undefined, '无法打开网页，请重试'); }
         };
-        try { this.browser.loadUrl('about:blank'); }
+        try { this.loadUrl('about:blank'); }
         catch (error) { finish(undefined, '无法打开网页，请重试'); }
       };
       if (this.attached) { this.launch(); }

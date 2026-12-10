@@ -367,6 +367,7 @@ export class ShellViewModel {
   bindEditorBack(handler: () => boolean): void { this.editorBack = handler; }
 
   openSettingsRoute(route: string): void {
+    this.settings.sync();
     this.settingsDetailScroller = new Scroller();
     this.pushRoute(route);
   }

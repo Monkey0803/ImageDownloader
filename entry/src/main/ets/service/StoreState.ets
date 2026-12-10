@@ -1,5 +1,5 @@
 import { BatchItem, CollectionRecord, DownloadItem, orBoolean, orNumber, orString, SavedState, ZipItem } from '../model/Models';
-import { MATERIAL_LEVELS, normalizeEditQuality, normalizeLocation, normalizeQuality } from '../model/SettingsOptions';
+import { BROWSER_USER_AGENTS, MATERIAL_LEVELS, normalizeEditQuality, normalizeLocation, normalizeQuality } from '../model/SettingsOptions';
 import { ReceiptWire } from '../model/SaveReceipt';
 
 /**
@@ -114,6 +114,7 @@ class StateWire {
   concurrency: number = 3;
   wifiOnly: boolean = false;
   themeMode: string = 'system';
+  browserUserAgent: string = 'system';
   materialType: string = 'adaptive';
   materialLevel: string = 'adaptive';
   lightEffect: boolean = true;
@@ -220,6 +221,7 @@ export class StoreState {
     wire.concurrency = state.concurrency;
     wire.wifiOnly = state.wifiOnly;
     wire.themeMode = state.themeMode;
+    wire.browserUserAgent = state.browserUserAgent;
     wire.materialType = state.materialType;
     wire.materialLevel = state.materialLevel;
     wire.lightEffect = state.lightEffect;
@@ -345,6 +347,7 @@ export class StoreState {
     safe.concurrency = Math.max(1, Math.min(10, orNumber(state.concurrency, 3)));
     safe.wifiOnly = orBoolean(state.wifiOnly, false);
     safe.themeMode = orString(state.themeMode, 'system');
+    safe.browserUserAgent = BROWSER_USER_AGENTS.option(orString(state.browserUserAgent, 'system')).id;
     safe.materialType = orString(state.materialType, 'adaptive');
     safe.materialLevel = MATERIAL_LEVELS.normalize(orString(state.materialLevel, 'adaptive'));
     safe.lightEffect = orBoolean(state.lightEffect, true);

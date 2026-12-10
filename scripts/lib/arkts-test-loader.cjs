@@ -22,6 +22,10 @@ function loader(mocks = {}) {
     }).outputText;
     const localRequire = (id) => {
       if (Object.hasOwn(mocks, id)) return mocks[id];
+      // Most host tests never exercise secure storage; keep the native boundary inert.
+      // Tests for session persistence must pass their own AssetStoreKit mock.
+      if (id === '@kit.AssetStoreKit') return { asset: {} };
+      if (id === '@kit.ArkTS') return { util: { TextEncoder, TextDecoder }, url: { URL } };
       if (!id.startsWith('.')) throw new Error('Unmocked native import: ' + id);
       return load(path.resolve(path.dirname(filename), id + '.ets'));
     };

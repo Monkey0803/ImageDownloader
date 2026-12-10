@@ -30,6 +30,7 @@ import { PreviewLoadProgress } from '../model/PreviewLoadProgress';
 import { LocalPreview, LocalPreviewFile } from '../service/LocalPreview';
 import { UiPort } from '../service/UiPort';
 import { SiteSession } from '../service/SiteSession';
+import { WebIdentity } from '../service/WebIdentity';
 import { ScreenMetrics } from '../theme/Metrics';
 import { formatBytes } from '../theme/Tokens';
 import { ResponsiveLayout } from '../util/ResponsiveLayout';
@@ -837,11 +838,29 @@ export class DiscoverViewModel {
     return this.browser;
   }
 
+  /** Update the embedded browser identity and reload the current page with the new value. */
+  applyBrowserUserAgent(): void {
+    const current: string = this.pageUrl;
+    try {
+      this.browser.setCustomUserAgent(WebIdentity.selectedUserAgent());
+      if (current.startsWith('http://') || current.startsWith('https://')) {
+        this.browser.loadUrl(current);
+      }
+    } catch (error) {
+      // If the Web component is not attached yet, the next explicit navigation applies it.
+    }
+  }
+
   browserPageEnded(quality: string): void {
     const firstBlank: boolean = !this.initialPageFinished
       && this.pendingBrowserUrl.length === 0 && this.pageUrl.length === 0;
     this.initialPageFinished = true;
     if (firstBlank) { this.scanning = false; return; }
+    try {
+      SiteSession.rememberAuthenticated(this.browser.getUrl(), Date.now());
+    } catch (error) {}
+    // 登录流程可能在网页加载结束时刚写入 Cookie；保存一次，减少短时间退出时丢会话的窗口。
+    SiteSession.flushCookies();
     if (this.directLinkActive) { return; }
     if (this.browserProblem.length > 0) { return; }
     if (this.pendingBrowserUrl.length === 0) {
@@ -851,6 +870,7 @@ export class DiscoverViewModel {
     const url: string = this.pendingBrowserUrl;
     this.pendingBrowserUrl = '';
     try {
+      this.browser.setCustomUserAgent(WebIdentity.selectedUserAgent());
       this.browser.loadUrl(url);
     } catch (error) {
       this.scanning = false;
@@ -1443,6 +1463,7 @@ export class DiscoverViewModel {
       return;
     }
     try {
+      this.browser.setCustomUserAgent(WebIdentity.selectedUserAgent());
       this.browser.loadUrl(input);
     } catch (error) {
       this.scanning = false;
@@ -1512,6 +1533,7 @@ export class DiscoverViewModel {
       onProgress: (data: ScanData): void => {
         this.loginWall = data.loginWall === true;
         if (this.loginWall) { SiteSession.remember(data.url, Date.now()); }
+        SiteSession.rememberAuthenticated(data.url, Date.now());
         if (replaceResults) {
           freshUrl = data.url || freshUrl;
           freshTitle = data.title || freshTitle;
@@ -1643,8 +1665,23 @@ export class DiscoverViewModel {
         const scroll: webview.JsMessageExt = await this.browser.runJavaScriptExt(
           '(() => { if (location.href !== ' + JSON.stringify(url) + ') return false;'
           + ' const root = document.scrollingElement || document.documentElement;'
-          + ' window.scrollBy(0, Math.max(200, window.innerHeight * 0.8));'
-          + ' return root.scrollTop + window.innerHeight >= root.scrollHeight - 2; })()');
+          + ' let target = root; let maxScroll = Math.max(0, root.scrollHeight - root.clientHeight);'
+          + ' if (maxScroll <= 2) {'
+          + '   const nodes = document.querySelectorAll("*"); let largest = 0;'
+          + '   for (let i = 0; i < nodes.length; i++) {'
+          + '     const node = nodes[i]; const style = window.getComputedStyle(node);'
+          + '     if (style.overflowY !== "auto" && style.overflowY !== "scroll") continue;'
+          + '     const rect = node.getBoundingClientRect();'
+          + '     if (rect.width <= 0 || rect.height <= 0 || rect.bottom <= 0 || rect.top >= window.innerHeight) continue;'
+          + '     const extent = node.scrollHeight - node.clientHeight;'
+          + '     if (extent > largest + 2) { target = node; largest = extent; }'
+          + '   }'
+          + '   maxScroll = Math.max(0, target.scrollHeight - target.clientHeight);'
+          + ' }'
+          + ' const delta = Math.max(200, Math.floor((target.clientHeight || window.innerHeight) * 0.8));'
+          + ' if (maxScroll > 2) target.scrollTop = Math.min(maxScroll, target.scrollTop + delta);'
+          + ' else window.scrollBy(0, delta);'
+          + ' return maxScroll <= 2 || target.scrollTop >= maxScroll - 2; })()');
         return { data: data, bottom: scroll.getBoolean() };
       },
       (data: ScanData, added: number): void => {

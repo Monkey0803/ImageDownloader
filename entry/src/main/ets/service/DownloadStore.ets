@@ -66,6 +66,7 @@ export class DownloadStore {
   static wifiOnly: boolean = false;
   /** 'system' | 'light' | 'dark' — see applyTheme(). */
   static themeMode: string = 'system';
+  static browserUserAgent: string = 'system';
   /** 'adaptive' | 'immersive'. */
   static materialType: string = 'adaptive';
   /** 沉浸光感材质等级：'exquisite' | 'gentle' | 'smooth' | 'adaptive'。 */
@@ -343,6 +344,8 @@ export class DownloadStore {
     DownloadStore.concurrency = safe.concurrency;
     DownloadStore.wifiOnly = safe.wifiOnly;
     DownloadStore.themeMode = safe.themeMode;
+    DownloadStore.browserUserAgent = safe.browserUserAgent;
+    WebIdentity.setMode(safe.browserUserAgent);
     DownloadStore.materialType = safe.materialType;
     DownloadStore.materialLevel = safe.materialLevel;
     DownloadStore.lightEffect = safe.lightEffect;
@@ -438,6 +441,7 @@ export class DownloadStore {
     state.concurrency = DownloadStore.concurrency;
     state.wifiOnly = DownloadStore.wifiOnly;
     state.themeMode = DownloadStore.themeMode;
+    state.browserUserAgent = DownloadStore.browserUserAgent;
     state.materialType = DownloadStore.materialType;
     state.materialLevel = DownloadStore.materialLevel;
     state.lightEffect = DownloadStore.lightEffect;
@@ -793,6 +797,12 @@ export class DownloadStore {
 
   static setThemeMode(value: string): void {
     DownloadStore.themeMode = value;
+    DownloadStore.notify();
+  }
+
+  static setBrowserUserAgent(value: string): void {
+    DownloadStore.browserUserAgent = value;
+    WebIdentity.setMode(value);
     DownloadStore.notify();
   }
 

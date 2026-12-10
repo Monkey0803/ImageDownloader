@@ -498,6 +498,13 @@ function discoveryPreviewHarness() {
     mocks[id] = Object.fromEntries(match[1].split(',').map((name) => [name.trim(), class {}]));
   }
   mocks['@kit.ArkWeb'] = { webview: { WebviewController: class {} } };
+  mocks[path.join(source, 'service/BatchPageResolver.ets')] = {
+    BatchPageResolver: { pool: () => [{ cancel: () => {}, clear: () => {} },
+      { cancel: () => {}, clear: () => {} }] }
+  };
+  mocks[path.join(source, 'service/SiteSession.ets')] = {
+    SiteSession: { rememberAuthenticated: () => {}, flushCookies: () => true }
+  };
   mocks['@kit.CoreFileKit'] = { fileUri: { getUriFromPath: (value) => 'file://' + value } };
   mocks[path.join(source, 'util/ScrollAnchor.ets')] = loader()(path.join(source, 'util/ScrollAnchor.ets'));
   for (const module of ['util/ResponsiveLayout', 'viewmodel/DiscoverFlowRows']) {

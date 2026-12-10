@@ -2,8 +2,10 @@ import { bundleManager } from '@kit.AbilityKit';
 import { TasksViewModel } from '../../viewmodel/TasksViewModel';
 import { DeviceViewModel } from '../../viewmodel/DeviceViewModel';
 import { SettingsViewModel } from '../../viewmodel/SettingsViewModel';
+import { DiscoverViewModel } from '../../viewmodel/DiscoverViewModel';
 import {
-  DOWNLOAD_LOCATIONS, EDIT_QUALITIES, MATERIAL_LEVELS, MATERIAL_TYPES, PICTURE_QUALITIES, THEME_CHOICES
+  BROWSER_USER_AGENTS, DOWNLOAD_LOCATIONS, EDIT_QUALITIES, MATERIAL_LEVELS, MATERIAL_TYPES,
+  PICTURE_QUALITIES, THEME_CHOICES
 } from '../../model/SettingsOptions';
 import { SiteLoginRecord } from '../../model/SiteLogin';
 import { Font, Layout, Palette, Space } from '../../theme/Tokens';
@@ -33,6 +35,7 @@ export struct SettingsScreen {
   @Require @Param settings: SettingsViewModel;
   @Require @Param device: DeviceViewModel;
   @Require @Param tasks: TasksViewModel;
+  @Require @Param discover: DiscoverViewModel;
   @Local private appLockSwitchOn: boolean = false;
   @Local private appVersion: string = '';
 
@@ -397,6 +400,21 @@ export struct SettingsScreen {
                 }
               }.width('100%')
             }
+            SectionHead({ heading: '网页登录' })
+            Card({ pad: 0 }) {
+              ListRow({ glyph: 'globe', heading: '浏览器 UA',
+                aux: '仅修改网页识别标识，不更换 ArkWeb 内核，也不保证解除站点限制' }) {
+                SettingSelect({
+                  options: BROWSER_USER_AGENTS.selectOptions(),
+                  selectedIndex: this.settings.browserUserAgentIndex(),
+                  label: this.settings.browserUserAgentLabel(),
+                  onPick: (index: number): void => {
+                    this.settings.pickBrowserUserAgent(index);
+                    this.discover.applyBrowserUserAgent();
+                  }
+                })
+              }
+            }
             SectionHead({ heading: '网站登录' })
             if (this.settings.loginSites.length > 0) {
               Card({ pad: 0 }) {
@@ -406,7 +424,9 @@ export struct SettingsScreen {
                     ListRow({
                       glyph: 'globe',
                       heading: site.host,
-                      aux: site.keep ? '保持登录 · 关闭应用后仍保留' : '仅本次 · 关闭应用后清除'
+                      aux: (site.keep ? '保持登录 · 关闭应用后仍保留' : '仅本次 · 关闭应用后清除')
+                        + (this.settings.siteHasAuthCookie(site.origin)
+                          ? ' · 检测到认证 Cookie' : ' · 未检测到认证 Cookie')
                     }) {
                       Toggle({ type: ToggleType.Switch, isOn: site.keep })
                         .selectedColor(Palette.brand)
@@ -430,7 +450,7 @@ export struct SettingsScreen {
                 }.width('100%')
               }
             } else {
-              Text('遇到需要登录的网站后，会在这里按站点管理登录状态。')
+              Text('检测到网站登录状态后，会在这里管理保持登录设置。')
                 .fontSize(Font.aux)
                 .fontColor(Palette.fontSecondary)
                 .width('100%')

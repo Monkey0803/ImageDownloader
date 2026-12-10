@@ -1,5 +1,7 @@
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { webview } from '@kit.ArkWeb';
+import { asset } from '@kit.AssetStoreKit';
+import { util } from '@kit.ArkTS';
 import { SiteLoginDto, SiteLoginRecord } from '../model/SiteLogin';
 import { CookieHeader } from './CookieHeader';
 
@@ -17,6 +19,8 @@ export class SiteSession {
   private static readonly FILE_NAME: string = '/site-logins.json';
   private static filesDir: string = '';
   private static records: SiteLoginRecord[] = [];
+  private static readonly X_ASSET: string = 'imagedownloader.x.session.v1';
+  private static readonly X_COOKIE_NAMES: string[] = ['auth_token', 'ct0', 'twid', 'kdt'];
 
   static initialize(filesDir: string): void {
     SiteSession.filesDir = filesDir;
@@ -59,6 +63,27 @@ export class SiteSession {
     SiteSession.records = SiteSession.rememberIn(SiteSession.records, url, at);
     // 已存在的站点只更新内存里的最近访问时间，避免批量失败时每个任务都写一次盘。
     if (existing === undefined) { SiteSession.save(); }
+  }
+
+  /**
+   * 已登录页可能不会再出现登录墙，因此用明确的认证 Cookie 补建站点记录。
+   * 只检查常见认证 Cookie 名称，不把普通分析 / 偏好 Cookie 当成登录状态。
+   */
+  static rememberAuthenticated(url: string, at: number): void {
+    const origin: string = SiteSession.originOf(url);
+    if (origin.length === 0) { return; }
+    if (!SiteSession.hasAuthenticatedCookie(url)) {
+      if (SiteSession.hostOf(url) === 'x.com') { SiteSession.removeXSession(); }
+      return;
+    }
+    SiteSession.remember(url, at);
+    if (SiteSession.hostOf(url) === 'x.com') { SiteSession.backupXSession(); }
+  }
+
+  /** Presence check only; this does not guarantee the remote site still accepts the token. */
+  static hasAuthenticatedCookie(url: string): boolean {
+    const header: string = SiteSession.cookieFor(url);
+    return /(?:^|;\s*)(?:auth_token|sessionid|c_user|sub|subp|sessdata|li_at|reddit_session|sapisid|__secure-1psid)=/i.test(header);
   }
 
   /** 纯合并逻辑，宿主测试可直接调用，不触碰 Cookie 与磁盘。 */
@@ -149,6 +174,7 @@ export class SiteSession {
       ok = false;
     }
     SiteSession.records = [];
+    SiteSession.removeXSession();
     SiteSession.save();
     return ok;
   }
@@ -165,11 +191,15 @@ export class SiteSession {
     }
   }
 
-  /** 尽量把当前登录态写入磁盘；失败只影响下次启动是否需要重新登录。 */
-  static flushCookies(): void {
+  /** 将当前登录态同步写入磁盘，避免应用退出早于异步保存完成。 */
+  static flushCookies(): boolean {
     try {
-      webview.WebCookieManager.saveCookieAsync().catch((): void => {});
-    } catch (error) {}
+      SiteSession.backupXSession();
+      webview.WebCookieManager.saveCookieSync();
+      return true;
+    } catch (error) {
+      return false;
+    }
   }
 
   private static newestFirst(left: SiteLoginRecord, right: SiteLoginRecord): number {
@@ -177,9 +207,69 @@ export class SiteSession {
   }
 
   private static clearSiteData(origin: string): void {
+    if (SiteSession.hostOf(origin) === 'x.com') { SiteSession.removeXSession(); }
     SiteSession.expireCookies(origin);
     SiteSession.clearStorage(origin);
     SiteSession.flushCookies();
+  }
+
+  /** ArkWeb on some form factors drops session cookies on process exit. Keep only X login cookies in Asset Store. */
+  static restoreXSession(): void {
+    const record: SiteLoginRecord | undefined = SiteSession.records.find((item: SiteLoginRecord): boolean =>
+      item.host === 'x.com' && item.keep);
+    if (record === undefined || SiteSession.hasAuthenticatedCookie('https://x.com/')) { return; }
+    try {
+      const query: asset.AssetMap = SiteSession.xAssetQuery();
+      query.set(asset.Tag.RETURN_TYPE, asset.ReturnType.ALL);
+      const rows: asset.AssetMap[] = asset.querySync(query);
+      const secret: Uint8Array | undefined = rows[0]?.get(asset.Tag.SECRET) as Uint8Array | undefined;
+      if (secret === undefined) { return; }
+      const saved: string = new util.TextDecoder().decodeToString(secret);
+      const data: string[] = JSON.parse(saved) as string[];
+      if (!Array.isArray(data)) { return; }
+      for (const pair of data) {
+        const at: number = pair.indexOf('=');
+        const name: string = pair.substring(0, at);
+        if (at < 1 || !SiteSession.X_COOKIE_NAMES.includes(name)) { continue; }
+        const flags: string = name === 'auth_token' || name === 'kdt' ? '; HttpOnly' : '';
+        webview.WebCookieManager.configCookieSync('https://x.com/', pair + '; Path=/; Secure' + flags, false, true);
+      }
+      webview.WebCookieManager.saveCookieSync();
+    } catch (error) {
+      // Missing or unavailable Asset Store data must not prevent the browser from opening.
+    }
+  }
+
+  private static backupXSession(): void {
+    if (!SiteSession.records.some((item: SiteLoginRecord): boolean => item.host === 'x.com' && item.keep)) { return; }
+    const header: string = SiteSession.cookieFor('https://x.com/');
+    if (!/(?:^|;\s*)auth_token=/.test(header)) { return; }
+    const pairs: string[] = header.split(';').map((part: string): string => part.trim())
+      .filter((part: string): boolean => SiteSession.X_COOKIE_NAMES.includes(part.substring(0, part.indexOf('='))));
+    const encoded: Uint8Array = new util.TextEncoder().encodeInto(JSON.stringify(pairs));
+    if (encoded.length >= 1024) { return; }
+    try {
+      const update: asset.AssetMap = new Map();
+      update.set(asset.Tag.SECRET, encoded);
+      asset.updateSync(SiteSession.xAssetQuery(), update);
+    } catch (error) {
+      try {
+        const entry: asset.AssetMap = SiteSession.xAssetQuery();
+        entry.set(asset.Tag.SECRET, encoded);
+        entry.set(asset.Tag.ACCESSIBILITY, asset.Accessibility.DEVICE_FIRST_UNLOCKED);
+        asset.addSync(entry);
+      } catch (ignored) {}
+    }
+  }
+
+  private static xAssetQuery(): asset.AssetMap {
+    const query: asset.AssetMap = new Map();
+    query.set(asset.Tag.ALIAS, new util.TextEncoder().encodeInto(SiteSession.X_ASSET));
+    return query;
+  }
+
+  private static removeXSession(): void {
+    try { asset.removeSync(SiteSession.xAssetQuery()); } catch (error) {}
   }
 
   private static expireCookies(origin: string): void {

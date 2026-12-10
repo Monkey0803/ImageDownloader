@@ -94,7 +94,7 @@ export struct ShellTabs {
       TabContent() {
         Stack() {
           SettingsScreen({ settings: this.shell.settings, device: this.shell.device,
-            tasks: this.shell.tasks, scroller: this.shell.settingsScroller,
+            tasks: this.shell.tasks, discover: this.shell.discover, scroller: this.shell.settingsScroller,
             refreshRevision: this.shell.settingsRevision,
             onOpen: (route: string): void => { this.shell.openSettingsRoute(route); } })
           if (this.shell.device.peeking) { PrivacyVeil({ device: this.shell.device }) }

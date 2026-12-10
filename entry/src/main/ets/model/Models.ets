@@ -176,6 +176,8 @@ export class SavedState {
   wifiOnly: boolean = false;
   /** 'system' | 'light' | 'dark' */
   themeMode: string = 'system';
+  /** Browser User-Agent profile: system ArkWeb, Android Chrome, or desktop Chrome. */
+  browserUserAgent: string = 'system';
   /** 'adaptive' | 'immersive' */
   materialType: string = 'adaptive';
   /**

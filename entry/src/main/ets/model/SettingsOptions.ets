@@ -120,6 +120,17 @@ export class ChoiceSet {
   }
 }
 
+/** Browser identity used by the embedded browser and browser-like network requests. */
+export const BROWSER_USER_AGENTS: ChoiceSet = new ChoiceSet([
+  { id: 'system', label: '系统默认（ArkWeb）' },
+  { id: 'android', label: 'Android Chrome UA' },
+  { id: 'desktop', label: 'Linux Chrome UA' },
+  { id: 'windows', label: 'Windows Chrome UA' },
+  { id: 'macos', label: 'macOS Chrome UA' },
+  { id: 'iphone', label: 'iPhone Safari UA' },
+  { id: 'ipad', label: 'iPad Safari UA' }
+], 'system');
+
 /** 主题：跟随系统 / 浅色 / 深色，第一项就是默认项。 */
 const THEME_ITEMS: ChoiceOption[] = [
   { id: 'system', label: '跟随系统' },

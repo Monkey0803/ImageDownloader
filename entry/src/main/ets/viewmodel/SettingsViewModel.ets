@@ -9,7 +9,7 @@ import { SiteLoginRecord } from '../model/SiteLogin';
 import { formatBytes } from '../theme/Tokens';
 import {
   ChoiceOption, DOWNLOAD_LOCATIONS, EDIT_QUALITIES, EditQualityHints, LocationHints,
-  MATERIAL_LEVELS, MATERIAL_TYPES, PICTURE_QUALITIES, QualityHints, THEME_CHOICES
+  BROWSER_USER_AGENTS, MATERIAL_LEVELS, MATERIAL_TYPES, PICTURE_QUALITIES, QualityHints, THEME_CHOICES
 } from '../model/SettingsOptions';
 
 /**
@@ -45,6 +45,7 @@ export class SettingsViewModel {
   @Trace pictureQuality: string = 'original';
   /** 编辑副本科质（「编辑副本科质」那一行）；与 DownloadStore.editQuality 同步。 */
   @Trace editQuality: string = 'high';
+  @Trace browserUserAgent: string = 'system';
   /** 自定义目录的显示名，写在下拉行下面的说明里。 */
   @Trace customDirName: string = '';
   /** 上次投递到相册 / 自定义目录失败的原因；非空时顶掉下载位置那行的说明文字。 */
@@ -77,6 +78,7 @@ export class SettingsViewModel {
     this.downloadLocation = DownloadStore.downloadLocation;
     this.pictureQuality = DownloadStore.pictureQuality;
     this.editQuality = DownloadStore.editQuality;
+    this.browserUserAgent = DownloadStore.browserUserAgent;
     this.customDirName = DownloadStore.customDirName;
     this.destinationProblem = DownloadStore.destinationProblem;
     this.saveProblem = DownloadStore.saveProblem;
@@ -200,6 +202,19 @@ export class SettingsViewModel {
     DownloadStore.setGalleryAutoplay(value);
     this.sync();
   }
+
+  pickBrowserUserAgent(index: number): void {
+    if (index < 0 || index >= BROWSER_USER_AGENTS.size()) { return; }
+    DownloadStore.setBrowserUserAgent(BROWSER_USER_AGENTS.at(index).id);
+    this.sync();
+    this.ui.say('浏览器 UA 已切换；当前网页将重新加载');
+  }
+
+  browserUserAgentIndex(): number { return BROWSER_USER_AGENTS.index(this.browserUserAgent); }
+
+  browserUserAgentLabel(): string { return BROWSER_USER_AGENTS.label(this.browserUserAgent); }
+
+  siteHasAuthCookie(origin: string): boolean { return SiteSession.hasAuthenticatedCookie(origin); }
 
   /**
    * 切换材质类型。

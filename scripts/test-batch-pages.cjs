@@ -194,6 +194,10 @@ function viewModelHarness() {
     mocks[id] = Object.fromEntries(match[1].split(',').map(n => [n.trim(), class {}]));
   }
   mocks['@kit.ArkWeb'] = { webview: { WebviewController: class {} } };
+  mocks[path.join(root, 'service/BatchPageResolver.ets')] = {
+    BatchPageResolver: { pool: () => [{ cancel: () => {}, clear: () => {} },
+      { cancel: () => {}, clear: () => {} }] }
+  };
   const { DownloadAdmission } = get('service/DownloadAdmission');
   mocks[path.join(root, 'service/DownloadAdmission.ets')] = loader()(path.join(root, 'service/DownloadAdmission.ets'));
   for (const module of ['BatchLinks', 'BatchPageGroups', 'BatchPageQueue', 'PictureFactory']) {
@@ -224,10 +228,11 @@ function viewModelHarness() {
 test('review creates no tasks and confirmation snapshots ZIP and the selected per-page sources', async () => {
   const { model, queued } = viewModelHarness();
   const { BatchPageResult } = get('service/BatchPageGroups');
-  model.batchResolver = { cancel: () => {}, clear: () => {}, resolve: async group => {
+  const resolver = { cancel: () => {}, clear: () => {}, resolve: async group => {
     const r = new BatchPageResult(); r.url = group.inputUrl; r.title = '网页 ' + group.line;
     r.images = [{ url: 'https://cdn.test/a.jpg', description: '' }, { url: 'https://cdn.test/b.jpg', description: '' }]; return r;
   } };
+  model.batchResolvers = [resolver, resolver];
   model.mode = 'zip';
   model.setBatchText('https://a.test/one.html\nhttps://a.test/two.html');
   await model.reviewBatch();
@@ -245,7 +250,7 @@ test('review creates no tasks and confirmation snapshots ZIP and the selected pe
 test('typing in an idle editor does not navigate the hidden Web or disturb input focus', () => {
   const { model } = viewModelHarness();
   let navigations = 0;
-  model.batchResolver = { clear: () => { navigations++; } };
+  model.batchResolvers = [{ cancel: () => {}, clear: () => { navigations++; } }];
   model.setBatchText('h'); model.setBatchText('ht'); model.setBatchText('https://example.test/');
   assert.equal(navigations, 0);
 });
@@ -256,6 +261,7 @@ test('resolver accepts browser URL normalization and ignores the preceding blank
   let injections = 0;
   class Controller {
     stop() {}
+    setCustomUserAgent() {}
     getUrl() { return this.url; }
     loadUrl(value) {
       if (value === 'about:blank') { this.url = value; resolver.pageEnded(value); return; }
@@ -313,7 +319,7 @@ test('a short link redirected to Weibo never falls back to generic whole-page co
 
 test('a page that never completes navigation times out without publishing pictures', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  class Controller { stop() {} loadUrl() {} }
+  class Controller { stop() {} setCustomUserAgent() {} loadUrl() {} }
   const nativeLoad = loader({ '@kit.ArkTS': { url: { URL } },
     '@kit.ArkWeb': { webview: { WebviewController: Controller } }, '@kit.NetworkKit': { http: {} } });
   const { BatchPageResolver } = nativeLoad(path.join(root, 'service/BatchPageResolver.ets'));
@@ -334,6 +340,7 @@ test('redirected navigation starts from a blank barrier and accepts only the cur
   const history = [];
   class Controller {
     stop() {}
+    setCustomUserAgent() {}
     getUrl() { return this.url; }
     loadUrl(value) {
       history.push(value); this.url = value;
