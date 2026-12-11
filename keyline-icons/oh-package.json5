@@ -1,9 +1,0 @@
-{
-  "name": "@yostar/keyline-icons",
-  "version": "1.0.0",
-  "description": "Keyline Icons rounded stroke components for HarmonyOS.",
-  "main": "src/main/ets/Index.ets",
-  "author": "",
-  "license": "MIT",
-  "dependencies": {}
-}

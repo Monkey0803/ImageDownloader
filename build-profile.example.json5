@@ -23,6 +23,13 @@
   },
   "modules": [
     {
+      "name": "keyline_icons",
+      "srcPath": "../HAR/keyline-icons",
+      "targets": [
+        { "name": "default", "applyToProducts": ["default"] }
+      ]
+    },
+    {
       "name": "entry",
       "srcPath": "./entry",
       "targets": [

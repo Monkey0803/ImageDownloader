@@ -626,6 +626,13 @@ node designs/image-downloader-ui/tools/gen-icons.cjs \
 
 ## 构建
 
+Keyline Icons 使用仓库外的共享源码模块，请将模块放在相邻目录 `../HAR/keyline-icons`。
+`entry/oh-package.json5` 通过 `file:../../HAR/keyline-icons` 引用，根构建配置须注册
+`keyline_icons`，其 `srcPath` 为 `../HAR/keyline-icons`（见 `build-profile.example.json5`）。
+
+搜索图标：`node ../HAR/keyline-icons/tools/search-icons.cjs wifi`。
+用法及生成说明见 [模块文档](../HAR/keyline-icons/README.md)。
+
 工程使用 DevEco Studio SDK 26。`build-profile.json5` 是本机文件，包含调试签名配置，已被 Git 忽略；在新机器上复制 `build-profile.example.json5` 为 `build-profile.json5`，再通过 DevEco Studio 的 **Project Structure → Signing Configs** 配置调试签名。
 
 > **签名证书需要带 ACL**：防窥权限在设备端的 `availableLevel` 是 `system_basic`，比普通应用高一级，
