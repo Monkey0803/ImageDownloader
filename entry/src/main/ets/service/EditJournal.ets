@@ -72,24 +72,34 @@ export class EditJournal {
 
   static async prepare(filesDir: string, id: string, originalId: string,
     extension: string = 'png'): Promise<EditTicket> {
-    const ticket: EditTicket = EditJournal.ticket(filesDir, id, originalId, extension);
-    const dir: string = filesDir + '/edits';
-    if (!fs.accessSync(dir)) { fs.mkdirSync(dir, true); }
-    if (fs.accessSync(ticket.pendingPath) || fs.accessSync(ticket.finalPath) ||
-      fs.accessSync(ticket.journalPath)) { throw new Error('编辑副本编号已占用'); }
-    EditJournal.write(ticket);
-    return ticket;
+    try {
+      const ticket: EditTicket = EditJournal.ticket(filesDir, id, originalId, extension);
+      const dir: string = filesDir + '/edits';
+      if (!fs.accessSync(dir)) { fs.mkdirSync(dir, true); }
+      if (fs.accessSync(ticket.pendingPath) || fs.accessSync(ticket.finalPath) ||
+        fs.accessSync(ticket.journalPath)) { throw new Error('编辑副本编号已占用'); }
+      EditJournal.write(ticket);
+      return ticket;
+    } catch (error) {
+      console.error('EditJournal.prepare failed');
+      throw error as Error;
+    }
   }
 
   static async finalize(ticket: EditTicket, result: EditResult): Promise<void> {
-    EditJournal.checked(ticket);
-    if (!fs.accessSync(ticket.journalPath) || result.path !== ticket.pendingPath ||
-      result.bytes <= 0 || result.width <= 0 || result.height <= 0 ||
-      !fs.accessSync(ticket.pendingPath) || fs.accessSync(ticket.finalPath) ||
-      fs.statSync(ticket.pendingPath).size !== result.bytes) {
-      throw new Error('编辑输出文件校验失败');
+    try {
+      EditJournal.checked(ticket);
+      if (!fs.accessSync(ticket.journalPath) || result.path !== ticket.pendingPath ||
+        result.bytes <= 0 || result.width <= 0 || result.height <= 0 ||
+        !fs.accessSync(ticket.pendingPath) || fs.accessSync(ticket.finalPath) ||
+        fs.statSync(ticket.pendingPath).size !== result.bytes) {
+        throw new Error('编辑输出文件校验失败');
+      }
+      fs.renameSync(ticket.pendingPath, ticket.finalPath);
+    } catch (error) {
+      console.error('EditJournal.finalize failed');
+      throw error as Error;
     }
-    fs.renameSync(ticket.pendingPath, ticket.finalPath);
   }
 
   static async finish(ticket: EditTicket): Promise<void> {
@@ -98,32 +108,42 @@ export class EditJournal {
   }
 
   static async rollback(ticket: EditTicket): Promise<void> {
-    EditJournal.checked(ticket);
-    if (!fs.accessSync(ticket.journalPath)) { return; }
-    EditJournal.remove(ticket.pendingPath);
-    EditJournal.remove(ticket.finalPath);
-    EditJournal.remove(ticket.journalPath);
+    try {
+      EditJournal.checked(ticket);
+      if (!fs.accessSync(ticket.journalPath)) { return; }
+      EditJournal.remove(ticket.pendingPath);
+      EditJournal.remove(ticket.finalPath);
+      EditJournal.remove(ticket.journalPath);
+    } catch (error) {
+      console.error('EditJournal.rollback failed');
+      throw error as Error;
+    }
   }
 
   static async recover(filesDir: string, items: DownloadItem[]): Promise<void> {
-    const dir: string = filesDir + '/edits';
-    if (!fs.accessSync(dir)) { return; }
-    for (const name of fs.listFileSync(dir)) {
-      if (!name.startsWith('edit-') || !name.endsWith('.json')) { continue; }
-      const id: string = name.substring(5, name.length - 5);
-      if (!EditJournal.ID.test(id)) { continue; }
-      const path: string = dir + '/' + name;
-      let raw: EditTicket;
-      try { raw = JSON.parse(fs.readTextSync(path)) as EditTicket; } catch (error) { continue; }
-      if (raw.id !== id || raw.journalPath !== path) { continue; }
-      try { EditJournal.checked(raw); } catch (error) { continue; }
-      const registered: boolean = items.some((item: DownloadItem): boolean =>
-        item.id === id && item.origin === 'edited' && item.path === raw.finalPath);
-      if (registered) {
-        if (fs.accessSync(raw.finalPath)) { EditJournal.remove(path); }
-      } else {
-        await EditJournal.rollback(raw);
+    try {
+      const dir: string = filesDir + '/edits';
+      if (!fs.accessSync(dir)) { return; }
+      for (const name of fs.listFileSync(dir)) {
+        if (!name.startsWith('edit-') || !name.endsWith('.json')) { continue; }
+        const id: string = name.substring(5, name.length - 5);
+        if (!EditJournal.ID.test(id)) { continue; }
+        const path: string = dir + '/' + name;
+        let raw: EditTicket;
+        try { raw = JSON.parse(fs.readTextSync(path)) as EditTicket; } catch (error) { continue; }
+        if (raw.id !== id || raw.journalPath !== path) { continue; }
+        try { EditJournal.checked(raw); } catch (error) { continue; }
+        const registered: boolean = items.some((item: DownloadItem): boolean =>
+          item.id === id && item.origin === 'edited' && item.path === raw.finalPath);
+        if (registered) {
+          if (fs.accessSync(raw.finalPath)) { EditJournal.remove(path); }
+        } else {
+          await EditJournal.rollback(raw);
+        }
       }
+    } catch (error) {
+      console.error('EditJournal.recover failed');
+      throw error as Error;
     }
   }
 }

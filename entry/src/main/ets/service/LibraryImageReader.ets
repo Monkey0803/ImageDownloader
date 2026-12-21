@@ -16,23 +16,28 @@ export class LibraryImageReader {
   }
 
   static async stamp(item: DownloadItem): Promise<AssetStamp> {
-    const path: string = item.kind === 'livephoto' ? item.stillPath : item.path;
-    if (item.id.length === 0 || path.length === 0 || !fs.accessSync(path)) {
-      throw new Error('图片文件不可读取');
-    }
-    const stat: fs.Stat = fs.statSync(path);
-    if (stat.size <= 0) { throw new Error('图片文件为空'); }
-    const stamp: AssetStamp = new AssetStamp();
-    stamp.id = item.id; stamp.path = path; stamp.sourceKind = item.kind;
-    stamp.bytes = stat.size; stamp.modified = stat.mtime; stamp.changed = stat.ctime;
-    const source: image.ImageSource = image.createImageSource(path);
     try {
-      await source.getImageInfo();
-      try { stamp.orientation = LibraryImageReader.orientation(
-        await source.getImageProperty(image.PropertyKey.ORIENTATION)); }
-      catch (error) { stamp.orientation = 1; }
-    } finally { await source.release(); }
-    return stamp;
+      const path: string = item.kind === 'livephoto' ? item.stillPath : item.path;
+      if (item.id.length === 0 || path.length === 0 || !fs.accessSync(path)) {
+        throw new Error('图片文件不可读取');
+      }
+      const stat: fs.Stat = fs.statSync(path);
+      if (stat.size <= 0) { throw new Error('图片文件为空'); }
+      const stamp: AssetStamp = new AssetStamp();
+      stamp.id = item.id; stamp.path = path; stamp.sourceKind = item.kind;
+      stamp.bytes = stat.size; stamp.modified = stat.mtime; stamp.changed = stat.ctime;
+      const source: image.ImageSource = image.createImageSource(path);
+      try {
+        await source.getImageInfo();
+        try { stamp.orientation = LibraryImageReader.orientation(
+          await source.getImageProperty(image.PropertyKey.ORIENTATION)); }
+        catch (error) { stamp.orientation = 1; }
+      } finally { await source.release(); }
+      return stamp;
+    } catch (error) {
+      console.error('LibraryImageReader.stamp failed');
+      throw error as Error;
+    }
   }
 
   static async info(stamp: AssetStamp): Promise<PreviewSize> {

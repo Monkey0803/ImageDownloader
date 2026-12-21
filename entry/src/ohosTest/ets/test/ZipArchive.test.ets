@@ -8,18 +8,23 @@ import { ZipItem } from '../../../main/ets/model/Models';
 import { ZipArchiveService, ZipExtractResult } from '../../../main/ets/service/ZipArchiveService';
 
 async function withFixture(name: string, run: (path: string, output: string) => Promise<void>): Promise<void> {
-  const context = abilityDelegatorRegistry.getAbilityDelegator().getAppContext();
-  const resources = (await testModuleContext()).resourceManager;
-  const root: string = context.filesDir + '/zip-test-' + Date.now().toString();
-  fs.mkdirSync(root, true);
-  const path: string = root + '/' + name;
-  const output: string = root + '/output';
   try {
-    const bytes: Uint8Array = resources.getRawFileContentSync('archive-extract/' + name);
-    const file: fs.File = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY);
-    try { fs.writeSync(file.fd, bytes.buffer); } finally { fs.closeSync(file); }
-    await run(path, output);
-  } finally { LivePhoto.removeTree(root); }
+    const context = abilityDelegatorRegistry.getAbilityDelegator().getAppContext();
+    const resources = (await testModuleContext()).resourceManager;
+    const root: string = context.filesDir + '/zip-test-' + Date.now().toString();
+    fs.mkdirSync(root, true);
+    const path: string = root + '/' + name;
+    const output: string = root + '/output';
+    try {
+      const bytes: Uint8Array = resources.getRawFileContentSync('archive-extract/' + name);
+      const file: fs.File = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY);
+      try { fs.writeSync(file.fd, bytes.buffer); } finally { fs.closeSync(file); }
+      await run(path, output);
+    } finally { LivePhoto.removeTree(root); }
+  } catch (error) {
+    console.error('ZipArchive.test.withFixture failed');
+    throw error as Error;
+  }
 }
 
 export default function zipArchiveTest() {

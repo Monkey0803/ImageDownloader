@@ -34,9 +34,14 @@ function equalRect(actual: EditRect, x: number, y: number, width: number, height
 
 
 function writeFixture(path: string, encoded: string): void {
-  const bytes: Uint8Array = new util.Base64Helper().decodeSync(encoded);
-  const file: fs.File = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
-  try { fs.writeSync(file.fd, bytes.buffer); } finally { fs.closeSync(file); }
+  try {
+    const bytes: Uint8Array = new util.Base64Helper().decodeSync(encoded);
+    const file: fs.File = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+    try { fs.writeSync(file.fd, bytes.buffer); } finally { fs.closeSync(file); }
+  } catch (error) {
+    console.error('ImageEdit.test.writeFixture failed');
+    throw error as Error;
+  }
 }
 
 async function outputPixels(path: string): Promise<Uint8Array> {

@@ -107,24 +107,44 @@ export struct AppSegmentButton {
   }
 
   private itemFontColor(material: boolean): ColorMetrics {
-    return material
-      ? ColorMetrics.resourceColor($r('sys.color.font_primary'))
-      : ColorMetrics.resourceColor(Palette.fontSecondary);
+    try {
+      return material
+        ? ColorMetrics.resourceColor($r('sys.color.font_primary'))
+        : ColorMetrics.resourceColor(Palette.fontSecondary);
+    } catch (error) {
+      console.warn('AppSegmentButton.itemFontColor failed');
+      return ColorMetrics.rgba(128, 128, 128);
+    }
   }
 
   /** 选中项字色：材质档不反色，两档都按设计稿写死。 */
   private itemSelectedFontColor(): ColorMetrics {
-    return ColorMetrics.resourceColor(Palette.brand);
+    try {
+      return ColorMetrics.resourceColor(Palette.brand);
+    } catch (error) {
+      console.warn('AppSegmentButton.itemSelectedFontColor failed');
+      return ColorMetrics.rgba(128, 128, 128);
+    }
   }
 
   /** 选中项底色：两档都按设计稿写死，留空会掉回系统蓝药丸。 */
   private itemSelectedBackgroundColor(): ColorMetrics {
-    return ColorMetrics.resourceColor(Palette.segOn);
+    try {
+      return ColorMetrics.resourceColor(Palette.segOn);
+    } catch (error) {
+      console.warn('AppSegmentButton.itemSelectedBackgroundColor failed');
+      return ColorMetrics.rgba(0, 0, 0, 0);
+    }
   }
 
   /** 背板兜底：材质模式不再设背景色，避免盖住材质。 */
   private buttonBackgroundColor(material: boolean): ColorMetrics | undefined {
-    return material ? undefined : ColorMetrics.resourceColor(Palette.cardSunken);
+    try {
+      return material ? undefined : ColorMetrics.resourceColor(Palette.cardSunken);
+    } catch (error) {
+      console.warn('AppSegmentButton.buttonBackgroundColor failed');
+      return undefined;
+    }
   }
 
   private tight(): boolean {

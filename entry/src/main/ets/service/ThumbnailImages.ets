@@ -125,15 +125,20 @@ export class ThumbnailImages {
   }
 
   private static folder(cacheDir: string): string {
-    if (ThumbnailImages.directory.length > 0) { return ThumbnailImages.directory; }
-    const path: string = cacheDir + '/grid-thumbnails';
-    try { fs.mkdirSync(path); } catch (error) {}
-    // Session keys are never persisted; discard leftovers after a previous process exit.
-    for (const name of fs.listFileSync(path)) {
-      if (/^thumb-\d+\.(source|png)$/.test(name)) { ThumbnailImages.remove(path + '/' + name); }
+    try {
+      if (ThumbnailImages.directory.length > 0) { return ThumbnailImages.directory; }
+      const path: string = cacheDir + '/grid-thumbnails';
+      try { fs.mkdirSync(path); } catch (error) {}
+      // Session keys are never persisted; discard leftovers after a previous process exit.
+      for (const name of fs.listFileSync(path)) {
+        if (/^thumb-\d+\.(source|png)$/.test(name)) { ThumbnailImages.remove(path + '/' + name); }
+      }
+      ThumbnailImages.directory = path;
+      return path;
+    } catch (error) {
+      console.error('ThumbnailImages.folder failed');
+      throw error as Error;
     }
-    ThumbnailImages.directory = path;
-    return path;
   }
 
   private static async make(input: string, remote: boolean, cacheDir: string, aspect: number,

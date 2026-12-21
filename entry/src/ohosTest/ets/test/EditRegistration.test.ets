@@ -19,29 +19,49 @@ class IsolatedFilesContext {
 }
 
 function write(path: string, text: string): void {
-  const file: fs.File = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
-  try { fs.writeSync(file.fd, text); } finally { fs.closeSync(file); }
+  try {
+    const file: fs.File = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+    try { fs.writeSync(file.fd, text); } finally { fs.closeSync(file); }
+  } catch (error) {
+    console.error('EditRegistration.test.write failed');
+    throw error as Error;
+  }
 }
 
 function cleanupOwnedFolder(path: string): void {
-  if (!fs.accessSync(path)) { return; }
-  for (const name of fs.listFileSync(path)) {
-    const child: string = path + '/' + name;
-    if (fs.statSync(child).isDirectory()) { cleanupOwnedFolder(child); } else { fs.unlinkSync(child); }
+  try {
+    if (!fs.accessSync(path)) { return; }
+    for (const name of fs.listFileSync(path)) {
+      const child: string = path + '/' + name;
+      if (fs.statSync(child).isDirectory()) { cleanupOwnedFolder(child); } else { fs.unlinkSync(child); }
+    }
+    fs.rmdirSync(path);
+  } catch (error) {
+    console.error('EditRegistration.test.cleanupOwnedFolder failed');
+    throw error as Error;
   }
-  fs.rmdirSync(path);
 }
 
 function folder(name: string): string {
-  const value: string = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().filesDir +
-    '/library-test-' + name + '-' + Date.now().toString();
-  fs.mkdirSync(value, true); return value;
+  try {
+    const value: string = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().filesDir +
+      '/library-test-' + name + '-' + Date.now().toString();
+    fs.mkdirSync(value, true); return value;
+  } catch (error) {
+    console.error('EditRegistration.test.folder failed');
+    throw error as Error;
+  }
 }
 
 function resultFor(ticket: EditTicket): EditResult {
-  const result: EditResult = new EditResult();
-  result.path = ticket.pendingPath; result.bytes = fs.statSync(ticket.pendingPath).size;
-  result.width = 2; result.height = 2; return result;
+  try {
+    const result: EditResult = new EditResult();
+    result.path = ticket.pendingPath; result.bytes = fs.statSync(ticket.pendingPath).size;
+    result.width = 2; result.height = 2; return result;
+  } catch (error) {
+    console.error('EditRegistration.test.resultFor failed');
+    throw error as Error;
+  }
 }
 
 async function finalized(root: string, id: string, sourceId: string): Promise<EditTicket> {
@@ -52,9 +72,14 @@ async function finalized(root: string, id: string, sourceId: string): Promise<Ed
 }
 
 function finalizedResult(ticket: EditTicket): EditResult {
-  const result: EditResult = new EditResult(); result.path = ticket.pendingPath;
-  result.bytes = fs.statSync(ticket.finalPath).size; result.width = 2; result.height = 2;
-  return result;
+  try {
+    const result: EditResult = new EditResult(); result.path = ticket.pendingPath;
+    result.bytes = fs.statSync(ticket.finalPath).size; result.width = 2; result.height = 2;
+    return result;
+  } catch (error) {
+    console.error('EditRegistration.test.finalizedResult failed');
+    throw error as Error;
+  }
 }
 
 export default function editRegistrationTest() {

@@ -49,45 +49,50 @@ export class LibraryCatalog {
 
   private async load(): Promise<void> {
     try {
-      if (!fs.accessSync(this.indexDir)) { fs.mkdirSync(this.indexDir, true); }
-      const catalogPath: string = this.dir + '/library-catalog.json';
-      if (fs.accessSync(catalogPath)) {
-        const wire: CatalogWire = JSON.parse(fs.readTextSync(catalogPath));
-        if ((wire.version !== 1 && wire.version !== 2) || !Array.isArray(wire.metas)) {
-          throw new Error('图库目录版本不受支持');
-        }
-        for (const raw of wire.metas) {
-          if (typeof raw.id !== 'string' || raw.id.length === 0) { continue; }
-          const meta: LibraryMeta = this.restoreMeta(raw);
-          this.metas.set(meta.id, meta);
-        }
-        for (const raw of wire.albums ?? []) {
-          if (typeof raw.id !== 'string' || typeof raw.name !== 'string' || raw.name.trim().length === 0) { continue; }
-          const album: UserAlbum = new UserAlbum();
-          album.id = raw.id; album.name = raw.name; album.createdAt = raw.createdAt || 0;
-          this.albums.set(album.id, album);
-        }
-      }
-      let loaded: number = 0;
-      for (const name of fs.listFileSync(this.indexDir)) {
-        if (!name.endsWith('.json')) { continue; }
-        try {
-          const raw: LibraryIndex = JSON.parse(fs.readTextSync(this.indexDir + '/' + name));
-          const index: LibraryIndex | undefined = this.restoreIndex(raw);
-          if (index !== undefined && this.shardName(index.id) === name) {
-            this.indexes.set(index.id, index);
+      try {
+        if (!fs.accessSync(this.indexDir)) { fs.mkdirSync(this.indexDir, true); }
+        const catalogPath: string = this.dir + '/library-catalog.json';
+        if (fs.accessSync(catalogPath)) {
+          const wire: CatalogWire = JSON.parse(fs.readTextSync(catalogPath));
+          if ((wire.version !== 1 && wire.version !== 2) || !Array.isArray(wire.metas)) {
+            throw new Error('图库目录版本不受支持');
           }
-        } catch (error) {
-          // One corrupt shard cannot hide healthy images or their metadata.
+          for (const raw of wire.metas) {
+            if (typeof raw.id !== 'string' || raw.id.length === 0) { continue; }
+            const meta: LibraryMeta = this.restoreMeta(raw);
+            this.metas.set(meta.id, meta);
+          }
+          for (const raw of wire.albums ?? []) {
+            if (typeof raw.id !== 'string' || typeof raw.name !== 'string' || raw.name.trim().length === 0) { continue; }
+            const album: UserAlbum = new UserAlbum();
+            album.id = raw.id; album.name = raw.name; album.createdAt = raw.createdAt || 0;
+            this.albums.set(album.id, album);
+          }
         }
-        loaded += 1;
-        if (loaded % 32 === 0) {
-          await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 0); });
+        let loaded: number = 0;
+        for (const name of fs.listFileSync(this.indexDir)) {
+          if (!name.endsWith('.json')) { continue; }
+          try {
+            const raw: LibraryIndex = JSON.parse(fs.readTextSync(this.indexDir + '/' + name));
+            const index: LibraryIndex | undefined = this.restoreIndex(raw);
+            if (index !== undefined && this.shardName(index.id) === name) {
+              this.indexes.set(index.id, index);
+            }
+          } catch (error) {
+            // One corrupt shard cannot hide healthy images or their metadata.
+          }
+          loaded += 1;
+          if (loaded % 32 === 0) {
+            await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 0); });
+          }
         }
+      } finally {
+        this.loading = false;
+        this.emit();
       }
-    } finally {
-      this.loading = false;
-      this.emit();
+    } catch (error) {
+      console.error('LibraryCatalog.load failed');
+      throw error as Error;
     }
   }
 
@@ -140,24 +145,29 @@ export class LibraryCatalog {
   }
 
   private writeAtomic(target: string, payload: string): void {
-    const temp: string = target + '.tmp';
-    const bytes: Uint8Array = new util.TextEncoder().encodeInto(payload);
-    const file: fs.File = fs.openSync(temp, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
     try {
-      if (fs.writeSync(file.fd, bytes.buffer) !== bytes.byteLength) {
-        throw new Error('图库数据写入不完整');
+      const temp: string = target + '.tmp';
+      const bytes: Uint8Array = new util.TextEncoder().encodeInto(payload);
+      const file: fs.File = fs.openSync(temp, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+      try {
+        if (fs.writeSync(file.fd, bytes.buffer) !== bytes.byteLength) {
+          throw new Error('图库数据写入不完整');
+        }
+      } catch (error) {
+        fs.closeSync(file);
+        try { fs.unlinkSync(temp); } catch (cleanupError) { }
+        throw new Error('图库数据写入失败');
+      }
+      fs.closeSync(file);
+      try {
+        fs.renameSync(temp, target);
+      } catch (error) {
+        try { fs.unlinkSync(temp); } catch (cleanupError) { }
+        throw new Error('图库数据替换失败');
       }
     } catch (error) {
-      fs.closeSync(file);
-      try { fs.unlinkSync(temp); } catch (cleanupError) { }
-      throw new Error('图库数据写入失败');
-    }
-    fs.closeSync(file);
-    try {
-      fs.renameSync(temp, target);
-    } catch (error) {
-      try { fs.unlinkSync(temp); } catch (cleanupError) { }
-      throw new Error('图库数据替换失败');
+      console.error('LibraryCatalog.writeAtomic failed');
+      throw error as Error;
     }
   }
 
@@ -297,14 +307,19 @@ export class LibraryCatalog {
 
   /** Resolve a web preview to a real saved original, never to a temporary UID or edited copy. */
   assetForPreview(items: DownloadItem[], url: string, kind: string): string {
-    if (url.length === 0) { return ''; }
-    for (const item of items) {
-      if (item.origin === 'edited' || item.url !== url || item.kind !== kind ||
-        item.status !== 'completed') { continue; }
-      const path: string = kind === 'livephoto' ? item.stillPath : item.path;
-      if (path.length > 0 && fs.accessSync(path)) { return item.id; }
+    try {
+      if (url.length === 0) { return ''; }
+      for (const item of items) {
+        if (item.origin === 'edited' || item.url !== url || item.kind !== kind ||
+          item.status !== 'completed') { continue; }
+        const path: string = kind === 'livephoto' ? item.stillPath : item.path;
+        if (path.length > 0 && fs.accessSync(path)) { return item.id; }
+      }
+      return '';
+    } catch (error) {
+      console.error('LibraryCatalog.assetForPreview failed');
+      throw error as Error;
     }
-    return '';
   }
 
   async setFavorite(ids: string[], value: boolean): Promise<void> {

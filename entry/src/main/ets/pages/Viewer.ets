@@ -367,7 +367,13 @@ struct ViewerEntry {
 
   private close(): void {
     const router = this.getUIContext().getRouter();
-    if (router.getStackSize() <= 1) { router.replaceUrl({ url: 'pages/Index' }); }
+    if (router.getStackSize() <= 1) {
+      try {
+        router.replaceUrl({ url: 'pages/Index' });
+      } catch (error) {
+        console.warn('Viewer.close failed');
+      }
+    }
     else { router.back(); }
   }
 

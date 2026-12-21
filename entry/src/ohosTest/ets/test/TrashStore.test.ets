@@ -5,8 +5,13 @@ import { LivePhoto } from '../../../main/ets/service/LivePhoto';
 import { TrashEntry, TrashStore } from '../../../main/ets/service/TrashStore';
 
 function write(path: string, value: string): void {
-  const file: fs.File = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
-  fs.writeSync(file.fd, value); fs.closeSync(file);
+  try {
+    const file: fs.File = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+    fs.writeSync(file.fd, value); fs.closeSync(file);
+  } catch (error) {
+    console.error('TrashStore.test.write failed');
+    throw error as Error;
+  }
 }
 
 export default function trashStoreTest() {

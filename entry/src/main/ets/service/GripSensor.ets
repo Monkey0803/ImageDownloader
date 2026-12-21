@@ -55,17 +55,19 @@ export class GripSensor {
 
   /** The platform enum, narrowed to the four values this app reasons about. */
   static handOf(status: motion.HoldingHandStatus): string {
-    if (status === motion.HoldingHandStatus.LEFT_HAND_HELD) {
-      return 'left';
-    }
-    if (status === motion.HoldingHandStatus.RIGHT_HAND_HELD) {
-      return 'right';
-    }
-    if (status === motion.HoldingHandStatus.BOTH_HANDS_HELD) {
-      return 'both';
-    }
-    if (status === motion.HoldingHandStatus.NOT_HELD) {
-      return 'none';
+    if (canIUse('SystemCapability.MultimodalAwareness.Motion')) {
+      if (status === motion.HoldingHandStatus.LEFT_HAND_HELD) {
+        return 'left';
+      }
+      if (status === motion.HoldingHandStatus.RIGHT_HAND_HELD) {
+        return 'right';
+      }
+      if (status === motion.HoldingHandStatus.BOTH_HANDS_HELD) {
+        return 'both';
+      }
+      if (status === motion.HoldingHandStatus.NOT_HELD) {
+        return 'none';
+      }
     }
     return 'unknown';
   }

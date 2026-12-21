@@ -23,13 +23,15 @@ import { BusinessError } from '@kit.BasicServicesKit';
 
 /** 系统回调把结果写进类状态；用模块级函数而不是类属性箭头函数，避免静态成员里的 this。 */
 function onAntiPeepStatus(status: dlpAntiPeep.DlpAntiPeepStatus): void {
-  const was: boolean = AntiPeep.peeking;
-  AntiPeep.peeking = status === dlpAntiPeep.DlpAntiPeepStatus.HIDE;
-  // 系统 live view 每次窥视只发一次：重复发会被系统以 1020600005（已发布）拒掉。
-  if (AntiPeep.peeking && !was) {
-    AntiPeep.publishLiveView();
+  if (canIUse('SystemCapability.Security.DlpAntiPeep')) {
+    const was: boolean = AntiPeep.peeking;
+    AntiPeep.peeking = status === dlpAntiPeep.DlpAntiPeepStatus.HIDE;
+    // 系统 live view 每次窥视只发一次：重复发会被系统以 1020600005（已发布）拒掉。
+    if (AntiPeep.peeking && !was) {
+      AntiPeep.publishLiveView();
+    }
+    AntiPeep.notify();
   }
-  AntiPeep.notify();
 }
 
 export class AntiPeep {
@@ -123,70 +125,70 @@ export class AntiPeep {
    * 使尚未返回的探测失效，避免关掉开关后又挂上回调。
    */
   private static async doOpen(context: common.UIAbilityContext | undefined, revision: number): Promise<boolean> {
-    try {
-      // 设备级不支持是终态，探到一次就别再举手。少了这道短路，后面任何一遍探测都会把
-      // 「设备不支持防窥保护」覆盖成「请在系统设置中开启防窥保护」，用户就去找一个
-      // 根本不存在的能力了（模拟器上实测踩过）。
-      if (!AntiPeep.supported) {
-        AntiPeep.problem = '设备不支持防窥保护';
-        return false;
-      }
-      if (!canIUse('SystemCapability.Security.DlpAntiPeep')) {
-        AntiPeep.supported = false;
-        AntiPeep.problem = '设备不支持防窥保护';
-        return false;
-      }
-      AntiPeep.supported = true;
-      const initialSwitchOn: boolean = await AntiPeep.readSystemSwitch();
-      if (revision !== AntiPeep.openRevision) { return false; }
-      AntiPeep.systemSwitchOn = initialSwitchOn;
-      // readSystemSwitch 探到 801（设备没这个能力）时会把 supported 翻下去：这是终态，
-      // 不能再用「系统开关没开」糊过去——用户会照着去找一个根本不存在的能力。
-      if (!AntiPeep.supported) {
-        AntiPeep.problem = '设备不支持防窥保护';
-        return false;
-      }
-      // 本次探测里最具体的原因；空串表示只探到"系统开关没开"。
-      let reason: string = '';
-      if (!AntiPeep.systemSwitchOn && context !== undefined) {
-        // API 23 起可以直接把用户送到系统开关上，不用他自己翻设置。
-        reason = await AntiPeep.askSystemSwitch(context);
+    if (canIUse('SystemCapability.Security.DlpAntiPeep')) {
+      try {
+        // 设备级不支持是终态，探到一次就别再举手。少了这道短路，后面任何一遍探测都会把
+        // 「设备不支持防窥保护」覆盖成「请在系统设置中开启防窥保护」，用户就去找一个
+        // 根本不存在的能力了（模拟器上实测踩过）。
+        if (!AntiPeep.supported) {
+          AntiPeep.problem = '设备不支持防窥保护';
+          return false;
+        }
+        AntiPeep.supported = true;
+        const initialSwitchOn: boolean = await AntiPeep.readSystemSwitch();
         if (revision !== AntiPeep.openRevision) { return false; }
-        const confirmedSwitchOn: boolean = await AntiPeep.readSystemSwitch();
-        if (revision !== AntiPeep.openRevision) { return false; }
-        AntiPeep.systemSwitchOn = confirmedSwitchOn;
-      }
-      if (!AntiPeep.systemSwitchOn) {
-        AntiPeep.problem = reason.length > 0 ? reason : '请在系统设置中开启防窥保护';
-        return false;
-      }
-      if (AntiPeep.subscribed) {
+        AntiPeep.systemSwitchOn = initialSwitchOn;
+        // readSystemSwitch 探到 801（设备没这个能力）时会把 supported 翻下去：这是终态，
+        // 不能再用「系统开关没开」糊过去——用户会照着去找一个根本不存在的能力。
+        if (!AntiPeep.supported) {
+          AntiPeep.problem = '设备不支持防窥保护';
+          return false;
+        }
+        // 本次探测里最具体的原因；空串表示只探到"系统开关没开"。
+        let reason: string = '';
+        if (!AntiPeep.systemSwitchOn && context !== undefined) {
+          // API 23 起可以直接把用户送到系统开关上，不用他自己翻设置。
+          reason = await AntiPeep.askSystemSwitch(context);
+          if (revision !== AntiPeep.openRevision) { return false; }
+          const confirmedSwitchOn: boolean = await AntiPeep.readSystemSwitch();
+          if (revision !== AntiPeep.openRevision) { return false; }
+          AntiPeep.systemSwitchOn = confirmedSwitchOn;
+        }
+        if (!AntiPeep.systemSwitchOn) {
+          AntiPeep.problem = reason.length > 0 ? reason : '请在系统设置中开启防窥保护';
+          return false;
+        }
+        if (AntiPeep.subscribed) {
+          return true;
+        }
+        // @SuppressWarnings syscap
+        dlpAntiPeep.on('dlpAntiPeep', onAntiPeepStatus);
+        AntiPeep.subscribed = true;
+        AntiPeep.problem = '';
+        // 进页面时可能已经在被窥视：on 只管之后的变化，初值必须同步取一次。
+        AntiPeep.peeking = dlpAntiPeep.getDlpAntiPeepInfo() === dlpAntiPeep.DlpAntiPeepStatus.HIDE;
         return true;
+      } catch (err) {
+        const error: BusinessError = err as BusinessError;
+        // 错误码留在日志里：界面只给用户看得懂的说法，不暴露 201/1020600004 这类系统码。
+        console.error('dlpAntiPeep open failed: ' + error.code.toString());
+        AntiPeep.subscribed = false;
+        // 801 是设备没这个能力（终态）；1020600004 是系统里没录人脸，防窥判断没法工作。
+        // 两者都表现为"开不了"，但说法不同，而且都不能被后面那一遍探测覆盖成通用文案。
+        if (error.code === 801) {
+          AntiPeep.supported = false;
+          AntiPeep.problem = '设备不支持防窥保护';
+        } else {
+          AntiPeep.problem = error.code === 1020600004 ? '请先在系统里录入人脸' : '防窥保护暂时不可用';
+        }
+        return false;
+      } finally {
+        AntiPeep.notify();
       }
-      // @SuppressWarnings syscap
-      dlpAntiPeep.on('dlpAntiPeep', onAntiPeepStatus);
-      AntiPeep.subscribed = true;
-      AntiPeep.problem = '';
-      // 进页面时可能已经在被窥视：on 只管之后的变化，初值必须同步取一次。
-      AntiPeep.peeking = dlpAntiPeep.getDlpAntiPeepInfo() === dlpAntiPeep.DlpAntiPeepStatus.HIDE;
-      return true;
-    } catch (err) {
-      const error: BusinessError = err as BusinessError;
-      // 错误码留在日志里：界面只给用户看得懂的说法，不暴露 201/1020600004 这类系统码。
-      console.error('dlpAntiPeep open failed: ' + error.code.toString());
-      AntiPeep.subscribed = false;
-      // 801 是设备没这个能力（终态）；1020600004 是系统里没录人脸，防窥判断没法工作。
-      // 两者都表现为"开不了"，但说法不同，而且都不能被后面那一遍探测覆盖成通用文案。
-      if (error.code === 801) {
-        AntiPeep.supported = false;
-        AntiPeep.problem = '设备不支持防窥保护';
-      } else {
-        AntiPeep.problem = error.code === 1020600004 ? '请先在系统里录入人脸' : '防窥保护暂时不可用';
-      }
-      return false;
-    } finally {
-      AntiPeep.notify();
     }
+    AntiPeep.supported = false;
+    AntiPeep.problem = '设备不支持防窥保护';
+    return false;
   }
 
   /**
@@ -196,22 +198,25 @@ export class AntiPeep {
    * 就按系统开关没开讲"。
    */
   private static async askSystemSwitch(context: common.UIAbilityContext): Promise<string> {
-    try {
-      const result: dlpAntiPeep.AntiPeepOptionsResult = await dlpAntiPeep.requestAntiPeepOptions(context);
-      // SUCCESS / ALREADY_ON 都表示弹窗走通了，开关状态以复查为准，这里不返回原因。
-      if (result === dlpAntiPeep.AntiPeepOptionsResult.FAIL) {
-        return '请在系统设置中开启防窥保护';
+    if (canIUse('SystemCapability.Security.DlpAntiPeep')) {
+      try {
+        const result: dlpAntiPeep.AntiPeepOptionsResult = await dlpAntiPeep.requestAntiPeepOptions(context);
+        // SUCCESS / ALREADY_ON 都表示弹窗走通了，开关状态以复查为准，这里不返回原因。
+        if (result === dlpAntiPeep.AntiPeepOptionsResult.FAIL) {
+          return '请在系统设置中开启防窥保护';
+        }
+        return '';
+      } catch (err) {
+        const error: BusinessError = err as BusinessError;
+        console.error('requestAntiPeepOptions failed: ' + error.code.toString());
+        if (error.code === 801) {
+          AntiPeep.supported = false;
+          return '设备不支持防窥保护';
+        }
+        return error.code === 1020600004 ? '请先在系统里录入人脸' : '请在系统设置中开启防窥保护';
       }
-      return '';
-    } catch (err) {
-      const error: BusinessError = err as BusinessError;
-      console.error('requestAntiPeepOptions failed: ' + error.code.toString());
-      if (error.code === 801) {
-        AntiPeep.supported = false;
-        return '设备不支持防窥保护';
-      }
-      return error.code === 1020600004 ? '请先在系统里录入人脸' : '请在系统设置中开启防窥保护';
     }
+    return '设备不支持防窥保护';
   }
 
   private static async readSystemSwitch(): Promise<boolean> {

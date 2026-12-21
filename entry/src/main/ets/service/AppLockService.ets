@@ -166,24 +166,29 @@ export class AppLockService {
     return new Promise<boolean>((resolve: (ok: boolean) => void) => {
       this.pendingResolve = resolve;
       try {
-        const challenge: Uint8Array = cryptoFramework.createRandom().generateRandomSync(16).data;
-        const authParam: userAuth.AuthParam = {
-          challenge: challenge,
-          authType: [userAuth.UserAuthType.PIN, userAuth.UserAuthType.FACE, userAuth.UserAuthType.FINGERPRINT],
-          authTrustLevel: userAuth.AuthTrustLevel.ATL3
-        };
-        const widgetParam: userAuth.WidgetParam = {
-          title: '解锁图片下载管理'
-        };
-        const instance: userAuth.UserAuthInstance = userAuth.getUserAuthInstance(authParam, widgetParam);
-        this.instance = instance;
-        const callback: userAuth.IAuthCallback = {
-          onResult: (result: userAuth.UserAuthResult) => {
-            this.handleAuthResult(seq, instance, result.result);
-          }
-        };
-        instance.on('result', callback);
-        instance.start();
+        if (canIUse('SystemCapability.Security.CryptoFramework.Rand')) {
+          // @SuppressWarnings syscap
+          const challenge: Uint8Array = cryptoFramework.createRandom().generateRandomSync(16).data;
+          const authParam: userAuth.AuthParam = {
+            challenge: challenge,
+            authType: [userAuth.UserAuthType.PIN, userAuth.UserAuthType.FACE, userAuth.UserAuthType.FINGERPRINT],
+            authTrustLevel: userAuth.AuthTrustLevel.ATL3
+          };
+          const widgetParam: userAuth.WidgetParam = {
+            title: '解锁图片下载管理'
+          };
+          const instance: userAuth.UserAuthInstance = userAuth.getUserAuthInstance(authParam, widgetParam);
+          this.instance = instance;
+          const callback: userAuth.IAuthCallback = {
+            onResult: (result: userAuth.UserAuthResult) => {
+              this.handleAuthResult(seq, instance, result.result);
+            }
+          };
+          instance.on('result', callback);
+          instance.start();
+        } else {
+          throw new Error('Required system capability unavailable for AppLockService');
+        }
       } catch (err) {
         const error: BusinessError = err as BusinessError;
         hilog.warn(DOMAIN, TAG, 'authenticate failed: %{public}d', error.code);

@@ -21,8 +21,13 @@ export class ScreenMetrics {
   static height(): number {
     if (safeArea.windowHeightVp > 0) { return safeArea.windowHeightVp; }
     if (ScreenMetrics.cachedHeight <= 0) {
-      const info: display.Display = display.getDefaultDisplaySync();
-      ScreenMetrics.cachedHeight = info.height / info.densityPixels;
+      try {
+        const info: display.Display = display.getDefaultDisplaySync();
+        ScreenMetrics.cachedHeight = info.height / info.densityPixels;
+      } catch (error) {
+        console.warn('Metrics.height failed');
+        return 0;
+      }
     }
     return ScreenMetrics.cachedHeight;
   }
@@ -36,8 +41,13 @@ export class ScreenMetrics {
   static width(): number {
     if (safeArea.windowWidthVp > 0) { return safeArea.windowWidthVp; }
     if (ScreenMetrics.cachedWidth <= 0) {
-      const info: display.Display = display.getDefaultDisplaySync();
-      ScreenMetrics.cachedWidth = info.width / info.densityPixels;
+      try {
+        const info: display.Display = display.getDefaultDisplaySync();
+        ScreenMetrics.cachedWidth = info.width / info.densityPixels;
+      } catch (error) {
+        console.warn('Metrics.width failed');
+        return 0;
+      }
     }
     return ScreenMetrics.cachedWidth;
   }

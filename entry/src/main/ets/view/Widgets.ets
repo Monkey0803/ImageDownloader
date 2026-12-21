@@ -903,7 +903,15 @@ export struct RenameDialog {
   };
 
   @Local private draft: string = '';
-  private controller: TextInputController = new TextInputController();
+  private controller: TextInputController | undefined = this.createController();
+
+  private createController(): TextInputController | undefined {
+    if (canIUse('SystemCapability.ArkUI.ArkUI.Full')) {
+      // @SuppressWarnings syscap
+      return new TextInputController();
+    }
+    return undefined;
+  }
   private selectOnFocus: boolean = true;
   private readonly inputId: string = 'rename-dialog-input';
 
@@ -941,7 +949,7 @@ export struct RenameDialog {
         .onFocus((): void => {
           if (!this.selectOnFocus) { return; }
           this.selectOnFocus = false;
-          this.controller.setTextSelection(0, this.selectionEnd());
+          this.controller?.setTextSelection(0, this.selectionEnd());
         })
         .onChange((value: string): void => { this.draft = value; })
       Row({ space: Space.s8 }) {

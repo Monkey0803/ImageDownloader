@@ -496,17 +496,22 @@ export class DownloadStore {
 
   /** Register a validated ZIP copied into the app sandbox. */
   static registerImportedZip(path: string, name: string, count: number): ZipItem {
-    const zip: ZipItem = new ZipItem();
-    zip.id = DownloadStore.nextId();
-    zip.name = name; zip.path = path; zip.imported = true;
-    zip.imageCount = count; zip.size = fs.statSync(path).size; zip.createdAt = Date.now();
-    DownloadStore.zips.unshift(zip);
-    if (!DownloadStore.save()) {
-      DownloadStore.zips = DownloadStore.zips.filter((entry: ZipItem): boolean => entry.id !== zip.id);
-      throw new Error('压缩包记录保存失败');
+    try {
+      const zip: ZipItem = new ZipItem();
+      zip.id = DownloadStore.nextId();
+      zip.name = name; zip.path = path; zip.imported = true;
+      zip.imageCount = count; zip.size = fs.statSync(path).size; zip.createdAt = Date.now();
+      DownloadStore.zips.unshift(zip);
+      if (!DownloadStore.save()) {
+        DownloadStore.zips = DownloadStore.zips.filter((entry: ZipItem): boolean => entry.id !== zip.id);
+        throw new Error('压缩包记录保存失败');
+      }
+      DownloadStore.notify();
+      return zip;
+    } catch (error) {
+      console.error('DownloadStore.registerImportedZip failed');
+      throw error as Error;
     }
-    DownloadStore.notify();
-    return zip;
   }
 
   /** Commit extracted images only after every file has been prepared. */
@@ -533,79 +538,84 @@ export class DownloadStore {
   private static async registerEditedOnce(sourceId: string, ticket: EditTicket,
     result: EditResult, label: string, token?: AnalysisToken,
     expectedStamp?: AssetStamp): Promise<DownloadItem> {
-    if (token?.cancelled) { throw new Error('图片超分已取消'); }
-    const existing: DownloadItem | undefined = DownloadStore.downloads.find((entry: DownloadItem): boolean =>
-      entry.id === ticket.id);
-    if (existing !== undefined) {
-      if (existing.origin === 'edited' && existing.originalId === sourceId &&
-        existing.path === ticket.finalPath && DownloadStore.exists(existing.path)) { return existing; }
-      throw new Error('编辑副本编号已占用');
-    }
-    const source: DownloadItem | undefined = DownloadStore.downloads.find((entry: DownloadItem): boolean =>
-      entry.id === sourceId);
-    if (source === undefined || source.status !== 'completed' || !DownloadStore.exists(source.path) ||
-      ticket.originalId !== sourceId || result.path !== ticket.pendingPath ||
-      !DownloadStore.exists(ticket.finalPath) || result.bytes <= 0 ||
-      fs.statSync(ticket.finalPath).size !== result.bytes) {
-      await EditJournal.rollback(ticket);
-      throw new Error('原图或编辑副本已变化');
-    }
-    if (expectedStamp !== undefined &&
-      !DownloadStore.matchesEditedSource(source, expectedStamp)) {
-      await EditJournal.rollback(ticket);
-      throw new Error('原图或封面已变化');
-    }
-    const sourcePath: string = source.path;
-    const sourceStat: fs.Stat = fs.statSync(sourcePath);
-    const extension: string = ticket.extension === 'jpg' ? 'jpg' : 'png';
-    const item: DownloadItem = new DownloadItem();
-    item.id = ticket.id; item.origin = 'edited'; item.originalId = sourceId;
-    item.name = DownloadStore.uniqueName(Naming.editedName(source.name, label, extension),
-      DownloadStore.context.filesDir + '/edits');
-    item.path = ticket.finalPath; item.sourcePage = source.sourcePage;
-    item.collectionId = source.collectionId;
-    item.collectionName = source.collectionName;
-    item.collectionFolder = source.collectionFolder;
-    item.url = ''; item.kind = 'image'; item.animated = false;
-    item.status = 'completed'; item.size = result.bytes;
-    item.imageWidth = result.width; item.imageHeight = result.height;
-    item.processed = result.bytes; item.total = result.bytes;
-    item.createdAt = Date.now(); item.finishedAt = item.createdAt;
-    const catalogSnapshot: DownloadItem[] = DownloadStore.downloads;
-    // Catalog writes before state commit: a failed state write can remove this orphan metadata.
     try {
-      await LIBRARY_CATALOG.reconcile([item].concat(catalogSnapshot));
-      const tags: string[] = LIBRARY_CATALOG.getMeta(sourceId).tags;
-      if (tags.length > 0) { await LIBRARY_CATALOG.changeTags([item.id], tags, []); }
-      const stillSource: DownloadItem | undefined = DownloadStore.downloads.find((entry: DownloadItem): boolean =>
-        entry.id === sourceId && entry.status === 'completed');
-      if (stillSource !== source || source.path !== sourcePath || !DownloadStore.exists(sourcePath)) {
-        throw new Error('保存期间原图已变化');
+      if (token?.cancelled) { throw new Error('图片超分已取消'); }
+      const existing: DownloadItem | undefined = DownloadStore.downloads.find((entry: DownloadItem): boolean =>
+        entry.id === ticket.id);
+      if (existing !== undefined) {
+        if (existing.origin === 'edited' && existing.originalId === sourceId &&
+          existing.path === ticket.finalPath && DownloadStore.exists(existing.path)) { return existing; }
+        throw new Error('编辑副本编号已占用');
       }
-      const currentStat: fs.Stat = fs.statSync(sourcePath);
-      if (currentStat.size !== sourceStat.size || currentStat.mtime !== sourceStat.mtime ||
-        currentStat.ctime !== sourceStat.ctime) { throw new Error('保存期间原图已变化'); }
+      const source: DownloadItem | undefined = DownloadStore.downloads.find((entry: DownloadItem): boolean =>
+        entry.id === sourceId);
+      if (source === undefined || source.status !== 'completed' || !DownloadStore.exists(source.path) ||
+        ticket.originalId !== sourceId || result.path !== ticket.pendingPath ||
+        !DownloadStore.exists(ticket.finalPath) || result.bytes <= 0 ||
+        fs.statSync(ticket.finalPath).size !== result.bytes) {
+        await EditJournal.rollback(ticket);
+        throw new Error('原图或编辑副本已变化');
+      }
       if (expectedStamp !== undefined &&
         !DownloadStore.matchesEditedSource(source, expectedStamp)) {
-        throw new Error('保存期间原图或封面已变化');
+        await EditJournal.rollback(ticket);
+        throw new Error('原图或封面已变化');
       }
-      if (token?.cancelled) { throw new Error('图片超分已取消'); }
-      // Other download mutations may have run while catalog IO was awaited.
-      DownloadStore.downloads = [item].concat(DownloadStore.downloads);
-      DownloadStore.cancelPendingSave();
-      if (!DownloadStore.save()) { throw new Error('编辑副本记录写入失败'); }
+      const sourcePath: string = source.path;
+      const sourceStat: fs.Stat = fs.statSync(sourcePath);
+      const extension: string = ticket.extension === 'jpg' ? 'jpg' : 'png';
+      const item: DownloadItem = new DownloadItem();
+      item.id = ticket.id; item.origin = 'edited'; item.originalId = sourceId;
+      item.name = DownloadStore.uniqueName(Naming.editedName(source.name, label, extension),
+        DownloadStore.context.filesDir + '/edits');
+      item.path = ticket.finalPath; item.sourcePage = source.sourcePage;
+      item.collectionId = source.collectionId;
+      item.collectionName = source.collectionName;
+      item.collectionFolder = source.collectionFolder;
+      item.url = ''; item.kind = 'image'; item.animated = false;
+      item.status = 'completed'; item.size = result.bytes;
+      item.imageWidth = result.width; item.imageHeight = result.height;
+      item.processed = result.bytes; item.total = result.bytes;
+      item.createdAt = Date.now(); item.finishedAt = item.createdAt;
+      const catalogSnapshot: DownloadItem[] = DownloadStore.downloads;
+      // Catalog writes before state commit: a failed state write can remove this orphan metadata.
+      try {
+        await LIBRARY_CATALOG.reconcile([item].concat(catalogSnapshot));
+        const tags: string[] = LIBRARY_CATALOG.getMeta(sourceId).tags;
+        if (tags.length > 0) { await LIBRARY_CATALOG.changeTags([item.id], tags, []); }
+        const stillSource: DownloadItem | undefined = DownloadStore.downloads.find((entry: DownloadItem): boolean =>
+          entry.id === sourceId && entry.status === 'completed');
+        if (stillSource !== source || source.path !== sourcePath || !DownloadStore.exists(sourcePath)) {
+          throw new Error('保存期间原图已变化');
+        }
+        const currentStat: fs.Stat = fs.statSync(sourcePath);
+        if (currentStat.size !== sourceStat.size || currentStat.mtime !== sourceStat.mtime ||
+          currentStat.ctime !== sourceStat.ctime) { throw new Error('保存期间原图已变化'); }
+        if (expectedStamp !== undefined &&
+          !DownloadStore.matchesEditedSource(source, expectedStamp)) {
+          throw new Error('保存期间原图或封面已变化');
+        }
+        if (token?.cancelled) { throw new Error('图片超分已取消'); }
+        // Other download mutations may have run while catalog IO was awaited.
+        DownloadStore.downloads = [item].concat(DownloadStore.downloads);
+        DownloadStore.cancelPendingSave();
+        if (!DownloadStore.save()) { throw new Error('编辑副本记录写入失败'); }
+      } catch (error) {
+        DownloadStore.downloads = DownloadStore.downloads.filter((entry: DownloadItem): boolean =>
+          entry.id !== item.id);
+        try { await LIBRARY_CATALOG.reconcile(DownloadStore.downloads); } catch (cleanupError) {}
+        await EditJournal.rollback(ticket);
+        throw new Error('编辑副本登记失败：' + String(error));
+      }
+      // The state already references the PNG. Journal cleanup is recoverable and must not undo it.
+      try { await EditJournal.finish(ticket); } catch (error) {}
+      DownloadStore.publishWidget();
+      DownloadStore.emit();
+      return item;
     } catch (error) {
-      DownloadStore.downloads = DownloadStore.downloads.filter((entry: DownloadItem): boolean =>
-        entry.id !== item.id);
-      try { await LIBRARY_CATALOG.reconcile(DownloadStore.downloads); } catch (cleanupError) {}
-      await EditJournal.rollback(ticket);
-      throw new Error('编辑副本登记失败：' + String(error));
+      console.error('DownloadStore.registerEditedOnce failed');
+      throw error as Error;
     }
-    // The state already references the PNG. Journal cleanup is recoverable and must not undo it.
-    try { await EditJournal.finish(ticket); } catch (error) {}
-    DownloadStore.publishWidget();
-    DownloadStore.emit();
-    return item;
   }
 
   private static matchesEditedSource(source: DownloadItem, stamp: AssetStamp): boolean {
@@ -993,8 +1003,10 @@ export class DownloadStore {
       if (task !== undefined) {
         try { task.stop(); } catch (error) {}
       }
-      if (canIUse('SystemCapability.Request.FileTransferAgent') && item.taskId.length > 0) {
+      if (canIUse('SystemCapability.Request.FileTransferAgent')) {
+        if (item.taskId.length === 0) { continue; }
         try {
+          // @SuppressWarnings syscap
           request.agent.remove(item.taskId);
         } catch (error) {}
       }
@@ -1263,22 +1275,33 @@ export class DownloadStore {
    * 其他任务不推断为资源不足。旧状态中的 resource 由界面显示为通用等待说明。
    */
   static waitReasonOf(item: DownloadItem, state: request.agent.State): string {
-    if (state === request.agent.State.RETRYING) { return 'retry'; }
-    if (DownloadStore.wifiOnly && !item.forceAnyNetwork) { return 'wifi'; }
+    if (canIUse('SystemCapability.Request.FileTransferAgent')) {
+      // @SuppressWarnings syscap
+      if (state === request.agent.State.RETRYING) { return 'retry'; }
+      if (DownloadStore.wifiOnly && !item.forceAnyNetwork) { return 'wifi'; }
+      return '';
+    }
     return '';
   }
 
   /** 系统等待网络或资源时暂停测速；手动暂停由用户继续，不被迟到的进度回调覆盖。 */
-  static agentStatus(current: string, state: request.agent.State, userPausePending: boolean = false): string {    if (current === 'paused') { return current; }
-    if (state === request.agent.State.PAUSED && userPausePending
-      && (current === 'starting' || current === 'running' || current === 'waiting')) { return 'paused'; }
-    if ((state === request.agent.State.WAITING || state === request.agent.State.PAUSED)
-      && (current === 'starting' || current === 'running' || current === 'waiting')) {
-      return 'waiting';
-    }
-    if ((state === request.agent.State.RUNNING || state === request.agent.State.RETRYING)
-      && current === 'waiting') {
-      return 'running';
+  static agentStatus(current: string, state: request.agent.State, userPausePending: boolean = false): string {
+    if (canIUse('SystemCapability.Request.FileTransferAgent')) {
+      if (current === 'paused') { return current; }
+      // @SuppressWarnings syscap
+      if (state === request.agent.State.PAUSED && userPausePending
+        && (current === 'starting' || current === 'running' || current === 'waiting')) { return 'paused'; }
+      // @SuppressWarnings syscap
+      if ((state === request.agent.State.WAITING || state === request.agent.State.PAUSED)
+        && (current === 'starting' || current === 'running' || current === 'waiting')) {
+        return 'waiting';
+      }
+      // @SuppressWarnings syscap
+      if ((state === request.agent.State.RUNNING || state === request.agent.State.RETRYING)
+        && current === 'waiting') {
+        return 'running';
+      }
+      return current;
     }
     return current;
   }
@@ -1504,7 +1527,12 @@ export class DownloadStore {
           if (settled) { return; }
           settled = true;
           if (timer >= 0) { clearTimeout(timer); }
-          try { request.agent.remove(task.tid).catch((): void => {}); } catch (error) {}
+          if (canIUse('SystemCapability.Request.FileTransferAgent')) {
+            try {
+              // @SuppressWarnings syscap
+              request.agent.remove(task.tid).catch((): void => {});
+            } catch (error) { console.warn('Temporary download cleanup failed'); }
+          }
           resolve(ok);
         };
         timer = setTimeout((): void => { done(false); }, 60000);
@@ -1985,50 +2013,55 @@ export class DownloadStore {
   }
 
   static async refreshAgentStates(): Promise<void> {
-    if (DownloadStore.refreshing || DownloadStore.recovering || !DownloadStore.initialized) { return; }
-    DownloadStore.refreshing = true;
-    try {
-      for (const item of DownloadStore.downloads) {
-        if (!DownloadStore.foreground || !DownloadStore.initialized) { break; }
-        const sample: ProgressSample | undefined = DownloadStore.progressSamples.get(item.id);
-        if (item.status === 'running' && item.speedBps > 0 &&
-          (sample === undefined || Date.now() - sample.at > 5000)) {
-          item.speedBps = 0;
-          item.etaSeconds = 0;
-          DownloadStore.progressSamples.delete(item.id);
-          DownloadStore.emit('progress');
-        }
-        const taskId: string = item.taskId;
-        if (!DownloadStore.acceptsAgentEvent(item, taskId)
-          || DownloadStore.pauseRequests.has(item.id) || DownloadStore.resumeRequests.has(item.id)) { continue; }
-        try {
-          // @SuppressWarnings syscap
-          const info: request.agent.TaskInfo = await request.agent.show(taskId);
+    if (canIUse('SystemCapability.Request.FileTransferAgent')) {
+      if (DownloadStore.refreshing || DownloadStore.recovering || !DownloadStore.initialized) { return; }
+      DownloadStore.refreshing = true;
+      try {
+        for (const item of DownloadStore.downloads) {
+          if (!DownloadStore.foreground || !DownloadStore.initialized) { break; }
+          const sample: ProgressSample | undefined = DownloadStore.progressSamples.get(item.id);
+          if (item.status === 'running' && item.speedBps > 0 &&
+            (sample === undefined || Date.now() - sample.at > 5000)) {
+            item.speedBps = 0;
+            item.etaSeconds = 0;
+            DownloadStore.progressSamples.delete(item.id);
+            DownloadStore.emit('progress');
+          }
+          const taskId: string = item.taskId;
           if (!DownloadStore.acceptsAgentEvent(item, taskId)
             || DownloadStore.pauseRequests.has(item.id) || DownloadStore.resumeRequests.has(item.id)) { continue; }
-          if (info.progress.state === request.agent.State.COMPLETED) {
-            await DownloadStore.complete(item);
-          } else if (info.progress.state === request.agent.State.FAILED
-            || info.progress.state === request.agent.State.STOPPED) {
-            DownloadStore.fail(item, '任务中断，请重试');
-          } else {
-            const status: string = DownloadStore.agentStatus(item.status, info.progress.state, false);
-            if (status !== item.status) {
-              item.status = status;
-              item.processed = info.progress.processed;
-              item.total = info.progress.sizes.length > 0 ? info.progress.sizes[0] : 0;
-              item.speedBps = 0;
-              item.etaSeconds = 0;
-              DownloadStore.progressSamples.delete(item.id);
-              DownloadStore.notify();
+          try {
+            // @SuppressWarnings syscap
+            const info: request.agent.TaskInfo = await request.agent.show(taskId);
+            if (!DownloadStore.acceptsAgentEvent(item, taskId)
+              || DownloadStore.pauseRequests.has(item.id) || DownloadStore.resumeRequests.has(item.id)) { continue; }
+            // @SuppressWarnings syscap
+            const failed = info.progress.state === request.agent.State.FAILED ||
+              info.progress.state === request.agent.State.STOPPED;
+            // @SuppressWarnings syscap
+            if (info.progress.state === request.agent.State.COMPLETED) {
+              await DownloadStore.complete(item);
+            } else if (failed) {
+              DownloadStore.fail(item, '任务中断，请重试');
+            } else {
+              const status: string = DownloadStore.agentStatus(item.status, info.progress.state, false);
+              if (status !== item.status) {
+                item.status = status;
+                item.processed = info.progress.processed;
+                item.total = info.progress.sizes.length > 0 ? info.progress.sizes[0] : 0;
+                item.speedBps = 0;
+                item.etaSeconds = 0;
+                DownloadStore.progressSamples.delete(item.id);
+                DownloadStore.notify();
+              }
             }
+          } catch (error) {
+            // 查询失败不代表下载失败；保留已有任务，下一次查询继续核对。
           }
-        } catch (error) {
-          // 查询失败不代表下载失败；保留已有任务，下一次查询继续核对。
         }
+      } finally {
+        DownloadStore.refreshing = false;
       }
-    } finally {
-      DownloadStore.refreshing = false;
     }
   }
 

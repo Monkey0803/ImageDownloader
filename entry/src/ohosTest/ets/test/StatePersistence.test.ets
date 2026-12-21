@@ -4,15 +4,25 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { StatePersistence } from '../../../main/ets/service/StatePersistence';
 
 function stateTestFolder(): string {
-  const folder: string = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().filesDir
-    + '/state-persistence-qa-' + Date.now().toString();
-  fs.mkdirSync(folder, true);
-  return folder;
+  try {
+    const folder: string = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().filesDir
+      + '/state-persistence-qa-' + Date.now().toString();
+    fs.mkdirSync(folder, true);
+    return folder;
+  } catch (error) {
+    console.error('StatePersistence.test.stateTestFolder failed');
+    throw error as Error;
+  }
 }
 
 function removeStateTestFolder(folder: string): void {
-  for (const name of fs.listFileSync(folder)) { fs.unlinkSync(folder + '/' + name); }
-  fs.rmdirSync(folder);
+  try {
+    for (const name of fs.listFileSync(folder)) { fs.unlinkSync(folder + '/' + name); }
+    fs.rmdirSync(folder);
+  } catch (error) {
+    console.error('StatePersistence.test.removeStateTestFolder failed');
+    throw error as Error;
+  }
 }
 
 function progressCommit(writer: StatePersistence, path: string, text: string): Promise<boolean> {

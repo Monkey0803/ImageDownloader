@@ -26,8 +26,13 @@ export class BatchPageResolver {
   private began: boolean = false;
 
   private loadUrl(url: string): void {
-    this.browser.setCustomUserAgent(WebIdentity.selectedUserAgent());
-    this.browser.loadUrl(url);
+    try {
+      this.browser.setCustomUserAgent(WebIdentity.selectedUserAgent());
+      this.browser.loadUrl(url);
+    } catch (error) {
+      console.error('BatchPageResolver.loadUrl failed');
+      throw error as Error;
+    }
   }
 
   controller(): webview.WebviewController { return this.browser; }

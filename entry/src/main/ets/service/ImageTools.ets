@@ -41,28 +41,33 @@ export class ImageTools {
   }
 
   static async metadata(path: string): Promise<ImageMetadata> {
-    const source: image.ImageSource = image.createImageSource(path);
     try {
-      const info: image.ImageInfo = await source.getImageInfo();
-      const result: ImageMetadata = new ImageMetadata();
-      result.width = info.size.width;
-      result.height = info.size.height;
-      result.format = info.mimeType;
-      result.bytes = fs.statSync(path).size;
-      result.isHdr = info.isHdr === true;
-      const taken: string = await ImageTools.property(source, image.PropertyKey.DATE_TIME_ORIGINAL);
-      const fallbackTaken: string = taken.length > 0 ? taken
-        : await ImageTools.property(source, image.PropertyKey.DATE_TIME);
-      result.takenAt = fallbackTaken.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3');
-      const make: string = await ImageTools.property(source, image.PropertyKey.MAKE);
-      const model: string = await ImageTools.property(source, image.PropertyKey.MODEL);
-      const parts: string[] = [];
-      if (make.length > 0) { parts.push(make); }
-      if (model.length > 0 && model !== make) { parts.push(model); }
-      result.camera = parts.join(' ');
-      result.colorSpace = await ImageTools.property(source, image.PropertyKey.COLOR_SPACE);
-      return result;
-    } finally { await source.release(); }
+      const source: image.ImageSource = image.createImageSource(path);
+      try {
+        const info: image.ImageInfo = await source.getImageInfo();
+        const result: ImageMetadata = new ImageMetadata();
+        result.width = info.size.width;
+        result.height = info.size.height;
+        result.format = info.mimeType;
+        result.bytes = fs.statSync(path).size;
+        result.isHdr = info.isHdr === true;
+        const taken: string = await ImageTools.property(source, image.PropertyKey.DATE_TIME_ORIGINAL);
+        const fallbackTaken: string = taken.length > 0 ? taken
+          : await ImageTools.property(source, image.PropertyKey.DATE_TIME);
+        result.takenAt = fallbackTaken.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3');
+        const make: string = await ImageTools.property(source, image.PropertyKey.MAKE);
+        const model: string = await ImageTools.property(source, image.PropertyKey.MODEL);
+        const parts: string[] = [];
+        if (make.length > 0) { parts.push(make); }
+        if (model.length > 0 && model !== make) { parts.push(model); }
+        result.camera = parts.join(' ');
+        result.colorSpace = await ImageTools.property(source, image.PropertyKey.COLOR_SPACE);
+        return result;
+      } finally { await source.release(); }
+    } catch (error) {
+      console.error('ImageTools.metadata failed');
+      throw error as Error;
+    }
   }
 
   static async copy(value: string): Promise<void> { await Clipboard.writeText(value); }
@@ -94,26 +99,31 @@ export class ImageTools {
 
   /** Must run inside withTextEngine; this method never queues itself. */
   static async textLines(frame: image.PixelMap): Promise<RecognizedLine[]> {
-    const result: textRecognition.TextRecognitionResult = await textRecognition.recognizeText({ pixelMap: frame });
-    const lines: RecognizedLine[] = [];
-    for (const block of result.blocks) {
-      for (const line of block.lines) {
-        if (line.value.length === 0 || line.cornerPoints.length === 0) { continue; }
-        let left: number = line.cornerPoints[0].x;
-        let top: number = line.cornerPoints[0].y;
-        let right: number = left;
-        let bottom: number = top;
-        for (const point of line.cornerPoints) {
-          left = Math.min(left, point.x); top = Math.min(top, point.y);
-          right = Math.max(right, point.x); bottom = Math.max(bottom, point.y);
+    try {
+      const result: textRecognition.TextRecognitionResult = await textRecognition.recognizeText({ pixelMap: frame });
+      const lines: RecognizedLine[] = [];
+      for (const block of result.blocks) {
+        for (const line of block.lines) {
+          if (line.value.length === 0 || line.cornerPoints.length === 0) { continue; }
+          let left: number = line.cornerPoints[0].x;
+          let top: number = line.cornerPoints[0].y;
+          let right: number = left;
+          let bottom: number = top;
+          for (const point of line.cornerPoints) {
+            left = Math.min(left, point.x); top = Math.min(top, point.y);
+            right = Math.max(right, point.x); bottom = Math.max(bottom, point.y);
+          }
+          const value: RecognizedLine = new RecognizedLine();
+          value.text = line.value; value.x = left; value.y = top;
+          value.width = right - left; value.height = bottom - top;
+          lines.push(value);
         }
-        const value: RecognizedLine = new RecognizedLine();
-        value.text = line.value; value.x = left; value.y = top;
-        value.width = right - left; value.height = bottom - top;
-        lines.push(value);
       }
+      return lines;
+    } catch (error) {
+      console.error('ImageTools.textLines failed');
+      throw error as Error;
     }
-    return lines;
   }
 
   static text(path: string): Promise<string> {
@@ -121,18 +131,23 @@ export class ImageTools {
   }
 
   private static async recognize(path: string): Promise<string> {
-    const source: image.ImageSource = image.createImageSource(path);
-    let frame: image.PixelMap | undefined = undefined;
     try {
-      const info: image.ImageInfo = await source.getImageInfo();
-      const size: PreviewSize = PreviewGeometry.decodeSize({ width: info.size.width, height: info.size.height }, 4096, 8000000);
-      frame = await source.createPixelMap({ desiredSize: { width: size.width, height: size.height },
-        desiredPixelFormat: image.PixelMapFormat.RGBA_8888 });
-      const result: textRecognition.TextRecognitionResult = await textRecognition.recognizeText({ pixelMap: frame });
-      return result.value;
-    } finally {
-      if (frame !== undefined) { try { await frame.release(); } catch (error) {} }
-      try { await source.release(); } catch (error) {}
+      const source: image.ImageSource = image.createImageSource(path);
+      let frame: image.PixelMap | undefined = undefined;
+      try {
+        const info: image.ImageInfo = await source.getImageInfo();
+        const size: PreviewSize = PreviewGeometry.decodeSize({ width: info.size.width, height: info.size.height }, 4096, 8000000);
+        frame = await source.createPixelMap({ desiredSize: { width: size.width, height: size.height },
+          desiredPixelFormat: image.PixelMapFormat.RGBA_8888 });
+        const result: textRecognition.TextRecognitionResult = await textRecognition.recognizeText({ pixelMap: frame });
+        return result.value;
+      } finally {
+        if (frame !== undefined) { try { await frame.release(); } catch (error) {} }
+        try { await source.release(); } catch (error) {}
+      }
+    } catch (error) {
+      console.error('ImageTools.recognize failed');
+      throw error as Error;
     }
   }
 
@@ -169,17 +184,22 @@ export class ImageTools {
   }
 
   static async codes(path: string, cacheDir: string): Promise<string[]> {
-    if (!canIUse('SystemCapability.Multimedia.Scan.ScanBarcode')) { throw new Error('此设备不支持二维码识别'); }
-    const png: string = await ImageTools.png(path, cacheDir, 0, 4096, 8000000);
     try {
-      const results: scanBarcode.ScanResult[] = await detectBarcode.decode({ uri: fileUri.getUriFromPath(png) },
-        { enableMultiMode: true });
-      const values: string[] = [];
-      for (const result of results) {
-        if (result.originalValue.length > 0 && !values.includes(result.originalValue)) { values.push(result.originalValue); }
-      }
-      return values;
-    } finally { ImageTools.remove(png); }
+      if (!canIUse('SystemCapability.Multimedia.Scan.ScanBarcode')) { throw new Error('此设备不支持二维码识别'); }
+      const png: string = await ImageTools.png(path, cacheDir, 0, 4096, 8000000);
+      try {
+        const results: scanBarcode.ScanResult[] = await detectBarcode.decode({ uri: fileUri.getUriFromPath(png) },
+          { enableMultiMode: true });
+        const values: string[] = [];
+        for (const result of results) {
+          if (result.originalValue.length > 0 && !values.includes(result.originalValue)) { values.push(result.originalValue); }
+        }
+        return values;
+      } finally { ImageTools.remove(png); }
+    } catch (error) {
+      console.error('ImageTools.codes failed');
+      throw error as Error;
+    }
   }
 
   static async saveFrame(context: common.UIAbilityContext, path: string, name: string, index: number,

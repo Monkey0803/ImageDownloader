@@ -40,18 +40,31 @@ export default function downloadStoreTest() {
 
   describe('DownloadStore.agentStatus', () => {
     it('shows_system_wait_and_recovers_when_running', 0, () => {
-      expect(DownloadStore.agentStatus('running', request.agent.State.WAITING)).assertEqual('waiting');
-      expect(DownloadStore.agentStatus('starting', request.agent.State.PAUSED)).assertEqual('waiting');
-      expect(DownloadStore.agentStatus('waiting', request.agent.State.RUNNING)).assertEqual('running');
-      expect(DownloadStore.agentStatus('waiting', request.agent.State.RETRYING)).assertEqual('running');
-      expect(DownloadStore.agentStatus('running', request.agent.State.PAUSED, true)).assertEqual('paused');
+      if (canIUse('SystemCapability.Request.FileTransferAgent')) {
+        // @SuppressWarnings syscap
+        expect(DownloadStore.agentStatus('running', request.agent.State.WAITING)).assertEqual('waiting');
+        // @SuppressWarnings syscap
+        expect(DownloadStore.agentStatus('starting', request.agent.State.PAUSED)).assertEqual('waiting');
+        // @SuppressWarnings syscap
+        expect(DownloadStore.agentStatus('waiting', request.agent.State.RUNNING)).assertEqual('running');
+        // @SuppressWarnings syscap
+        expect(DownloadStore.agentStatus('waiting', request.agent.State.RETRYING)).assertEqual('running');
+        // @SuppressWarnings syscap
+        expect(DownloadStore.agentStatus('running', request.agent.State.PAUSED, true)).assertEqual('paused');
+      }
     });
 
     it('keeps_manual_pause_and_settled_states', 0, () => {
-      expect(DownloadStore.agentStatus('paused', request.agent.State.RUNNING)).assertEqual('paused');
-      expect(DownloadStore.agentStatus('cancelled', request.agent.State.WAITING)).assertEqual('cancelled');
-      expect(DownloadStore.agentStatus('cancelled', request.agent.State.PAUSED, true)).assertEqual('cancelled');
-      expect(DownloadStore.agentStatus('completed', request.agent.State.PAUSED)).assertEqual('completed');
+      if (canIUse('SystemCapability.Request.FileTransferAgent')) {
+        // @SuppressWarnings syscap
+        expect(DownloadStore.agentStatus('paused', request.agent.State.RUNNING)).assertEqual('paused');
+        // @SuppressWarnings syscap
+        expect(DownloadStore.agentStatus('cancelled', request.agent.State.WAITING)).assertEqual('cancelled');
+        // @SuppressWarnings syscap
+        expect(DownloadStore.agentStatus('cancelled', request.agent.State.PAUSED, true)).assertEqual('cancelled');
+        // @SuppressWarnings syscap
+        expect(DownloadStore.agentStatus('completed', request.agent.State.PAUSED)).assertEqual('completed');
+      }
     });
   });
 

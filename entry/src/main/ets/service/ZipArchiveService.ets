@@ -28,33 +28,38 @@ export class ZipArchiveService {
   }
 
   static async importZip(context: common.UIAbilityContext): Promise<ZipItem | undefined> {
-    const selector: picker.DocumentViewPicker = new picker.DocumentViewPicker(context);
-    const options: picker.DocumentSelectOptions = {
-      selectMode: picker.DocumentSelectMode.FILE,
-      maxSelectNumber: 1,
-      fileSuffixFilters: ['ZIP 压缩包|.zip']
-    };
-    const uris: string[] = await selector.select(options);
-    if (uris.length === 0) { return undefined; }
-    let name: string = uris[0].substring(uris[0].lastIndexOf('/') + 1);
-    try { name = decodeURIComponent(name); } catch (error) {}
-    if (!name.toLowerCase().endsWith('.zip')) { throw new Error('请选择 ZIP 压缩包'); }
-    name = Naming.clean(name, '导入.zip');
-    const dir: string = context.filesDir + '/archives';
-    let candidate: string = name;
-    let suffix: number = 2;
-    while (fs.accessSync(dir + '/' + candidate)) {
-      candidate = name.substring(0, name.length - 4) + ' (' + suffix.toString() + ').zip';
-      suffix += 1;
-    }
-    const path: string = dir + '/' + candidate;
     try {
-      await ZipArchiveService.copy(uris[0], path);
-      const info: ArchiveInfo = nativeArchive.inspect(path);
-      return DownloadStore.registerImportedZip(path, candidate, info.count);
+      const selector: picker.DocumentViewPicker = new picker.DocumentViewPicker(context);
+      const options: picker.DocumentSelectOptions = {
+        selectMode: picker.DocumentSelectMode.FILE,
+        maxSelectNumber: 1,
+        fileSuffixFilters: ['ZIP 压缩包|.zip']
+      };
+      const uris: string[] = await selector.select(options);
+      if (uris.length === 0) { return undefined; }
+      let name: string = uris[0].substring(uris[0].lastIndexOf('/') + 1);
+      try { name = decodeURIComponent(name); } catch (error) {}
+      if (!name.toLowerCase().endsWith('.zip')) { throw new Error('请选择 ZIP 压缩包'); }
+      name = Naming.clean(name, '导入.zip');
+      const dir: string = context.filesDir + '/archives';
+      let candidate: string = name;
+      let suffix: number = 2;
+      while (fs.accessSync(dir + '/' + candidate)) {
+        candidate = name.substring(0, name.length - 4) + ' (' + suffix.toString() + ').zip';
+        suffix += 1;
+      }
+      const path: string = dir + '/' + candidate;
+      try {
+        await ZipArchiveService.copy(uris[0], path);
+        const info: ArchiveInfo = nativeArchive.inspect(path);
+        return DownloadStore.registerImportedZip(path, candidate, info.count);
+      } catch (error) {
+        LivePhoto.removeTree(path);
+        throw new Error(String(error));
+      }
     } catch (error) {
-      LivePhoto.removeTree(path);
-      throw new Error(String(error));
+      console.error('ZipArchiveService.importZip failed');
+      throw error as Error;
     }
   }
 
@@ -134,16 +139,26 @@ export class ZipArchiveService {
   }
 
   private static staging(context: common.Context, zip: ZipItem): string {
-    const root: string = context.filesDir + '/archive-extract';
-    if (!fs.accessSync(root)) { fs.mkdirSync(root, true); }
-    return root + '/' + zip.id + '-' + DownloadStore.nextId();
+    try {
+      const root: string = context.filesDir + '/archive-extract';
+      if (!fs.accessSync(root)) { fs.mkdirSync(root, true); }
+      return root + '/' + zip.id + '-' + DownloadStore.nextId();
+    } catch (error) {
+      console.error('ZipArchiveService.staging failed');
+      throw error as Error;
+    }
   }
 
   private static collect(dir: string, files: string[]): void {
-    for (const name of fs.listFileSync(dir)) {
-      const path: string = dir + '/' + name;
-      if (fs.statSync(path).isDirectory()) { ZipArchiveService.collect(path, files); }
-      else { files.push(path); }
+    try {
+      for (const name of fs.listFileSync(dir)) {
+        const path: string = dir + '/' + name;
+        if (fs.statSync(path).isDirectory()) { ZipArchiveService.collect(path, files); }
+        else { files.push(path); }
+      }
+    } catch (error) {
+      console.error('ZipArchiveService.collect failed');
+      throw error as Error;
     }
   }
 
@@ -165,40 +180,55 @@ export class ZipArchiveService {
   }
 
   private static uniqueFolder(root: string, name: string): string {
-    for (let index: number = 1; index < 10000; index++) {
-      const label: string = index === 1 ? name : name + ' (' + index.toString() + ')';
-      const candidate: string = root + '/' + label;
-      try { fs.statSync(candidate); } catch (error) {
-        fs.mkdirSync(candidate);
-        return candidate;
+    try {
+      for (let index: number = 1; index < 10000; index++) {
+        const label: string = index === 1 ? name : name + ' (' + index.toString() + ')';
+        const candidate: string = root + '/' + label;
+        try { fs.statSync(candidate); } catch (error) {
+          fs.mkdirSync(candidate);
+          return candidate;
+        }
       }
+      throw new Error('目标目录中同名文件夹过多');
+    } catch (error) {
+      console.error('ZipArchiveService.uniqueFolder failed');
+      throw error as Error;
     }
-    throw new Error('目标目录中同名文件夹过多');
   }
 
   private static copyTree(source: string, destination: string): void {
-    for (const name of fs.listFileSync(source)) {
-      const from: string = source + '/' + name;
-      const to: string = destination + '/' + name;
-      if (fs.statSync(from).isDirectory()) {
-        fs.mkdirSync(to);
-        ZipArchiveService.copyTree(from, to);
-      } else {
-        fs.copyFileSync(from, to);
+    try {
+      for (const name of fs.listFileSync(source)) {
+        const from: string = source + '/' + name;
+        const to: string = destination + '/' + name;
+        if (fs.statSync(from).isDirectory()) {
+          fs.mkdirSync(to);
+          ZipArchiveService.copyTree(from, to);
+        } else {
+          fs.copyFileSync(from, to);
+        }
       }
+    } catch (error) {
+      console.error('ZipArchiveService.copyTree failed');
+      throw error as Error;
     }
   }
 
   private static async copy(sourcePath: string, targetPath: string): Promise<void> {
-    let source: fs.File | undefined = undefined;
-    let target: fs.File | undefined = undefined;
     try {
-      source = fs.openSync(sourcePath, fs.OpenMode.READ_ONLY);
-      target = fs.openSync(targetPath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
-      await fs.copyFile(source.fd, target.fd);
-    } finally {
-      if (target !== undefined) { try { fs.closeSync(target); } catch (error) {} }
-      if (source !== undefined) { try { fs.closeSync(source); } catch (error) {} }
+      let source: fs.File | undefined = undefined;
+      let target: fs.File | undefined = undefined;
+      try {
+        source = fs.openSync(sourcePath, fs.OpenMode.READ_ONLY);
+        target = fs.openSync(targetPath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
+        await fs.copyFile(source.fd, target.fd);
+      } finally {
+        if (target !== undefined) { try { fs.closeSync(target); } catch (error) {} }
+        if (source !== undefined) { try { fs.closeSync(source); } catch (error) {} }
+      }
+    } catch (error) {
+      console.error('ZipArchiveService.copy failed');
+      throw error as Error;
     }
   }
 }

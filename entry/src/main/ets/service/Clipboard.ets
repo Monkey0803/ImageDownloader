@@ -34,7 +34,12 @@ export class Clipboard {
   }
 
   static async writeText(value: string): Promise<void> {
-    await pasteboard.getSystemPasteboard().setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, value));
+    try {
+      await pasteboard.getSystemPasteboard().setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, value));
+    } catch (error) {
+      console.error('Clipboard.writeText failed');
+      throw error as Error;
+    }
   }
 
   static async readText(): Promise<string> {

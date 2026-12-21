@@ -25,9 +25,14 @@ class QaRealManifest {
 }
 
 function writeQaImage(path: string, bytes: Uint8Array): void {
-  const file: fs.File = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
-  try { expect(fs.writeSync(file.fd, bytes.buffer)).assertEqual(bytes.byteLength); }
-  finally { fs.closeSync(file); }
+  try {
+    const file: fs.File = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+    try { expect(fs.writeSync(file.fd, bytes.buffer)).assertEqual(bytes.byteLength); }
+    finally { fs.closeSync(file); }
+  } catch (error) {
+    console.error('RealDeviceFixture.test.writeQaImage failed');
+    throw error as Error;
+  }
 }
 
 async function yieldQaIo(index: number): Promise<void> {
