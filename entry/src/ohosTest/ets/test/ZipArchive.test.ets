@@ -1,3 +1,4 @@
+import { testModuleContext } from '../util/TestModuleContext';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { describe, expect, it } from '@ohos/hypium';
@@ -8,7 +9,7 @@ import { ZipArchiveService, ZipExtractResult } from '../../../main/ets/service/Z
 
 async function withFixture(name: string, run: (path: string, output: string) => Promise<void>): Promise<void> {
   const context = abilityDelegatorRegistry.getAbilityDelegator().getAppContext();
-  const resources = context.getApplicationContext().createModuleContext('entry_test').resourceManager;
+  const resources = (await testModuleContext()).resourceManager;
   const root: string = context.filesDir + '/zip-test-' + Date.now().toString();
   fs.mkdirSync(root, true);
   const path: string = root + '/' + name;

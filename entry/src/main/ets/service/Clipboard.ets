@@ -50,7 +50,7 @@ export class Clipboard {
     let plainText: boolean;
     try {
       value = data.getPrimaryText();
-      plainText = data.hasMimeType(pasteboard.MIMETYPE_TEXT_PLAIN);
+      plainText = data.hasType(pasteboard.MIMETYPE_TEXT_PLAIN);
     } catch (error) { throw Clipboard.failure('inspectData', error); }
     if (value.length === 0 && !plainText) {
       throw new ClipboardReadError('non-text');

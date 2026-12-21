@@ -1,3 +1,5 @@
+import { application } from '@kit.AbilityKit';
+import { testModuleContext } from '../util/TestModuleContext';
 import { describe, it, expect } from '@ohos/hypium';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
@@ -12,9 +14,9 @@ const SCALE_PREFIX: string = 'p0-p2-scale-';
 export default function scaleFixtureTest() {
   describe('ScaleFixture', () => {
     it('prepare_or_restore_isolated_scale_images', 0, async (): Promise<void> => {
-      const application = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().getApplicationContext();
-      const context = application.createModuleContext('entry');
-      const root: string = QaFixtureFiles.stateRoot(application.filesDir, context.filesDir);
+      const appContext = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().getApplicationContext();
+      const context = await application.createModuleContext(appContext, 'entry');
+      const root: string = QaFixtureFiles.stateRoot(appContext.filesDir, context.filesDir);
       console.info('ScaleFixture production root: ' + root);
       const mode = abilityDelegatorRegistry.getArguments().parameters['-s scaleFixture'];
       const path: string = root + '/download-state.json';
@@ -49,7 +51,7 @@ export default function scaleFixtureTest() {
       }
       expect(writer.save(backup, StoreState.serialize(current))).assertTrue();
       fs.mkdirSync(folder, true);
-      const resources = context.getApplicationContext().createModuleContext('entry_test').resourceManager;
+      const resources = (await testModuleContext()).resourceManager;
       const bytes: Uint8Array = resources.getRawFileContentSync('library-enhancements/edit-oracle.png');
       const added: DownloadItem[] = [];
       for (let index: number = 0; index < 1000; index++) {

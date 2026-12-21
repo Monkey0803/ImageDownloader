@@ -1,3 +1,4 @@
+import { testModuleContext } from '../util/TestModuleContext';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
@@ -13,7 +14,7 @@ export default function hdrDecodeTest() {
   describe('HdrDecodeProbe', () => {
     it('detects_hdr_source_and_requests_hdr_decode', 0, async () => {
       const context = abilityDelegatorRegistry.getAbilityDelegator().getAppContext();
-      const resources = context.getApplicationContext().createModuleContext('entry_test').resourceManager;
+      const resources = (await testModuleContext()).resourceManager;
       const root: string = context.filesDir;
       const path: string = root + '/hdr-probe-' + Date.now().toString() + '.heic';
       const bytes: Uint8Array = resources.getRawFileContentSync('hdr/gainmap-hevc-16x16.heic');

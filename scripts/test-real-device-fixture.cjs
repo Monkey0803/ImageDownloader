@@ -61,8 +61,7 @@ for (const profile of ['performance', 'ui']) test('actual '+profile+' prepare re
   const descriptors = new Map(); let serial = 0, injected = false, run;
   const parameters = { '-s realFixture': 'prepare', '-s qaRun': 'run1', '-s qaExpectedIds': 'original' };
   if (profile === 'ui') parameters['-s qaProfile'] = 'ui';
-  const context = { filesDir: '/app/files', resourceManager: { getRawFileContentSync: () => new Uint8Array([1, 2, 3]) },
-    createModuleContext() { return this; } };
+  const context = { filesDir: '/app/files', resourceManager: { getRawFileContentSync: () => new Uint8Array([1, 2, 3]) } };
   const native = { OpenMode: { CREATE: 1, WRITE_ONLY: 2, TRUNC: 4 },
     accessSync: file => memory.has(file) || directories.has(file),
     statSync: file => { if (!memory.has(file)) throw new Error('missing'); return { isFile: () => true }; },
@@ -80,6 +79,10 @@ for (const profile of ['performance', 'ui']) test('actual '+profile+' prepare re
     closeSync: () => {}, listFileSync: folder => [...memory.keys()].filter(p => p.startsWith(folder + '/')).map(p => p.slice(folder.length + 1)),
     unlinkSync: file => { if (!memory.delete(file)) throw new Error('missing'); }, rmdirSync: file => directories.delete(file) };
   const module = loader({ '@kit.CoreFileKit': { fileIo: native },
+    '@kit.AbilityKit': { application: { createModuleContext: async (_context, name) => {
+      assert.ok(['entry', 'entry_test'].includes(name));
+      return context;
+    } } },
     '@ohos/hypium': { describe: (_name, body) => body(), it: (_name, _flags, body) => { run = body; },
       expect: actual => ({ assertEqual: expected => assert.equal(actual, expected), assertTrue: () => assert.equal(actual, true) }) },
     '@kit.TestKit': { abilityDelegatorRegistry: {

@@ -1,3 +1,5 @@
+import { application } from '@kit.AbilityKit';
+import { testModuleContext } from '../util/TestModuleContext';
 import { describe, it, expect } from '@ohos/hypium';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
@@ -42,8 +44,9 @@ export default function realDeviceFixtureTest() {
       const runValue = parameters['-s qaRun'];
       if (typeof runValue !== 'string') { throw new Error('qaRun is required'); }
       const prefix: string = QaRealFixturePlan.prefix(runValue);
-      const application = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().getApplicationContext();
-      const root: string = QaFixtureFiles.stateRoot(application.filesDir, application.createModuleContext('entry').filesDir, true);
+      const appContext = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().getApplicationContext();
+      const entry = await application.createModuleContext(appContext, 'entry');
+      const root: string = QaFixtureFiles.stateRoot(appContext.filesDir, entry.filesDir, true);
       const statePath: string = root + '/download-state.json';
       const folder: string = root + '/perfqa-' + runValue;
       const manifestPath: string = folder + '/manifest.json';
@@ -98,7 +101,7 @@ export default function realDeviceFixtureTest() {
       expect(writer.save(folder + '/baseline-state.json', stateText)).assertTrue();
       const manifest: QaRealManifest = new QaRealManifest();
       manifest.run = runValue; manifest.autoplay = state.galleryAutoplay;
-      const resources = application.createModuleContext('entry_test').resourceManager;
+      const resources = (await testModuleContext()).resourceManager;
       const uiProfile: boolean = parameters['-s qaProfile'] === 'ui';
       const uiAssets: QaUiFixtureAsset[] = uiProfile ? QaRealFixturePlan.uiAssets() : [];
       const count: number = uiProfile ? uiAssets.length : 1020;

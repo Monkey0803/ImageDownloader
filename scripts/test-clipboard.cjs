@@ -14,7 +14,7 @@ function clipboardHarness(options = {}) {
       if (options.getError) throw { code: options.getError };
       return {
         getPrimaryText: () => options.text || '',
-        hasMimeType: (mime) => mime === 'text/plain' && options.nonText !== true
+        hasType: (mime) => mime === 'text/plain' && options.nonText !== true
       };
     }
   };

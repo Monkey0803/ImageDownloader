@@ -1,3 +1,4 @@
+import { testModuleContext } from '../util/TestModuleContext';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import { fileIo as fs, hash } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
@@ -23,8 +24,7 @@ class FixtureManifest {
 export default function libraryFixturesTest() {
   describe('LibraryFixtureNative', () => {
     it('rawfile_manifest_matches_all_pixels_and_exif_images', 0, async () => {
-      const resources = abilityDelegatorRegistry.getAbilityDelegator().getAppContext()
-        .getApplicationContext().createModuleContext('entry_test').resourceManager;
+      const resources = (await testModuleContext()).resourceManager;
       const decoder: util.TextDecoder = new util.TextDecoder('utf-8');
       const manifest: FixtureManifest = JSON.parse(decoder.decodeToString(
         resources.getRawFileContentSync('library-enhancements/manifest.json'))) as FixtureManifest;

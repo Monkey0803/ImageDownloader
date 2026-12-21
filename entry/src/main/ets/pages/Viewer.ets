@@ -367,7 +367,7 @@ struct ViewerEntry {
 
   private close(): void {
     const router = this.getUIContext().getRouter();
-    if (Number(router.getLength()) <= 1) { router.replaceUrl({ url: 'pages/Index' }); }
+    if (router.getStackSize() <= 1) { router.replaceUrl({ url: 'pages/Index' }); }
     else { router.back(); }
   }
 

@@ -1,5 +1,5 @@
 import { abilityDelegatorRegistry, TestRunner } from '@kit.TestKit';
-import { UIAbility, Want } from '@kit.AbilityKit';
+import { application, UIAbility, Want } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { resourceManager } from '@kit.LocalizationKit';
@@ -40,7 +40,7 @@ export default class OpenHarmonyTestRunner implements TestRunner {
       return;
     }
     let moduleName = abilityDelegatorArguments.parameters['-m'];
-    let context = abilityDelegator.getAppContext().getApplicationContext().createModuleContext(moduleName);
+    const context = await application.createModuleContext(abilityDelegator.getAppContext(), moduleName);
     let mResourceManager = context.resourceManager;
     await checkMock(abilityDelegator, mResourceManager);
     const bundleName = abilityDelegatorArguments.bundleName;
@@ -70,7 +70,7 @@ async function checkMock(abilityDelegator: abilityDelegatorRegistry.AbilityDeleg
   try {
     rawFile = resourceManager.getRawFileContentSync(jsonPath);
     hilog.info(0x0000, tag, 'MockList file exists');
-    let mockStr: string = util.TextDecoder.create('utf-8', { ignoreBOM: true }).decodeWithStream(rawFile);
+    let mockStr: string = util.TextDecoder.create('utf-8', { ignoreBOM: true }).decodeToString(rawFile);
     let mockMap: Record<string, string> = getMockList(mockStr);
     try {
       abilityDelegator.setMockList(mockMap)

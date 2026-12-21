@@ -1,5 +1,14 @@
 cmake_minimum_required(VERSION 3.16)
 project(archiveextract LANGUAGES C CXX)
+
+# The OHOS SDK points Clang's external GCC toolchain at its own LLVM directory.
+foreach(lang C CXX)
+  if(CMAKE_${lang}_COMPILER_ID STREQUAL "Clang" AND
+     CMAKE_${lang}_COMPILER_EXTERNAL_TOOLCHAIN STREQUAL "${OHOS_SDK_NATIVE}/llvm")
+    unset(CMAKE_${lang}_COMPILER_EXTERNAL_TOOLCHAIN)
+  endif()
+endforeach()
+
 set(CMAKE_CXX_STANDARD 17)
 
 set(ZIP_DEPS "${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/zip-deps/${OHOS_ARCH}")
