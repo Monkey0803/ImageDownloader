@@ -626,24 +626,25 @@ node designs/image-downloader-ui/tools/gen-icons.cjs \
 
 ## 构建
 
-Keyline Icons 使用仓库外的共享源码模块，请将模块放在相邻目录 `../HAR/keyline-icons`。
-`entry/oh-package.json5` 通过 `file:../../HAR/keyline-icons` 引用，根构建配置须注册
-`keyline_icons`，其 `srcPath` 为 `../HAR/keyline-icons`（见 `build-profile.example.json5`）。
+把 HAR 仓库放在相邻目录，使用 `bash ../HAR/init.sh --build ImageDownloader` 初始化并构建。
+已有本地签名配置的工程请保留签名，按 `build-profile.example.json5` 补齐两个源码模块。
+
+| 模块 | srcPath |
+| --- | --- |
+| `keyline_icons` | `../HAR/keyline-icons` |
+| `toast_kit` | `../HAR/toast-kit` |
 
 搜索图标：`node ../HAR/keyline-icons/tools/search-icons.cjs wifi`。
 用法及生成说明见 [模块文档](../HAR/keyline-icons/README.md)。
 
 工程使用 DevEco Studio SDK 26。`build-profile.json5` 是本机文件，包含调试签名配置，已被 Git 忽略；在新机器上复制 `build-profile.example.json5` 为 `build-profile.json5`，再通过 DevEco Studio 的 **Project Structure → Signing Configs** 配置调试签名。
 
-> **签名证书需要带 ACL**：防窥权限在设备端的 `availableLevel` 是 `system_basic`，比普通应用高一级，
-> 所以 `apl: normal` 的调试证书装不上（`hdc install` 报 `code:9568289 … grant request permissions failed`），
-> 必须在 Signing Configs 里让证书的 `allowed-acls` 包含：
->
-> - `ohos.permission.DLP_GET_HIDE_STATUS`（防窥保护，`system_grant`，**没有授权框**，但同样需要 ACL）
->
-> 「没有授权框」很容易让人以为不需要 ACL，装不上时也容易误判成代码问题。重签后可用
-> `openssl cms -inform DER -in xxx.p7b -verify -noverify | python3 -m json.tool` 打开 profile 确认
-> `acls.allowed-acls` 里两条都在。
+签名时请确认 Profile 的 `acls.allowed-acls` 包含以下两项。
+
+- `ohos.permission.DLP_GET_HIDE_STATUS` 用于防窥保护，由系统授权。
+- `ohos.permission.FLOAT_VIEW` 用于后台下载进度浮窗。仅在用户主动打开浮窗、设备支持且有任务时请求授权，拒绝后仍可在任务页查看进度。
+
+地址栏通过系统 PasteButton 临时读取用户选择粘贴的内容，无需声明 `READ_PASTEBOARD`。
 
 命令行构建用 `scripts/build.sh`（它把 `JAVA_HOME` 指向 DevEco 自带的 JBR，hvigor 的打包步骤需要 JDK）：
 

@@ -1,4 +1,4 @@
-import { Toast, ToastHandle, ToastPolicy } from '@monkey0803/toast-kit';
+import { Toast, ToastHandle } from 'toast_kit';
 import { Motion, Space } from '../theme/Tokens';
 import { SCREEN_INSETS, ScreenMetrics } from '../theme/Metrics';
 
@@ -18,11 +18,12 @@ export class ToastLatch {
     if (this.released || text.length === 0 || this.context === undefined) {
       return;
     }
-    this.handle = Toast.showIn(this.context, text, {
-      behavior: { duration: Motion.toast, policy: ToastPolicy.REPLACE,
-        bottom: (Math.max(SCREEN_INSETS.keyboardHeight,
-          this.bottom !== undefined ? this.bottom() : ScreenMetrics.tabBarSpace(SCREEN_INSETS.safeBottom))
-          + Space.s12).toString() + 'vp' }
+    this.cancel();
+    this.handle = Toast.openIn(this.context, text, {
+      duration: Motion.toast,
+      bottom: (Math.max(SCREEN_INSETS.keyboardHeight,
+        this.bottom !== undefined ? this.bottom() : ScreenMetrics.tabBarSpace(SCREEN_INSETS.safeBottom))
+        + Space.s12).toString() + 'vp'
     });
   }
 

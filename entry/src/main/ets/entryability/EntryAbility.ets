@@ -30,7 +30,7 @@ import { LIBRARY_CATALOG } from '../service/LibraryCatalog';
 import { FloatDownload } from '../service/FloatDownload';
 import { appLock } from '../service/AppLockService';
 import { SiteSession } from '../service/SiteSession';
-import { Toast } from '@monkey0803/toast-kit';
+import { Toast } from 'toast_kit';
 
 const DOMAIN = 0x0000;
 

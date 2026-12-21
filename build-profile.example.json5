@@ -23,6 +23,13 @@
   },
   "modules": [
     {
+      "name": "toast_kit",
+      "srcPath": "../HAR/toast-kit",
+      "targets": [
+        { "name": "default" }
+      ]
+    },
+    {
       "name": "keyline_icons",
       "srcPath": "../HAR/keyline-icons",
       "targets": [

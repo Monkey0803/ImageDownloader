@@ -27,7 +27,7 @@ function harness({ unavailable = false, deferLoad = false } = {}) {
   mocks['@kit.ArkUI'] = {};
   mocks['@kit.ArkWeb'] = {};
   mocks['@kit.PerformanceAnalysisKit'] = { hilog: { info() {}, error() {} } };
-  mocks['@monkey0803/toast-kit'] = { Toast: { init: () => events.push('toast') } };
+  mocks['toast_kit'] = { Toast: { init: () => events.push('toast') } };
   const main = { setWindowLayoutFullScreen: async () => { fullScreenCalls++; } };
   const stage = {
     getMainWindowSync: () => { if (unavailable) throw Error('not ready'); return main; },

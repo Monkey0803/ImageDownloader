@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "float_view_reason",
+      "value": "用于在您开启后台进度浮窗后显示下载进度"
+    },
+    {
       "name": "module_desc",
       "value": "module description"
     },

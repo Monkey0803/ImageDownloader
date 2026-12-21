@@ -358,7 +358,7 @@ hdc -t <target> shell "aa start -b com.example.imagedownloader -a EntryAbility"
 
 ## 签名 / 权限
 
-**当前声明的权限里只有防窥权限需要证书 ACL。** 判据是 `PermissionDefinitions.json` 里的
+**防窥保护和后台下载进度浮窗均需要证书 ACL。** 判据是 `PermissionDefinitions.json` 里的
 `availableLevel`：高于普通应用（`system_basic` / `system_core`）的，声明完还得让证书
 `allowed-acls` 带上它，否则 `hdc install` 直接失败（`code:9568289 … grant request permissions failed`），
 表现是"改完装不上"，很容易误判成代码问题。
@@ -366,6 +366,7 @@ hdc -t <target> shell "aa start -b com.example.imagedownloader -a EntryAbility"
 | 权限 | grantMode | availableLevel | 要不要 ACL |
 |------|-----------|----------------|-----------|
 | `ohos.permission.DLP_GET_HIDE_STATUS` | `system_grant` | `system_basic` | **要**（**没有授权框**，最容易漏）|
+| `ohos.permission.FLOAT_VIEW` | `user_grant` | `system_basic` | **要**，仅打开下载进度浮窗时请求 |
 | `ohos.permission.DETECT_GESTURE` | `system_grant` | `normal` | 不要 |
 | `ohos.permission.FILE_ACCESS_PERSIST` | `system_grant` | `normal` | 不要（`fileShare.persistPermission` / `activatePermission` 用）|
 | `ohos.permission.INTERNET` | `system_grant` | `normal` | 不要 |

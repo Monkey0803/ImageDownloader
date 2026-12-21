@@ -49,6 +49,8 @@ export class Clipboard {
     } catch (error) { throw Clipboard.failure('hasData', error); }
     let data: pasteboard.PasteData;
     try {
+      // PasteButton grants a single read on a successful click. No background reads.
+      // @SuppressWarnings permission
       data = await board.getData();
     } catch (error) { throw Clipboard.failure('getData', error); }
     let value: string;
