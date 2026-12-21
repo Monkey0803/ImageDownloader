@@ -34,3 +34,15 @@
 # ArkTS 编译器/检查器的构建缓存（.tsbuildinfo、arkts-check）
 /.cache
 third_party/zip-deps/
+
+# Local DevEco configuration and signing material
+/build-profile.local.json*
+*.p12
+*.p7b
+*.cer
+*.key
+*.pem
+*.jks
+*.keystore
+*.pfx
+.certs/

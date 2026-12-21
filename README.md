@@ -889,3 +889,7 @@ hdc shell "aa test -b com.example.imagedownloader -m entry_test \
 - 实况照片的动态部分依赖设备的 MOV/HEVC 解码能力：播不了时预览页退回静图并写一句说明
   （`MovingPhotoView.onError`），分享 / 导出 / 存相册这些路径不受影响。
 - 「动图」的判定来自文件头：单帧的 GIF / WebP 不会被标成动图，按普通静态图处理（画首帧与直接画原图等价）。
+
+## 本地签名
+
+在应用根目录运行 `bash ../HAR/init.sh ImageDownloader`，加 `--build` 可编译。只提交无签名的 `build-profile.example.json5`。根 `build-profile.json5` 与可选的 `build-profile.local.json` 仅供本机使用。配置格式与迁移步骤见 [HAR 本地签名](https://github.com/Monkey0803/HAR#本地签名)。
