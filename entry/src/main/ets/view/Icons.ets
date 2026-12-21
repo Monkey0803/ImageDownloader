@@ -1,8 +1,8 @@
 import { display } from '@kit.ArkUI';
-import { GlobeIcon as KeylineGlobeIcon } from '@yostar/keyline-icons/src/main/ets/icons/globe';
-import { GripIcon as KeylineGripIcon } from '@yostar/keyline-icons/src/main/ets/icons/grip';
-import { ShieldIcon as KeylineShieldIcon } from '@yostar/keyline-icons/src/main/ets/icons/shield';
-import { WifiIcon as KeylineWifiIcon } from '@yostar/keyline-icons/src/main/ets/icons/wifi';
+import { GlobeIcon as KeylineGlobeIcon } from 'keyline_icons/src/main/ets/icons/globe';
+import { GripIcon as KeylineGripIcon } from 'keyline_icons/src/main/ets/icons/grip';
+import { ShieldIcon as KeylineShieldIcon } from 'keyline_icons/src/main/ets/icons/shield';
+import { WifiIcon as KeylineWifiIcon } from 'keyline_icons/src/main/ets/icons/wifi';
 
 /*
  * Icons.ets — the app's single icon surface.
