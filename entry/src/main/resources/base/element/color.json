@@ -197,6 +197,10 @@
       "value": "#B3FFFFFF"
     },
     {
+      "name": "preview_canvas",
+      "value": "#000000"
+    },
+    {
       "name": "preview_surface",
       "value": "#333336"
     },

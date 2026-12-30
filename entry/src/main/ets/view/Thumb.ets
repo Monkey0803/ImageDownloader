@@ -122,6 +122,8 @@ export struct Thumb {
   @Param fit: ImageFit = ImageFit.Cover;
   /** Known cover ratio lets gallery request the correctly cropped thumbnail immediately. */
   @Param preferredAspect: number = 1;
+  /** Keep one bounded, static full frame as an animated card changes aspect. */
+  @Param uncroppedThumbnail: boolean = false;
   @Event onDimensions: (src: string, width: number, height: number) => void =
     (src: string, width: number, height: number): void => {};
   @Event onReady: (src: string, uri: string) => void = (src: string, uri: string): void => {};
@@ -156,7 +158,7 @@ export struct Thumb {
     if (this.framePath.length > 0) { StillFrames.release(this.framePath); this.framePath = ''; }
   }
 
-  @Monitor('src', 'fit', 'referer', 'preferredAspect')
+  @Monitor('src', 'fit', 'referer', 'preferredAspect', 'uncroppedThumbnail')
   private onSourceChanged(monitor: IMonitor): void {
     this.aspect = this.preferredAspect > 0 ? this.preferredAspect : 1;
     this.motionFailed = false;
@@ -201,7 +203,7 @@ export struct Thumb {
     if (src.length === 0) { return; }
     this.loading = true;
     const result: ThumbnailResult = await ThumbnailImages.load(src, cacheDir, this.aspect,
-      this.fit === ImageFit.Contain, request, this.referer);
+      this.fit === ImageFit.Contain, request, this.referer, this.uncroppedThumbnail);
     if (!this.alive || token !== this.generation) { return; }
     this.thumbnail = result.uri;
     this.failed = result.uri.length === 0;
@@ -264,7 +266,7 @@ export struct Thumb {
           .onError(() => {
             this.failed = true;
           })
-      } else if (this.src.startsWith('file://') && !this.sourceFailed && this.firstFramePath.length === 0) {
+      } else if (!this.uncroppedThumbnail && this.src.startsWith('file://') && !this.sourceFailed && this.firstFramePath.length === 0) {
         // Show a bounded decode immediately while the cropped grid thumbnail is prepared.
         Image(this.src)
           .width('100%')
@@ -279,6 +281,10 @@ export struct Thumb {
           .width(18)
           .height(18)
           .color(Palette.fontTertiary)
+      } else if (this.uncroppedThumbnail && this.failed) {
+        Text('重试').fontSize(Font.caption).fontColor(Palette.brand)
+          .accessibilityText('重新加载缩略图')
+          .onClick((): void => { this.loadThumbnail(); })
       } else {
         Text(this.fallbackText.length > 0 ? this.fallbackText : this.label)
           .fontSize(Font.caption)
@@ -332,7 +338,7 @@ export struct Thumb {
     .onSizeChange((oldSize: SizeOptions, newSize: SizeOptions): void => {
       const width: number = Number(newSize.width);
       const height: number = Number(newSize.height);
-      if (width > 0 && height > 0 && Math.abs(width / height - this.aspect) > 0.02) {
+      if (!this.uncroppedThumbnail && width > 0 && height > 0 && Math.abs(width / height - this.aspect) > 0.02) {
         this.aspect = width / height;
         this.loadThumbnail();
       }

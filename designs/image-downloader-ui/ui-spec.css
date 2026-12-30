@@ -123,3 +123,14 @@ body { font-size: 14px; line-height: 20px; }
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+.viewer { color: var(--font-on-primary); background: var(--preview-canvas); }
+.viewer__top .iconbtn { color: inherit; }
+.viewer-ring { position: relative; flex: 1; min-height: 0; margin-inline: var(--page-pad); touch-action: none; overflow: hidden; }
+.viewer-ring button { position: absolute; width: 24%; aspect-ratio: 3/2; border: none; padding: 0; background: transparent; }
+.viewer-ring img { width: 100%; height: 100%; border-radius: var(--r-3); object-fit: cover; }
+.viewer-ring button[aria-current="true"] { width: 60%; height: 64%; }
+.viewer-ring button[aria-current="true"] img { object-fit: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  .viewer-ring button { transition: left .28s ease-out, top .28s ease-out, transform .28s ease-out, width .28s ease-out; }
+}

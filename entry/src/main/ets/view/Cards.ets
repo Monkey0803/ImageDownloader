@@ -1385,6 +1385,7 @@ export struct ImageViewer {
   build() {
     PreviewBrowser({
       panels: this.panels,
+      ringEnabled: this.renameAllowed,
       foreground: this.foreground,
       slides: this.slides,
       index: this.index,

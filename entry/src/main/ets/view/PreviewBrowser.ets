@@ -5,7 +5,8 @@ import { PreviewChrome, PreviewHeader } from './PreviewChrome';
 import { PreviewCompare } from './PreviewCompare';
 import { PreviewStrip, PreviewThumbnail } from './PreviewStrip';
 import { PreviewTools } from './PreviewTools';
-import { Space } from '../theme/Tokens';
+import { PreviewRing } from './PreviewRing';
+import { Palette, Space } from '../theme/Tokens';
 import { foldState } from '../service/FoldState';
 
 /**
@@ -82,6 +83,7 @@ export struct PreviewBrowser {
   @Param foreground: boolean = true;
   @Require @Param slides: ViewerSlide[];
   @Require @Param index: number;
+  @Param ringEnabled: boolean = false;
   @Param showTitle: boolean = true;
   @Param emphasized: boolean = false;
   @Param showCounter: boolean = true;
@@ -122,6 +124,7 @@ export struct PreviewBrowser {
   @Monitor('slides')
   private onSlidesChanged(monitor: IMonitor): void {
     this.slideSource.replace(this.slides);
+    this.panels.ring = false;
     const nextId: string = this.currentId();
     if (nextId !== this.shellSlideId) { this.shellState.setLivePhotoCover(false); }
     this.shellSlideId = nextId;
@@ -177,6 +180,11 @@ export struct PreviewBrowser {
       counter: this.counterText(),
       showCounter: this.showCounter,
       showTitle: this.showTitle,
+      showRing: this.ringEnabled && this.slides.length > 1,
+      onRing: (): void => {
+        this.shellState.setLivePhotoCover(false);
+        this.panels.openRing(this.index);
+      },
       emphasized: this.emphasized,
       showLivePhoto: this.livePhoto,
       livePhotoToggleable: this.livePhotoToggleable,
@@ -234,7 +242,8 @@ export struct PreviewBrowser {
     })
   }
 
-  build() {
+  @Builder
+  private fullScreen() {
     Stack({ alignContent: Alignment.Center }) {
       Swiper() {
         LazyForEach(this.slideSource, (slide: ViewerSlide, slideIndex: number) => {
@@ -316,9 +325,23 @@ export struct PreviewBrowser {
       }) {
         this.toolsContent()
       }
+    }.width('100%').height('100%')
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.Center }) {
+      if (this.panels.ring && this.slides.length > 1) {
+        if (this.foreground) {
+          PreviewRing({ slides: this.slides, panels: this.panels, onExit: (): void => {
+            this.panels.closeRing(this.onIndexChange);
+          } })
+        }
+      } else {
+        this.fullScreen()
+      }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#000000')
+    .backgroundColor(Palette.previewCanvas)
   }
 }

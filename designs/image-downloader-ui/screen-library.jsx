@@ -30,10 +30,13 @@ function ArchiveStack(props) {
 }
 
 /** 图片段正文：网格，空态区分「库是空的」和「搜不到」。 */
+function galleryMatches(images, query) {
+  return images.filter(image => image.name.toLowerCase().includes(query.trim().toLowerCase()));
+}
+
 function GalleryBody(props) {
   const { images, query, density, onOpen } = props;
-  const filtered = images.filter((image) =>
-    image.name.toLowerCase().indexOf(query.trim().toLowerCase()) >= 0);
+  const filtered = galleryMatches(images, query);
 
   if (filtered.length === 0) {
     return (
@@ -124,17 +127,57 @@ function ArchiveBody(props) {
 }
 
 function ImageViewer(props) {
-  const { image, onClose, onRename, onDelete, onSaveToGallery, onShare, onExport } = props;
+  const [ring, setRing] = useState(false);
+  const { images, onOpen, image, onClose, onRename, onDelete, onSaveToGallery, onShare, onExport } = props;
+  const current = images.findIndex(item => item.id === image.id);
+  const count = images.length;
+  const step = direction => onOpen(images[(current + direction + count) % count]);
+  const start = React.useRef(null);
+  const dragged = React.useRef(false);
   return (
     <div className="viewer" data-screen-label="图片预览">
       <div className="viewer__top">
         <span className="viewer__name" lang="en">{image.name}</span>
-        <button type="button" className="iconbtn iconbtn--sm iconbtn--plain" aria-label="关闭预览"
-          style={{ color: '#fff' }} onClick={onClose}>
+        {count > 1 && current >= 0 && <>
+          <span>{current + 1} / {count}</span>
+          {!ring && <button type="button" className="iconbtn iconbtn--plain" aria-label="打开环形浏览"
+            onClick={() => setRing(true)}><Icon name="layers" size={21} /></button>}
+        </>}
+        <button type="button" className="iconbtn iconbtn--sm iconbtn--plain" aria-label={ring ? "退出环形浏览" : "关闭预览"}
+          style={{ color: 'inherit' }} onClick={() => ring ? setRing(false) : onClose()}>
           <Icon name="close" size={20} />
         </button>
       </div>
 
+      {ring ? <div className="viewer-ring" onKeyDown={event => {
+        if (event.key === 'ArrowRight') step(1);
+        if (event.key === 'ArrowLeft') step(-1);
+        if (event.key === 'Escape') setRing(false);
+      }} onPointerDown={event => { start.current = event.clientX; dragged.current = false; }}
+         onPointerUp={event => {
+           const dx = event.clientX - start.current;
+           dragged.current = Math.abs(dx) > 8;
+           if (dragged.current) step(-Math.sign(dx));
+         }}>
+        {images.map((item, i) => {
+          const offset = (i - current + count * 1.5) % count - count / 2;
+          if (Math.abs(offset) > 9) return null;
+          const size = Math.min(19, count);
+          const first = Math.max(Math.PI / 3, 2 * Math.PI / size);
+          const angle = Math.sign(offset) * (first + (Math.abs(offset) - 1) *
+            (Math.PI - first) / Math.max(1, size / 2 - 1));
+          const depth = Math.cos(angle);
+          return <button key={item.id} aria-label={item.name} aria-current={i === current}
+            style={{ left: (50 + Math.sin(angle) * 39) + '%', top: (50 + depth * 15) + '%',
+              transform: 'translate(-50%, -50%) rotateY(' + (-58 * Math.sin(angle)) + 'deg)',
+              zIndex: Math.round(100 + depth * 100) }}
+            onClick={event => {
+              if (event.detail && dragged.current) return;
+              if (i === current) setRing(false);
+              else onOpen(item);
+            }}><img draggable={false} src={item.preview || item.thumb} alt="" /></button>;
+        })}
+      </div> : <>
       <div className="viewer__stage">
         <Img src={image.preview} alt={image.name} fallback={image.kind.toUpperCase()} />
       </div>
@@ -156,6 +199,7 @@ function ImageViewer(props) {
           <Icon name="trash" size={21} /><span lang="zh">删除</span>
         </button>
       </div>
+      </>}
     </div>
   );
 }
@@ -225,7 +269,7 @@ function LibraryScreen(props) {
 
       {viewer ?
         <ImageViewer
-          image={viewer}
+          images={galleryMatches(images, query)} onOpen={onOpenImage} image={viewer}
           onClose={onCloseViewer}
           onRename={() => onRenameImage(viewer)}
           onDelete={() => onDeleteImage(viewer)}

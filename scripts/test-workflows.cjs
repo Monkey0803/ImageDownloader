@@ -1228,7 +1228,17 @@ test('system back dismisses comparison, tools and navigation before the image br
   assert.equal(state.dismissTop(), true);
   assert.equal(state.dismissTop(), false);
   state.tools = true;
+  state.openRing(4);
+  assert.equal(state.tools, false);
+  assert.equal(state.ringIndex, 4);
+  state.ringIndex = 19;
+  const selected = [];
+  assert.equal(state.closeRing(i => selected.push(i)), true);
+  assert.equal(state.closeRing(i => selected.push(i)), false);
+  assert.deepEqual(selected, [19]);
+  state.openRing(7);
   state.reset();
+  assert.equal(state.ring, false);
   assert.equal(state.dismissTop(), false);
 });
 
@@ -1652,6 +1662,19 @@ test('thumbnail crop follows rectangular cells while contain preserves the origi
   await h.ThumbnailImages.load('file:///long.png', '/cache', 2, true, new h.ThumbnailRequest());
   assert.deepEqual(h.calls[1].desiredRegion.size, { width: 3000, height: 2000 });
   assert.ok(Math.abs(h.calls[1].desiredSize.width / h.calls[1].desiredSize.height - 1.5) < .01);
+});
+
+test('ring uses one bounded full frame without reusing a cropped gallery thumbnail', async () => {
+  const h = thumbnailHarness({ size: { width: 1200, height: 4800 } });
+  const load = ring => h.ThumbnailImages.load('file:///long.png', '/cache', 1, false,
+    new h.ThumbnailRequest(), '', ring);
+  const grid = await load(false);
+  const card = await load(true);
+  assert.notEqual(card.uri, grid.uri);
+  assert.deepEqual(h.calls[1].desiredRegion, { x: 0, y: 0, size: { width: 1200, height: 4800 } });
+  assert.deepEqual(h.calls[1].desiredSize, { width: 128, height: 512 });
+  assert.equal((await load(true)).uri, card.uri);
+  assert.equal(h.calls.length, 2);
 });
 
 test('shared thumbnail work survives one consumer leaving and discards output if everyone leaves', async () => {

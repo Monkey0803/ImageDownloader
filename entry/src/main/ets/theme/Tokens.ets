@@ -2,6 +2,7 @@
 
 /** Theme-aware colours. Each name mirrors a CSS custom property. */
 export class Palette {
+  static readonly previewCanvas: Resource = $r('app.color.preview_canvas');
   static readonly primaryButton: Resource = $r('app.color.primary_button');
   static readonly previewSecondary: Resource = $r('app.color.preview_secondary');
   static readonly previewSurface: Resource = $r('app.color.preview_surface');

@@ -60,7 +60,7 @@ export class ThumbnailImages {
   }
 
   static async load(uri: string, cacheDir: string, aspect: number, contain: boolean,
-    request: ThumbnailRequest, referer: string = ''): Promise<ThumbnailResult> {
+    request: ThumbnailRequest, referer: string = '', uncroppedThumbnail: boolean = false): Promise<ThumbnailResult> {
     if (request.cancelled || uri.length === 0 || cacheDir.length === 0) { return new ThumbnailResult(); }
     let path: string = uri;
     let revision: string = '';
@@ -76,7 +76,7 @@ export class ThumbnailImages {
       if (remote && referer.length > 0) {
         cookie = SiteSession.cookieFor(uri);
       }
-      const key: string = uri + revision + ':' + ratio.toString() + ':' + contain.toString()
+      const key: string = uri + revision + ':' + ratio.toString() + ':' + contain.toString() + (uncroppedThumbnail ? ':full-frame' : '')
         + ':' + referer + ':' + cookie;
       const cached: ThumbnailEntry | undefined = ThumbnailImages.cache.get(key);
       if (cached !== undefined) {
@@ -92,7 +92,7 @@ export class ThumbnailImages {
         job = new ThumbnailJob();
         job.waiters.add(request);
         ThumbnailImages.pending.set(key, job);
-        job.promise = ThumbnailImages.make(path, remote, cacheDir, ratio, contain, key, job, referer, cookie);
+        job.promise = ThumbnailImages.make(path, remote, cacheDir, ratio, contain, key, job, referer, cookie, uncroppedThumbnail);
       } else { job.waiters.add(request); }
       const current: ThumbnailJob = job;
       request.onCancel = (): void => {
@@ -142,7 +142,8 @@ export class ThumbnailImages {
   }
 
   private static async make(input: string, remote: boolean, cacheDir: string, aspect: number,
-    contain: boolean, key: string, job: ThumbnailJob, referer: string, cookie: string): Promise<ThumbnailResult> {
+    contain: boolean, key: string, job: ThumbnailJob, referer: string, cookie: string,
+    uncroppedThumbnail: boolean): Promise<ThumbnailResult> {
     await ThumbnailImages.slot();
     let raw: string = '';
     let output: string = '';
@@ -171,8 +172,8 @@ export class ThumbnailImages {
       const width: number = info.size.width;
       const height: number = info.size.height;
       if (width <= 0 || height <= 0) { return new ThumbnailResult(); }
-      const cropWidth: number = contain ? width : Math.max(1, Math.min(width, Math.floor(height * aspect)));
-      const cropHeight: number = contain ? height : Math.max(1, Math.min(height, Math.floor(width / aspect)));
+      const cropWidth: number = contain || uncroppedThumbnail ? width : Math.max(1, Math.min(width, Math.floor(height * aspect)));
+      const cropHeight: number = contain || uncroppedThumbnail ? height : Math.max(1, Math.min(height, Math.floor(width / aspect)));
       const size: PreviewSize = PreviewGeometry.decodeSize({ width: cropWidth, height: cropHeight },
         contain ? 2048 : 512, contain ? 3000000 : 262144);
       frame = await source.createPixelMap({ index: 0,

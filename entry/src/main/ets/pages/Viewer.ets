@@ -102,7 +102,8 @@ export struct Viewer {
   handleBack(): boolean {
     if (!appLock.ready || appLock.locked) { return true; }
     if (this.renaming) { this.renaming = false; return true; }
-    return this.previewPanels.dismissTop();
+    return this.previewPanels.closeRing((index: number): void => { this.vm.setIndex(index); })
+      || this.previewPanels.dismissTop();
   }
 
   @Builder
@@ -268,7 +269,7 @@ export struct Viewer {
       } else {
         ImageViewer({ panels: this.previewPanels,
           // 关闭动画期间继续保持画面活跃：否则 onPageHide 先把帧释放，滑出的会是一块黑底。
-          foreground: (this.visible || this.closing) && PREVIEW_LIFECYCLE.foreground,
+          foreground: (this.visible || this.closing) && PREVIEW_LIFECYCLE.foreground && !this.lockState.locked,
           slides: this.vm.slides,
           index: this.vm.index,
           transitionId: this.vm.transitionId,

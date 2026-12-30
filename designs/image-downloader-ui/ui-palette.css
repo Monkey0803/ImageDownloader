@@ -49,6 +49,7 @@
   --hm-value-chip-background: #ECEFF3;
   --primary-button: #185ADB;
   --preview-secondary: #FFFFFFB3;
+  --preview-canvas: #000000;
   --preview-surface: #333336;
   --preview-fade-solid: #000000F0;
   --preview-fade-soft: #000000A6;
@@ -104,6 +105,7 @@
   --hm-value-chip-background: #252830;
   --primary-button: #185ADB;
   --preview-secondary: #FFFFFFB3;
+  --preview-canvas: #000000;
   --preview-surface: #333336;
   --preview-fade-solid: #000000F0;
   --preview-fade-soft: #000000A6;

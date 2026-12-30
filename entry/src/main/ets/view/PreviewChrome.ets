@@ -37,6 +37,9 @@ export struct PreviewHeader {
   @Param showLivePhoto: boolean = false;
   @Param livePhotoToggleable: boolean = false;
   @Param livePhotoCover: boolean = false;
+  @Param showRing: boolean = false;
+  @Param closeLabel: string = '关闭图片预览';
+  @Event onRing: () => void = (): void => {};
   @Param counterActive: boolean = true;
   @Param emphasized: boolean = false;
   @Param detailsLabel: string = '图片详情';
@@ -104,8 +107,12 @@ export struct PreviewHeader {
             .fontColor(this.emphasized ? Palette.previewSecondary : Palette.white)
             .margin({ right: this.emphasized ? Space.s4 : 0 })
             .padding(Space.s6).constraintSize({ minHeight: Control.buttonSmall, minWidth: Control.buttonSmall })
-            .accessibilityText('打开缩略图导航，' + this.counter)
+            .flexShrink(1).accessibilityText(this.counterActive ? '打开缩略图导航，' + this.counter : this.counter)
             .onClick((): void => { if (this.counterActive) { this.onNavigation(); } })
+        }
+        if (this.showRing) {
+          IconButton({ glyph: 'layers', tone: Palette.white, plain: true,
+            accessibilityLabel: '打开环形浏览', onAction: this.onRing })
         }
         if (this.showDetails) {
           IconButton({ glyph: 'info', glyphSize: this.emphasized ? 21 : 20, tone: Palette.white,
@@ -113,7 +120,7 @@ export struct PreviewHeader {
             onAction: this.onDetails })
         }
         IconButton({ glyph: 'close', glyphSize: 20, diameter: 40, plain: true,
-          tone: Palette.white, accessibilityLabel: '关闭图片预览', onAction: this.onClose })
+          tone: Palette.white, accessibilityLabel: this.closeLabel, onAction: this.onClose })
       }.width('100%').alignItems(VerticalAlign.Center)
     }
     .width('100%')
